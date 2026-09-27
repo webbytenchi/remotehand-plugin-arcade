@@ -68,6 +68,12 @@ Example:
 
 Beginner, Intermediate, and Expert have separate leaderboards.
 
+## Sound
+
+Arcade supports lightweight local sound effects. v0.1.0 defaults sound effects to on and remembers the user's enabled state and volume through plugin storage.
+
+The first implementation uses the browser audio engine to synthesize compact effects, keeping the plugin fully offline and avoiding external media dependencies. Background music remains out of scope for the first milestone.
+
 ## Architecture
 
 RemoteHand core owns generic infrastructure:
