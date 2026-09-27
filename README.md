@@ -19,7 +19,7 @@ The first implementation milestone is intentionally smaller:
 
 - Snake
 - Minesweeper
-- shared local high scores
+- per-game local high scores
 
 The remaining games are planned for later milestones.
 
@@ -35,15 +35,15 @@ The launcher uses responsive game cards. Each card shows:
 - the user's personal best
 - a Play action
 
-A shared **High Scores** entry point opens the leaderboards for every game.
-
 The intended desktop layout is a 2 × 3 card grid when space allows, collapsing to fewer columns as the RemoteHand panel becomes narrower.
 
 ## High scores
 
-High scores are local to the RemoteHand installation and persisted through Plugin API v1 `storage.plugin`.
+Each game owns and presents its own local high-score list. There is no shared Arcade-wide leaderboard or combined High Scores screen.
 
-When a completed run qualifies for a leaderboard entry, Arcade prompts the player for a display name before saving the score.
+Scores are local to the RemoteHand installation and persisted through Plugin API v1 `storage.plugin`.
+
+When a completed run qualifies for that game's leaderboard, Arcade prompts the player for a display name before saving the score.
 
 Player names:
 
@@ -52,7 +52,7 @@ Player names:
 - remember the last-used name for convenience
 - are bounded and sanitized before persistence
 
-Arcade keeps separate leaderboards where game modes or difficulties are not directly comparable.
+Within a game, separate leaderboards are used where modes or difficulties are not directly comparable.
 
 ### Minesweeper timing
 
