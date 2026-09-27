@@ -1,78 +1,97 @@
 # RemoteHand Arcade
 
-RemoteHand Arcade is an optional collection of lightweight offline games for RemoteHand.
+RemoteHand Arcade is an optional collection of lightweight games for RemoteHand.
 
-It is designed for the moments when the systems are healthy, the job is running, or the progress bar simply needs a little more time. Arcade stays inside the RemoteHand plugin model: RemoteHand core owns generic plugin infrastructure, while Arcade owns all game behavior, presentation, scoring, and persistence.
+It is designed for the moments when the systems are healthy, the job is running, or the progress bar simply needs a little more time. Arcade stays inside the RemoteHand plugin model: RemoteHand core owns generic plugin infrastructure, while Arcade owns game behavior, presentation, scoring, sound, and persistence.
+
+## v0.1.0
+
+The first playable release includes:
+
+- **Snake** — classic grid-based Snake with keyboard controls, pause/resume, restart, sound effects, and local Top 10 scores.
+- **Minesweeper** — Beginner, Intermediate, and Expert boards with first-click safety, flags, classic chord reveal, millisecond timing, sound effects, and separate local Top 10 leaderboards per difficulty.
+- **Arcade Home** — responsive launcher cards for the current and planned game catalog.
+- **Per-game High Scores** — each game owns its leaderboard presentation and ranking rules.
+- **Local preferences** — last player name, sound enabled/muted state, and volume are persisted through Plugin API v1 storage.
+- **Connectivity summary** — the launcher reports the connectivity requirements of available games, such as `2 Offline`.
+
+v0.1.0 requires no network connection and requests only the `storage.plugin` permission.
 
 ## Planned games
 
-The initial Arcade design includes six games:
+The current Arcade roadmap includes six built-in game concepts:
 
-- **Snake** — classic grid-based snake
-- **Minesweeper** — timed mine-clearing puzzle
+- **Snake**
+- **Minesweeper**
 - **Blocks** — falling-block puzzle game
 - **Ping Pong** — compact Pong-style game
 - **Terminal Rogue** — terminal-inspired ASCII roguelike
 - **Packet Invaders** — network-themed arcade shooter
 
-The first implementation milestone is intentionally smaller:
+Blocks, Ping Pong, Terminal Rogue, and Packet Invaders are intentionally shown as future games rather than active Play actions in v0.1.0.
 
-- Snake
-- Minesweeper
-- per-game local high scores
+## Arcade Home
 
-The remaining games are planned for later milestones.
+Opening the plugin lands on the Arcade launcher rather than starting a game immediately.
 
-## Arcade home
+Game cards can show:
 
-Opening the plugin lands on an Arcade launcher rather than starting a game immediately.
-
-The launcher uses responsive game cards. Each card shows:
-
-- game artwork/icon
+- artwork/icon
 - game name
 - one-line description
-- the user's personal best
-- a Play action
+- personal-best summary
+- Play action when available
+- connectivity metadata
 
-The intended desktop layout is a 2 × 3 card grid when space allows, collapsing to fewer columns as the RemoteHand panel becomes narrower.
+The desktop layout uses two columns when space allows and collapses as the RemoteHand panel becomes narrower.
 
-## High scores
+## High Scores
 
-Each game owns and presents its own local high-score list. There is no shared Arcade-wide leaderboard or combined High Scores screen.
+Each game owns and presents its own local high-score list. There is no shared Arcade-wide leaderboard.
 
-Scores are local to the RemoteHand installation and persisted through Plugin API v1 `storage.plugin`.
+Scores are persisted through RemoteHand Plugin API v1 `storage.plugin`.
 
-When a completed run qualifies for that game's leaderboard, Arcade prompts the player for a display name before saving the score.
+When a run qualifies, Arcade asks for a player name before storing the score. The last successfully used name is remembered for convenience but remains editable.
 
-Player names:
+Snake ranks higher scores first.
 
-- are user-entered
-- may be changed for each qualifying score
-- remember the last-used name for convenience
-- are bounded and sanitized before persistence
-
-Within a game, separate leaderboards are used where modes or difficulties are not directly comparable.
-
-### Minesweeper timing
-
-Minesweeper ranks by **lowest completion time**.
-
-Elapsed time is stored internally as integer milliseconds and displayed as:
+Minesweeper ranks lower completion times first, stores elapsed time as integer milliseconds, and displays it as:
 
 `HH:MM:SS.NNN`
 
-Example:
-
-`00:00:42.381`
-
-Beginner, Intermediate, and Expert have separate leaderboards.
+Beginner, Intermediate, and Expert have independent leaderboards.
 
 ## Sound
 
-Arcade supports lightweight local sound effects. v0.1.0 defaults sound effects to on and remembers the user's enabled state and volume through plugin storage.
+Arcade v0.1.0 includes lightweight synthesized local sound effects.
 
-The first implementation uses the browser audio engine to synthesize compact effects, keeping the plugin fully offline and avoiding external media dependencies. Background music remains out of scope for the first milestone.
+- sound effects default to on
+- Sound/Muted is available from the Arcade header
+- volume is adjustable
+- mute and volume settings persist
+- no remote audio assets are required
+- background music is intentionally out of scope for v0.1.0
+
+## Controls
+
+### Snake
+
+- Arrow keys — move
+- Space — start / pause / resume / restart after game over
+- P — pause / resume
+- R — restart when applicable
+
+Pause is only shown while a game is active. Restart is shown when the game is paused or ended. The Best display includes both the score and player name.
+
+### Minesweeper
+
+- Left click — reveal
+- Right click — toggle flag
+- Left + right click on a revealed numbered cell — chord reveal when adjacent flag count matches
+- Middle click — chord reveal fallback
+- Keyboard-focused cell: Enter reveals, F toggles a flag
+
+Incorrect flags can make a chord reveal open a mine, matching classic Minesweeper behavior.
 
 ## Architecture
 
@@ -82,26 +101,26 @@ RemoteHand core owns generic infrastructure:
 - plugin-scoped storage
 - panel hosting
 - sidebar contribution plumbing
-- appearance propagation
+- appearance and host interaction behavior
 - plugin lifecycle
 
 RemoteHand Arcade owns:
 
-- Arcade launcher and navigation
-- all game rules and state
-- game rendering and input
+- launcher and game navigation
+- game rules and state
+- rendering and input
 - scoring and timing
-- high-score qualification
+- per-game leaderboard semantics
 - player-name entry
-- leaderboard persistence and presentation
+- sound effects
 - pause/restart behavior
-- any game-specific sound or animation
+- game catalog metadata
 
-Game-specific behavior must not be added to RemoteHand core.
+Game-specific behavior stays out of RemoteHand core.
 
 ## Future third-party games
 
-Arcade is being shaped so future games can declare whether they are offline, optionally online, or require online connectivity.
+Arcade is intentionally being shaped toward a future **Arcade Game API** so third-party developers can eventually package games for Arcade without turning every game into a full RemoteHand plugin.
 
 Planned connectivity metadata:
 
@@ -109,25 +128,36 @@ Planned connectivity metadata:
 - `optional` — playable offline with optional online features
 - `required` — requires a network/server connection to play
 
-The Arcade home can summarize the installed catalog, for example:
+The launcher can summarize the available catalog, for example:
 
 `2 Offline · 1 Online`
 
-This is catalog metadata, not RemoteHand connection status.
+This describes game requirements; it is not RemoteHand connection status.
 
-A later Arcade Game API may allow third-party developers to package games for Arcade. That API is intentionally deferred until after the built-in v0.1.0 foundation is stable.
+External game-package loading is not part of v0.1.0. The current built-in catalog and internal registry are the foundation for that later API.
 
-## Offline by design
+## Build on Windows
 
-Arcade v0.1.0 is intended to work entirely offline.
+Requirements:
 
-There are no accounts, cloud leaderboards, analytics, advertisements, or remote game services. Global/online leaderboards are intentionally out of scope for the first releases.
+- Rust toolchain compatible with Rust 1.85 or later
+- PowerShell
+- a compatible RemoteHand Plugin API v1 host
 
-## Repository status
+Run:
 
-This repository currently contains the design foundation only. Game implementation begins after the v0.1.0 interaction and persistence model is accepted.
+```powershell
+cargo test
+powershell -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
+```
 
-See [V0.1.0-DESIGN.md](V0.1.0-DESIGN.md) for the detailed first milestone.
+The build script creates:
+
+```text
+dist\remotehand-arcade-windows-x86_64\
+dist\remotehand-arcade-v0.1.0-windows-x86_64.zip
+dist\SHA256SUMS.txt
+```
 
 ## License
 

@@ -1,0 +1,42 @@
+{
+  "id": "remotehand.arcade",
+  "name": "RemoteHand Arcade",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "author": "RemoteHand",
+  "description": "Lightweight offline games for RemoteHand.",
+  "runtime": {
+    "kind": "executable",
+    "entrypoints": {
+      "windows-x86_64": "bin/windows-x86_64/remotehand-arcade.exe",
+      "linux-x86_64": "bin/linux-x86_64/remotehand-arcade",
+      "linux-aarch64": "bin/linux-aarch64/remotehand-arcade"
+    }
+  },
+  "permissions": [
+    "storage.plugin"
+  ],
+  "contributes": {
+    "sidebar": [
+      {
+        "id": "arcade",
+        "title": "Arcade",
+        "icon": "assets/sidebar.svg",
+        "panel": "arcade"
+      }
+    ],
+    "panels": [
+      {
+        "id": "arcade",
+        "title": "Arcade",
+        "entry": "ui/index.html"
+      }
+    ],
+    "commands": [
+      {
+        "id": "open",
+        "title": "Open Arcade"
+      }
+    ]
+  }
+}

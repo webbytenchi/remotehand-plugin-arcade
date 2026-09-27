@@ -1,0 +1,15 @@
+[package]
+name = "remotehand-arcade"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+description = "RemoteHand Arcade plugin"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[[bin]]
+name = "remotehand-arcade"
+path = "src/main.rs"

@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RemoteHand Arcade</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+html,body{margin:0;min-width:0;min-height:100%;background:var(--remotehand-background,#11151a);color:var(--remotehand-text,#e7edf5)}
+body{font-family:var(--remotehand-ui-font-family,Inter,ui-sans-serif,system-ui,sans-serif);font-size:var(--remotehand-ui-font-size,13px)}
+button,input,select{font:inherit}
+button{min-height:34px;border:1px solid var(--remotehand-border,#33404d);border-radius:8px;background:var(--remotehand-button-background,#202833);color:var(--remotehand-text,#eef3f8);padding:6px 10px;cursor:pointer}
+button:hover:not(:disabled){background:var(--remotehand-button-hover,#2a3542)}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--remotehand-accent-border,#6f9bc8);outline-offset:2px}
+button:disabled{opacity:.42;cursor:default}
+.primary{background:var(--remotehand-accent-surface,#17324d);border-color:var(--remotehand-accent-border,#5d86b3);color:var(--remotehand-accent-text,var(--remotehand-text,#eef6ff))}
+.ghost{background:transparent}
+[hidden]{display:none!important}
+.app-shell{min-height:100%;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--remotehand-border,#2b3540);background:var(--remotehand-surface,#171d24);position:sticky;top:0;z-index:5}
+.topbar h1{margin:1px 0 0;font-size:18px}
+.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--remotehand-muted-text,#8c99a8)}
+.top-actions{display:flex;gap:8px}
+.view{padding:18px;min-width:0}
+.intro{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.intro h2,.scores-head h2{margin:0 0 5px;font-size:22px}
+.intro p,.scores-head p{margin:0;color:var(--remotehand-muted-text,#9ba8b7)}
+.offline-badge{border:1px solid var(--remotehand-success-border,#385f4d);background:var(--remotehand-success-surface,#17271f);color:var(--remotehand-success-text,#9ed2b2);border-radius:999px;padding:6px 10px;white-space:nowrap}
+.game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.game-card{min-width:0;display:grid;grid-template-columns:118px minmax(0,1fr);grid-template-rows:1fr auto;gap:12px 14px;padding:14px;border:1px solid var(--remotehand-border,#2f3945);border-radius:12px;background:var(--remotehand-surface,#171d24)}
+.game-card.available:hover{border-color:var(--remotehand-accent-border,#557da4)}
+.game-card .card-art{grid-row:1 / span 2;min-height:128px;border-radius:10px;border:1px solid var(--remotehand-border,#2e3945);background:var(--remotehand-terminal-background,#10151b);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card-copy{min-width:0}
+.card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card-heading h3{margin:0;font-size:17px}
+.card-copy p{margin:7px 0 12px;line-height:1.45;color:var(--remotehand-muted-text,#a3aebc)}
+.tag{font-size:10px;text-transform:uppercase;letter-spacing:.08em;border-radius:999px;padding:3px 7px;border:1px solid var(--remotehand-accent-border,#4f759c);color:var(--remotehand-accent-text,#a9c8e8)}
+.tag.muted,.muted{color:var(--remotehand-muted-text,#7f8b98);border-color:var(--remotehand-border,#37414c)}
+.best{font-weight:600;color:var(--remotehand-text,#edf3f8)}
+.game-card button{justify-self:start}
+.snake-art{gap:7px;color:#78d5a6;font-size:28px}
+.snake-art span:last-child{color:#e76d7c}
+.mine-art{display:grid!important;grid-template-columns:repeat(2,38px);grid-template-rows:repeat(2,38px);gap:4px;font:700 18px var(--remotehand-terminal-font-family,Consolas,monospace);color:#83b9e8}
+.mine-art span{display:grid;place-items:center;border-radius:5px;background:#202b36}
+.mine-art span:nth-child(2){color:#83d197}.mine-art span:nth-child(3){color:#e16d78}.mine-art span:nth-child(4){color:#d79b65}
+.blocks-art{display:grid!important;grid-template-columns:repeat(3,24px);grid-template-rows:repeat(3,24px);gap:3px}
+.blocks-art span{width:24px;height:24px;border-radius:3px;background:#6599cf}.blocks-art span:nth-child(2){background:#9f78d1}.blocks-art span:nth-child(3){background:#e1af63}.blocks-art span:nth-child(4){background:#6fbe8d}
+.pong-art{gap:22px}.pong-art i{display:block;width:6px;height:55px;background:#6ba8df;border-radius:4px}.pong-art b{width:14px;height:14px;border-radius:50%;background:#e8eef7}
+.rogue-art{font:700 15px var(--remotehand-terminal-font-family,Consolas,monospace);color:#7fd6a7;letter-spacing:2px}
+.invader-art{font:700 16px var(--remotehand-terminal-font-family,Consolas,monospace);color:#8cbce8}
+.game-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--remotehand-border,#29333d)}
+.game-toolbar>div:first-child{display:flex;align-items:baseline;gap:10px}.game-toolbar strong{font-size:17px}.game-toolbar span{color:var(--remotehand-muted-text,#97a4b2)}
+.toolbar-actions{display:flex;gap:7px;flex-wrap:wrap}
+.play-layout{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:14px;align-items:start}
+.play-panel{position:relative;min-width:0;border:1px solid var(--remotehand-border,#303b46);border-radius:12px;background:var(--remotehand-terminal-background,#0f1419);padding:14px}
+.snake-panel{display:flex;justify-content:center}
+#snakeCanvas{display:block;width:min(100%,520px);height:auto;aspect-ratio:1;border-radius:8px;background:#0b1117;touch-action:none}
+.board-overlay{position:absolute;inset:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(9,13,18,.72);backdrop-filter:blur(2px);border-radius:8px}
+.board-overlay strong{font-size:26px}.board-overlay span{color:#b3bec9}
+.game-aside{display:grid;gap:10px}
+.stat,.help{border:1px solid var(--remotehand-border,#303b46);border-radius:10px;background:var(--remotehand-surface,#171d24);padding:12px}
+.stat{display:flex;justify-content:space-between;align-items:center}.stat span{color:var(--remotehand-muted-text,#92a0ae)}.stat strong{font-size:22px}
+.help{display:grid;gap:7px}.help span{color:var(--remotehand-muted-text,#a1adba)}
+.mine-controls{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.mine-controls label{display:grid;gap:6px;color:var(--remotehand-muted-text,#a3afbb)}
+select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px;background:var(--remotehand-input-background,#0f151b);color:var(--remotehand-text,#edf3f8);padding:8px 10px}
+.mine-summary{display:flex;gap:18px}.mine-summary span{color:var(--remotehand-muted-text,#99a6b4)}.mine-summary strong{color:var(--remotehand-text,#eef4f8);font-family:var(--remotehand-terminal-font-family,Consolas,monospace)}
+.mine-scroll{overflow:auto;padding:12px;border:1px solid var(--remotehand-border,#303b46);border-radius:12px;background:var(--remotehand-terminal-background,#0f1419)}
+.mine-board{display:grid;gap:2px;width:max-content;margin:auto}
+.mine-cell{width:30px;height:30px;min-height:0;padding:0;border-radius:4px;border:1px solid #34414e;background:#222d38;color:#e7edf5;font:700 14px var(--remotehand-terminal-font-family,Consolas,monospace);display:grid;place-items:center}
+.mine-cell:hover:not(.revealed){background:#222d38!important;border-color:var(--remotehand-accent-border,#6f9bc8);box-shadow:inset 0 0 0 1px var(--remotehand-accent-border,#6f9bc8)}
+.mine-cell.revealed{background:#151d25;border-color:#26313c;cursor:default}
+.mine-cell.flagged{color:#e46f79}
+.mine-cell.mine{color:#e46f79;background:#2b1b20}
+.mine-cell.n1{color:#75aee3}.mine-cell.n2{color:#76c293}.mine-cell.n3{color:#e27a72}.mine-cell.n4{color:#a88add}.mine-cell.n5{color:#dc9b64}.mine-cell.n6{color:#6ac6c1}.mine-cell.n7{color:#d0d6dd}.mine-cell.n8{color:#8d99a6}
+.hint{color:var(--remotehand-muted-text,#8e9aa7);font-size:12px}
+.scores-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.mode-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.mode-tabs button.active{background:var(--remotehand-accent-surface,#17324d);border-color:var(--remotehand-accent-border,#5d86b3)}
+.score-table-wrap{border:1px solid var(--remotehand-border,#303b46);border-radius:12px;overflow:hidden;background:var(--remotehand-surface,#171d24)}
+.score-table{width:100%;border-collapse:collapse}
+.score-table th,.score-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--remotehand-border,#28323c)}
+.score-table th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--remotehand-muted-text,#8f9dab)}
+.score-table tr:last-child td{border-bottom:0}.score-table td:nth-child(1){width:48px}.score-table td:nth-child(3){font-family:var(--remotehand-terminal-font-family,Consolas,monospace);font-weight:700}
+.empty-state{padding:28px;text-align:center;color:var(--remotehand-muted-text,#929fab)}
+.modal-backdrop{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.62)}
+.modal{width:min(420px,100%);border:1px solid var(--remotehand-border,#3a4652);border-radius:12px;background:var(--remotehand-surface,#171d24);padding:18px;box-shadow:0 16px 48px rgba(0,0,0,.45)}
+.modal h2{margin:0 0 6px;font-size:20px}.modal p{margin:0 0 15px;color:var(--remotehand-muted-text,#a0acb9)}.modal label{display:block;margin-bottom:6px}.modal input{width:100%}
+.trophy{font-size:28px;margin-bottom:6px;color:#e8bd68}.form-error{min-height:18px;color:#e98a90;font-size:12px;padding-top:5px}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+@media(max-width:760px){.game-grid{grid-template-columns:1fr}.game-card{grid-template-columns:90px minmax(0,1fr)}.game-card .card-art{min-height:105px}.play-layout{grid-template-columns:1fr}.game-aside{grid-template-columns:repeat(2,minmax(0,1fr))}.help{grid-column:1/-1}}
+@media(max-width:460px){.view{padding:12px}.topbar{padding:10px 12px}.intro{flex-direction:column}.game-card{grid-template-columns:1fr}.game-card .card-art{grid-row:auto;min-height:90px}.game-card button{width:100%}.game-toolbar{align-items:flex-start;flex-direction:column}.game-aside{grid-template-columns:1fr}.mine-cell{width:27px;height:27px}}
+
+.sound-controls{display:flex;align-items:center;gap:7px}
+.volume-control{display:flex;align-items:center;gap:6px;color:var(--remotehand-muted-text,#96a3b1);font-size:11px}
+.volume-control input{width:92px;padding:0;border:0;background:transparent;accent-color:var(--remotehand-accent,#70a7e8)}
+@media(max-width:560px){.volume-control span{display:none}.volume-control input{width:70px}.sound-controls{gap:5px}}
+
+.best-stat{align-items:flex-start}
+.best-stack{display:grid;justify-items:end;gap:2px}
+.best-stack small{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--remotehand-muted-text,#97a4b2);font-size:11px}
+
+@media (hover:hover) and (pointer:fine){
+  .mine-cell:hover:not(.revealed){background:#222d38!important;border-color:var(--remotehand-accent-border,#6f9bc8);box-shadow:inset 0 0 0 1px var(--remotehand-accent-border,#6f9bc8)}
+  .mine-cell.revealed:hover{background:#151d25!important;border-color:var(--remotehand-accent-border,#6f9bc8);box-shadow:inset 0 0 0 1px var(--remotehand-accent-border,#6f9bc8)}
+  .mine-cell.mine:hover{background:#2b1b20!important}
+}
+
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">RemoteHand Plugin</div>
+      <h1 id="viewTitle">Arcade</h1>
+    </div>
+    <div class="top-actions">
+      <div class="sound-controls" title="Arcade sound effects">
+        <button id="soundToggleBtn" type="button" aria-pressed="true">🔊 Sound</button>
+        <label class="volume-control" for="soundVolume">
+          <span>Volume</span>
+          <input id="soundVolume" type="range" min="0" max="100" step="5" value="55">
+        </label>
+      </div>
+      <button id="backBtn" class="ghost" type="button" hidden>← Arcade</button>
+    </div>
+  </header>
+
+  <main id="homeView" class="view">
+    <section class="intro">
+      <div>
+        <h2>RemoteHand Arcade</h2>
+        <p>Quick offline games while you wait for the servers.</p>
+      </div>
+      <span id="connectivitySummary" class="offline-badge">2 Offline</span>
+    </section>
+
+    <section id="gameGrid" class="game-grid" aria-label="Games">
+      <article class="game-card available">
+        <div class="card-art snake-art" aria-hidden="true"><span>●</span><span>●</span><span>●</span><span>◆</span></div>
+        <div class="card-copy">
+          <div class="card-heading"><h3>Snake</h3><span class="tag">v0.1.0</span></div>
+          <p>Classic grid chase. Eat, grow, and avoid the walls and yourself.</p>
+          <div class="best" id="snakeBest">No score yet</div>
+        </div>
+        <button class="primary play-btn" data-game="snake" type="button">Play Snake</button>
+      </article>
+
+      <article class="game-card available">
+        <div class="card-art mine-art" aria-hidden="true"><span>1</span><span>2</span><span>⚑</span><span>3</span></div>
+        <div class="card-copy">
+          <div class="card-heading"><h3>Minesweeper</h3><span class="tag">v0.1.0</span></div>
+          <p>Clear the field without touching a mine. Every millisecond counts.</p>
+          <div class="best" id="mineBest">No score yet</div>
+        </div>
+        <button class="primary play-btn" data-game="minesweeper" type="button">Play Minesweeper</button>
+      </article>
+
+      <article class="game-card coming">
+        <div class="card-art blocks-art" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="card-copy"><div class="card-heading"><h3>Blocks</h3><span class="tag muted">Later</span></div><p>Stack falling pieces and clear lines before the board fills.</p><div class="best muted">Coming in a later milestone</div></div>
+        <button type="button" disabled>Coming later</button>
+      </article>
+
+      <article class="game-card coming">
+        <div class="card-art pong-art" aria-hidden="true"><i></i><b></b><i></i></div>
+        <div class="card-copy"><div class="card-heading"><h3>Ping Pong</h3><span class="tag muted">Later</span></div><p>A tiny packet bounces between two very determined endpoints.</p><div class="best muted">Coming in a later milestone</div></div>
+        <button type="button" disabled>Coming later</button>
+      </article>
+
+      <article class="game-card coming">
+        <div class="card-art rogue-art" aria-hidden="true">#..@..g..&gt;</div>
+        <div class="card-copy"><div class="card-heading"><h3>Terminal Rogue</h3><span class="tag muted">Later</span></div><p>An ASCII dungeon crawl for people who feel at home in a terminal.</p><div class="best muted">Coming in a later milestone</div></div>
+        <button type="button" disabled>Coming later</button>
+      </article>
+
+      <article class="game-card coming">
+        <div class="card-art invader-art" aria-hidden="true">⌁ ▣ ▣ ▣ ⌁</div>
+        <div class="card-copy"><div class="card-heading"><h3>Packet Invaders</h3><span class="tag muted">Later</span></div><p>Defend the stack from a suspiciously organized packet swarm.</p><div class="best muted">Coming in a later milestone</div></div>
+        <button type="button" disabled>Coming later</button>
+      </article>
+    </section>
+  </main>
+
+  <main id="snakeView" class="view game-view" hidden>
+    <section class="game-toolbar">
+      <div>
+        <strong>Snake</strong>
+        <span id="snakeStatus">Ready</span>
+      </div>
+      <div class="toolbar-actions">
+        <button id="snakeScoresBtn" type="button">High Scores</button>
+        <button id="snakePauseBtn" type="button" hidden>Pause</button>
+        <button id="snakeRestartBtn" type="button" hidden>Restart</button>
+      </div>
+    </section>
+    <section class="play-layout">
+      <div class="play-panel snake-panel">
+        <canvas id="snakeCanvas" width="520" height="520" tabindex="0" aria-label="Snake game board"></canvas>
+        <div id="snakeStartOverlay" class="board-overlay">
+          <strong>Snake</strong>
+          <span>Arrow keys to move · Space to start</span>
+          <button id="snakeStartBtn" class="primary" type="button">Start</button>
+        </div>
+      </div>
+      <aside class="game-aside">
+        <div class="stat"><span>Score</span><strong id="snakeScore">0</strong></div>
+        <div class="stat best-stat"><span>Best</span><div class="best-stack"><strong id="snakeSideBest">—</strong><small id="snakeSideBestName" hidden></small></div></div>
+        <div class="help"><strong>Controls</strong><span>↑ ↓ ← → Move</span><span>Space Start / Pause / Resume</span><span>P Pause / Resume</span><span>R Restart</span></div>
+      </aside>
+    </section>
+  </main>
+
+  <main id="minesweeperView" class="view game-view" hidden>
+    <section class="game-toolbar">
+      <div>
+        <strong>Minesweeper</strong>
+        <span id="mineStatus">Ready</span>
+      </div>
+      <div class="toolbar-actions">
+        <button id="mineScoresBtn" type="button">High Scores</button>
+        <button id="mineRestartBtn" type="button">Restart</button>
+      </div>
+    </section>
+    <section class="mine-controls">
+      <label>Difficulty
+        <select id="mineDifficulty">
+          <option value="beginner">Beginner · 9×9 · 10 mines</option>
+          <option value="intermediate">Intermediate · 16×16 · 40 mines</option>
+          <option value="expert">Expert · 30×16 · 99 mines</option>
+        </select>
+      </label>
+      <div class="mine-summary"><span>Mines <strong id="mineCount">10</strong></span><span>Time <strong id="mineTime">00:00:00.000</strong></span></div>
+    </section>
+    <div class="mine-scroll">
+      <div id="mineBoard" class="mine-board" role="grid" aria-label="Minesweeper board"></div>
+    </div>
+    <p class="hint">Left click reveals. Right click toggles a flag. Left+right click or middle click on a revealed number opens its unflagged neighbors when the flag count matches. Keyboard: focus a cell, Enter reveals, F toggles a flag.</p>
+  </main>
+
+  <main id="scoresView" class="view" hidden>
+    <section class="scores-head">
+      <div><h2 id="scoresTitle">High Scores</h2><p id="scoresSubtitle"></p></div>
+      <button id="scoresReturnBtn" type="button">← Return</button>
+    </section>
+    <div id="scoresModeTabs" class="mode-tabs" hidden></div>
+    <div class="score-table-wrap">
+      <table class="score-table">
+        <thead><tr><th>#</th><th>Name</th><th id="scoreValueHeading">Score</th><th>Date</th></tr></thead>
+        <tbody id="scoresBody"></tbody>
+      </table>
+      <div id="scoresEmpty" class="empty-state" hidden>No scores yet. Your name could be first.</div>
+    </div>
+  </main>
+</div>
+
+<div id="nameModal" class="modal-backdrop" hidden>
+  <div id="nameForm" class="modal" role="dialog" aria-modal="true">
+    <div class="trophy">★</div>
+    <h2>New High Score!</h2>
+    <p id="nameScoreText"></p>
+    <label for="playerName">Name</label>
+    <input id="playerName" maxlength="16" autocomplete="nickname" required>
+    <div id="nameError" class="form-error" aria-live="polite"></div>
+    <div class="modal-actions"><button id="nameCancelBtn" type="button">Skip</button><button id="saveScoreBtn" class="primary" type="button">Save score</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const rawRequest = (method, params = null) => window.remotehand.request(method, params);
+  let requestQueue = Promise.resolve();
+
+  // Plugin API v1 runtimes process host requests synchronously. Serialize panel
+  // requests so a second host.request cannot arrive while the runtime is waiting
+  // for a host.response to its storage call.
+  const request = (method, params = null) => {
+    const run = () => rawRequest(method, params);
+    const result = requestQueue.then(run, run);
+    requestQueue = result.catch(() => {});
+    return result;
+  };
+
+  const views = {
+    home: document.getElementById("homeView"),
+    snake: document.getElementById("snakeView"),
+    minesweeper: document.getElementById("minesweeperView"),
+    scores: document.getElementById("scoresView")
+  };
+  const viewTitle = document.getElementById("viewTitle");
+  const backBtn = document.getElementById("backBtn");
+  const connectivitySummary = document.getElementById("connectivitySummary");
+  const gameCatalog = [
+    { id: "snake", connectivity: "offline", available: true },
+    { id: "minesweeper", connectivity: "offline", available: true },
+    { id: "blocks", connectivity: "offline", available: false },
+    { id: "ping-pong", connectivity: "offline", available: false },
+    { id: "terminal-rogue", connectivity: "offline", available: false },
+    { id: "packet-invaders", connectivity: "offline", available: false }
+  ];
+  const snakeBestEl = document.getElementById("snakeBest");
+  const mineBestEl = document.getElementById("mineBest");
+  const soundToggleBtn = document.getElementById("soundToggleBtn");
+  const soundVolumeInput = document.getElementById("soundVolume");
+
+  let currentView = "home";
+  let scoresReturnView = "home";
+  let lastPlayerName = "";
+  let soundEnabled = true;
+  let soundVolume = 0.55;
+  let audioContext = null;
+
+  const safeArray = value => Array.isArray(value) ? value : [];
+  const clampName = value => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 16);
+  const dateText = value => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString();
+  };
+  const formatInteger = value => Math.max(0, Number(value) || 0).toLocaleString();
+  const formatDuration = value => {
+    let ms = Math.max(0, Math.floor(Number(value) || 0));
+    const hours = Math.floor(ms / 3600000);
+    ms -= hours * 3600000;
+    const minutes = Math.floor(ms / 60000);
+    ms -= minutes * 60000;
+    const seconds = Math.floor(ms / 1000);
+    const millis = ms - seconds * 1000;
+    return [hours, minutes, seconds].map(v => String(v).padStart(2, "0")).join(":") + "." + String(millis).padStart(3, "0");
+  };
+
+  function showView(name, title) {
+    Object.entries(views).forEach(([key, element]) => element.hidden = key !== name);
+    currentView = name;
+    viewTitle.textContent = title;
+    backBtn.hidden = name === "home";
+    if (name === "snake") requestAnimationFrame(() => snakeCanvas.focus());
+  }
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioContext) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      audioContext = new AudioContextClass();
+    }
+    if (audioContext.state === "suspended") void audioContext.resume();
+    return audioContext;
+  }
+
+  function tone(frequency, duration = 0.08, type = "sine", gainValue = 0.18, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const start = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, gainValue * soundVolume), start + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
+  }
+
+  function sweep(from, to, duration = 0.18, type = "sine", gainValue = 0.16) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const start = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, start);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(1, to), start + duration);
+    gain.gain.setValueAtTime(Math.max(0.0001, gainValue * soundVolume), start);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
+  }
+
+  function playSfx(name) {
+    if (!soundEnabled || soundVolume <= 0) return;
+    switch (name) {
+      case "snake-eat":
+        tone(720, 0.055, "square", 0.12);
+        tone(940, 0.07, "square", 0.09, 0.045);
+        break;
+      case "snake-over":
+        sweep(360, 95, 0.32, "sawtooth", 0.12);
+        break;
+      case "pause":
+        tone(440, 0.06, "triangle", 0.08);
+        break;
+      case "mine-reveal":
+        tone(260, 0.045, "triangle", 0.07);
+        break;
+      case "mine-flag":
+        tone(520, 0.055, "square", 0.08);
+        break;
+      case "mine-hit":
+        sweep(190, 48, 0.38, "sawtooth", 0.16);
+        break;
+      case "win":
+        tone(523, 0.11, "triangle", 0.11);
+        tone(659, 0.11, "triangle", 0.11, 0.10);
+        tone(784, 0.16, "triangle", 0.11, 0.20);
+        break;
+      case "high-score":
+        tone(659, 0.08, "sine", 0.10);
+        tone(880, 0.10, "sine", 0.10, 0.07);
+        tone(1047, 0.14, "sine", 0.10, 0.15);
+        break;
+    }
+  }
+
+  function renderSoundControls() {
+    soundToggleBtn.textContent = soundEnabled ? "🔊 Sound" : "🔇 Muted";
+    soundToggleBtn.setAttribute("aria-pressed", String(soundEnabled));
+    soundVolumeInput.value = String(Math.round(soundVolume * 100));
+  }
+
+  async function loadSettings() {
+    try {
+      const stored = await request("settings.get");
+      if (stored && typeof stored.lastPlayerName === "string") {
+        lastPlayerName = clampName(stored.lastPlayerName);
+      }
+      if (stored && typeof stored.soundEnabled === "boolean") soundEnabled = stored.soundEnabled;
+      if (stored && Number.isFinite(Number(stored.soundVolume))) {
+        soundVolume = Math.max(0, Math.min(1, Number(stored.soundVolume)));
+      }
+      renderSoundControls();
+    } catch (error) {
+      console.warn("Arcade settings restore failed:", error);
+    }
+  }
+
+  async function saveSettings() {
+    try {
+      await request("settings.set", { version: 1, lastPlayerName, soundEnabled, soundVolume });
+    } catch (error) {
+      console.warn("Arcade settings save failed:", error);
+    }
+  }
+
+  async function getSnakeScores() {
+    try {
+      const stored = await request("scores.get", { game: "snake" });
+      return {
+        version: 1,
+        scores: safeArray(stored?.scores)
+          .filter(item => item && Number.isFinite(Number(item.scoreValue)))
+          .map(item => ({
+            playerName: clampName(item.playerName) || "Player",
+            scoreValue: Math.max(0, Math.floor(Number(item.scoreValue))),
+            achievedAt: item.achievedAt || new Date(0).toISOString()
+          }))
+          .sort((a, b) => b.scoreValue - a.scoreValue || String(a.achievedAt).localeCompare(String(b.achievedAt)))
+          .slice(0, 10)
+      };
+    } catch (error) {
+      console.warn("Snake scores restore failed:", error);
+      return { version: 1, scores: [] };
+    }
+  }
+
+  async function setSnakeScores(value) {
+    await request("scores.set", { game: "snake", value });
+  }
+
+  async function getMineScores() {
+    try {
+      const stored = await request("scores.get", { game: "minesweeper" });
+      const normalize = mode => safeArray(stored?.scores?.[mode])
+        .filter(item => item && Number.isFinite(Number(item.scoreValue)))
+        .map(item => ({
+          playerName: clampName(item.playerName) || "Player",
+          scoreValue: Math.max(0, Math.floor(Number(item.scoreValue))),
+          achievedAt: item.achievedAt || new Date(0).toISOString()
+        }))
+        .sort((a, b) => a.scoreValue - b.scoreValue || String(a.achievedAt).localeCompare(String(b.achievedAt)))
+        .slice(0, 10);
+      return {
+        version: 1,
+        scores: {
+          beginner: normalize("beginner"),
+          intermediate: normalize("intermediate"),
+          expert: normalize("expert")
+        }
+      };
+    } catch (error) {
+      console.warn("Minesweeper scores restore failed:", error);
+      return { version: 1, scores: { beginner: [], intermediate: [], expert: [] } };
+    }
+  }
+
+  async function setMineScores(value) {
+    await request("scores.set", { game: "minesweeper", value });
+  }
+
+  async function refreshHomeBests() {
+    const [snake, mines] = await Promise.all([getSnakeScores(), getMineScores()]);
+    snakeBestEl.textContent = snake.scores.length ? "Best: " + formatInteger(snake.scores[0].scoreValue) : "No score yet";
+    const beginner = mines.scores.beginner;
+    mineBestEl.textContent = beginner.length ? "Beginner: " + formatDuration(beginner[0].scoreValue) : "No score yet";
+    if (snake.scores.length) {
+      snakeSideBest.textContent = formatInteger(snake.scores[0].scoreValue);
+      snakeSideBestName.textContent = snake.scores[0].playerName;
+      snakeSideBestName.hidden = false;
+    } else {
+      snakeSideBest.textContent = "—";
+      snakeSideBestName.textContent = "";
+      snakeSideBestName.hidden = true;
+    }
+  }
+
+  const nameModal = document.getElementById("nameModal");
+  const nameForm = document.getElementById("nameForm");
+  const playerName = document.getElementById("playerName");
+  const nameScoreText = document.getElementById("nameScoreText");
+  const nameError = document.getElementById("nameError");
+  const nameCancelBtn = document.getElementById("nameCancelBtn");
+  const saveScoreBtn = document.getElementById("saveScoreBtn");
+  let nameResolver = null;
+
+  function promptForName(scoreText) {
+    return new Promise(resolve => {
+      nameResolver = resolve;
+      nameScoreText.textContent = scoreText;
+      playerName.value = lastPlayerName;
+      nameError.textContent = "";
+      nameModal.hidden = false;
+      requestAnimationFrame(() => {
+        playerName.focus();
+        playerName.select();
+      });
+    });
+  }
+
+  function finishName(value) {
+    nameModal.hidden = true;
+    const resolve = nameResolver;
+    nameResolver = null;
+    if (resolve) resolve(value);
+  }
+
+  function acceptHighScoreName() {
+    const value = clampName(playerName.value);
+    if (!value) {
+      nameError.textContent = "Enter a name to save this score.";
+      playerName.focus();
+      return;
+    }
+    lastPlayerName = value;
+    finishName(value);
+    void saveSettings();
+  }
+
+  saveScoreBtn.addEventListener("click", acceptHighScoreName);
+  playerName.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      acceptHighScoreName();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      finishName(null);
+    }
+  });
+  nameCancelBtn.addEventListener("click", () => finishName(null));
+
+  async function recordSnakeScore(score) {
+    const data = await getSnakeScores();
+    const qualifies = data.scores.length < 10 || score > data.scores[data.scores.length - 1].scoreValue;
+    if (!qualifies) return;
+    playSfx("high-score");
+    const name = await promptForName("Snake score: " + formatInteger(score));
+    if (!name) return;
+    data.scores.push({ playerName: name, scoreValue: score, achievedAt: new Date().toISOString() });
+    data.scores.sort((a, b) => b.scoreValue - a.scoreValue || String(a.achievedAt).localeCompare(String(b.achievedAt)));
+    data.scores = data.scores.slice(0, 10);
+    await setSnakeScores(data);
+    await refreshHomeBests();
+  }
+
+  async function recordMineScore(mode, elapsed) {
+    const data = await getMineScores();
+    const list = data.scores[mode];
+    const qualifies = list.length < 10 || elapsed < list[list.length - 1].scoreValue;
+    if (!qualifies) return;
+    playSfx("high-score");
+    const name = await promptForName("Minesweeper " + mode[0].toUpperCase() + mode.slice(1) + ": " + formatDuration(elapsed));
+    if (!name) return;
+    list.push({ playerName: name, scoreValue: elapsed, achievedAt: new Date().toISOString() });
+    list.sort((a, b) => a.scoreValue - b.scoreValue || String(a.achievedAt).localeCompare(String(b.achievedAt)));
+    data.scores[mode] = list.slice(0, 10);
+    await setMineScores(data);
+    await refreshHomeBests();
+  }
+
+  // Snake
+  const snakeCanvas = document.getElementById("snakeCanvas");
+  const snakeCtx = snakeCanvas.getContext("2d");
+  const snakeScoreEl = document.getElementById("snakeScore");
+  const snakeSideBest = document.getElementById("snakeSideBest");
+  const snakeSideBestName = document.getElementById("snakeSideBestName");
+  const snakeRestartBtn = document.getElementById("snakeRestartBtn");
+  const snakeStatus = document.getElementById("snakeStatus");
+  const snakeOverlay = document.getElementById("snakeStartOverlay");
+  const snakePauseBtn = document.getElementById("snakePauseBtn");
+  const snakeGrid = 20;
+  const snakeCell = snakeCanvas.width / snakeGrid;
+  let snake = [];
+  let snakeDirection = { x: 1, y: 0 };
+  let snakeNextDirection = { x: 1, y: 0 };
+  let snakeFood = { x: 15, y: 10 };
+  let snakeScore = 0;
+  let snakeTimer = null;
+  let snakeRunning = false;
+  let snakePaused = false;
+
+  function randomFood() {
+    const occupied = new Set(snake.map(part => part.x + "," + part.y));
+    const free = [];
+    for (let y = 0; y < snakeGrid; y++) {
+      for (let x = 0; x < snakeGrid; x++) {
+        if (!occupied.has(x + "," + y)) free.push({ x, y });
+      }
+    }
+    return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+  }
+
+  function drawSnake() {
+    snakeCtx.clearRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+    snakeCtx.fillStyle = "#0b1117";
+    snakeCtx.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+    snakeCtx.strokeStyle = "rgba(130,150,170,.08)";
+    snakeCtx.lineWidth = 1;
+    for (let i = 1; i < snakeGrid; i++) {
+      const p = i * snakeCell;
+      snakeCtx.beginPath(); snakeCtx.moveTo(p, 0); snakeCtx.lineTo(p, snakeCanvas.height); snakeCtx.stroke();
+      snakeCtx.beginPath(); snakeCtx.moveTo(0, p); snakeCtx.lineTo(snakeCanvas.width, p); snakeCtx.stroke();
+    }
+    if (snakeFood) {
+      snakeCtx.fillStyle = "#e96f7c";
+      snakeCtx.beginPath();
+      snakeCtx.roundRect(snakeFood.x * snakeCell + 5, snakeFood.y * snakeCell + 5, snakeCell - 10, snakeCell - 10, 6);
+      snakeCtx.fill();
+    }
+    snake.forEach((part, index) => {
+      snakeCtx.fillStyle = index === 0 ? "#91e2b8" : "#65bf91";
+      snakeCtx.beginPath();
+      snakeCtx.roundRect(part.x * snakeCell + 2, part.y * snakeCell + 2, snakeCell - 4, snakeCell - 4, 6);
+      snakeCtx.fill();
+    });
+  }
+
+  function resetSnake(showOverlay = true) {
+    clearInterval(snakeTimer);
+    snakeTimer = null;
+    snake = [{ x: 8, y: 10 }, { x: 7, y: 10 }, { x: 6, y: 10 }, { x: 5, y: 10 }];
+    snakeDirection = { x: 1, y: 0 };
+    snakeNextDirection = { x: 1, y: 0 };
+    snakeScore = 0;
+    snakeScoreEl.textContent = "0";
+    snakeFood = randomFood();
+    snakeRunning = false;
+    snakePaused = false;
+    snakePauseBtn.textContent = "Pause";
+    snakePauseBtn.hidden = true;
+    snakeRestartBtn.hidden = true;
+    snakeStatus.textContent = "Ready";
+    snakeOverlay.hidden = !showOverlay;
+    drawSnake();
+  }
+
+  function startSnake() {
+    resetSnake(false);
+    snakeRunning = true;
+    snakePauseBtn.hidden = false;
+    snakeRestartBtn.hidden = true;
+    snakePauseBtn.textContent = "Pause";
+    snakeStatus.textContent = "Playing";
+    snakeTimer = setInterval(stepSnake, 120);
+    snakeCanvas.focus();
+  }
+
+  function stepSnake() {
+    if (!snakeRunning || snakePaused) return;
+    snakeDirection = snakeNextDirection;
+    const head = { x: snake[0].x + snakeDirection.x, y: snake[0].y + snakeDirection.y };
+    const hitWall = head.x < 0 || head.y < 0 || head.x >= snakeGrid || head.y >= snakeGrid;
+    const hitSelf = snake.some(part => part.x === head.x && part.y === head.y);
+    if (hitWall || hitSelf) {
+      void endSnake();
+      return;
+    }
+    snake.unshift(head);
+    if (snakeFood && head.x === snakeFood.x && head.y === snakeFood.y) {
+      snakeScore += 10;
+      snakeScoreEl.textContent = formatInteger(snakeScore);
+      playSfx("snake-eat");
+      snakeFood = randomFood();
+      if (!snakeFood) {
+        void endSnake();
+        return;
+      }
+    } else {
+      snake.pop();
+    }
+    drawSnake();
+  }
+
+  async function endSnake() {
+    clearInterval(snakeTimer);
+    snakeTimer = null;
+    snakeRunning = false;
+    snakePaused = false;
+    snakePauseBtn.hidden = true;
+    snakeRestartBtn.hidden = false;
+    snakeStatus.textContent = "Game over";
+    playSfx("snake-over");
+    drawSnake();
+    if (snakeScore > 0) await recordSnakeScore(snakeScore);
+  }
+
+  function setSnakeDirection(x, y) {
+    if (!snakeRunning || snakePaused) return;
+    if (x === -snakeDirection.x && y === -snakeDirection.y) return;
+    snakeNextDirection = { x, y };
+  }
+
+  function toggleSnakePause() {
+    if (!snakeRunning) return;
+    snakePaused = !snakePaused;
+    snakePauseBtn.textContent = snakePaused ? "Resume" : "Pause";
+    snakeRestartBtn.hidden = !snakePaused;
+    snakeStatus.textContent = snakePaused ? "Paused" : "Playing";
+    playSfx("pause");
+  }
+
+  document.getElementById("snakeStartBtn").addEventListener("click", startSnake);
+  snakeRestartBtn.addEventListener("click", startSnake);
+  snakePauseBtn.addEventListener("click", toggleSnakePause);
+
+  // Minesweeper
+  const mineBoard = document.getElementById("mineBoard");
+  const mineDifficulty = document.getElementById("mineDifficulty");
+  const mineCountEl = document.getElementById("mineCount");
+  const mineTimeEl = document.getElementById("mineTime");
+  const mineStatus = document.getElementById("mineStatus");
+  const mineModes = {
+    beginner: { cols: 9, rows: 9, mines: 10 },
+    intermediate: { cols: 16, rows: 16, mines: 40 },
+    expert: { cols: 30, rows: 16, mines: 99 }
+  };
+  let mineCells = [];
+  let mineStarted = false;
+  let mineEnded = false;
+  let mineStartTime = 0;
+  let mineElapsed = 0;
+  let mineTimer = null;
+  let mineFlags = 0;
+  let suppressMineContextMenuUntil = 0;
+
+  function mineIndex(x, y, cols) { return y * cols + x; }
+  function mineNeighbors(index, cfg) {
+    const x = index % cfg.cols;
+    const y = Math.floor(index / cfg.cols);
+    const result = [];
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < cfg.cols && ny < cfg.rows) result.push(mineIndex(nx, ny, cfg.cols));
+      }
+    }
+    return result;
+  }
+
+  function buildMines(firstIndex) {
+    const mode = mineDifficulty.value;
+    const cfg = mineModes[mode];
+    const candidates = Array.from({ length: cfg.cols * cfg.rows }, (_, i) => i).filter(i => i !== firstIndex);
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+    candidates.slice(0, cfg.mines).forEach(index => mineCells[index].mine = true);
+    mineCells.forEach((cell, index) => {
+      cell.adjacent = mineNeighbors(index, cfg).filter(n => mineCells[n].mine).length;
+    });
+  }
+
+  function stopMineTimer() {
+    clearInterval(mineTimer);
+    mineTimer = null;
+  }
+
+  function updateMineTimer() {
+    if (mineStarted && !mineEnded) mineElapsed = Math.max(0, Math.floor(performance.now() - mineStartTime));
+    mineTimeEl.textContent = formatDuration(mineElapsed);
+  }
+
+  function resetMines() {
+    stopMineTimer();
+    const cfg = mineModes[mineDifficulty.value];
+    mineCells = Array.from({ length: cfg.cols * cfg.rows }, () => ({ mine: false, adjacent: 0, revealed: false, flagged: false }));
+    mineStarted = false;
+    mineEnded = false;
+    mineStartTime = 0;
+    mineElapsed = 0;
+    mineFlags = 0;
+    mineStatus.textContent = "Ready";
+    mineCountEl.textContent = String(cfg.mines);
+    mineTimeEl.textContent = formatDuration(0);
+    renderMines();
+  }
+
+  function renderMines() {
+    const cfg = mineModes[mineDifficulty.value];
+    mineBoard.style.gridTemplateColumns = "repeat(" + cfg.cols + ", 30px)";
+    mineBoard.replaceChildren();
+    mineCells.forEach((cell, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "mine-cell";
+      button.dataset.index = String(index);
+      button.setAttribute("role", "gridcell");
+      button.setAttribute("aria-label", cell.flagged ? "Flagged cell" : cell.revealed ? "Revealed cell" : "Hidden cell");
+      if (cell.revealed) {
+        button.classList.add("revealed");
+        if (cell.mine) {
+          button.classList.add("mine");
+          button.textContent = "✹";
+        } else if (cell.adjacent > 0) {
+          button.classList.add("n" + cell.adjacent);
+          button.textContent = String(cell.adjacent);
+        }
+      } else if (cell.flagged) {
+        button.classList.add("flagged");
+        button.textContent = "⚑";
+      }
+      mineBoard.appendChild(button);
+    });
+  }
+
+  function startMines(firstIndex) {
+    if (mineStarted) return;
+    buildMines(firstIndex);
+    mineStarted = true;
+    mineStartTime = performance.now();
+    mineElapsed = 0;
+    mineStatus.textContent = "Playing";
+    mineTimer = setInterval(updateMineTimer, 29);
+  }
+
+  function floodReveal(index) {
+    const cfg = mineModes[mineDifficulty.value];
+    const queue = [index];
+    const seen = new Set();
+    while (queue.length) {
+      const current = queue.shift();
+      if (seen.has(current)) continue;
+      seen.add(current);
+      const cell = mineCells[current];
+      if (!cell || cell.flagged || cell.revealed) continue;
+      cell.revealed = true;
+      if (!cell.mine && cell.adjacent === 0) {
+        mineNeighbors(current, cfg).forEach(next => {
+          if (!seen.has(next) && !mineCells[next].mine) queue.push(next);
+        });
+      }
+    }
+  }
+
+  function revealMineCell(index) {
+    if (mineEnded) return;
+    const cell = mineCells[index];
+    if (!cell || cell.flagged || cell.revealed) return;
+    startMines(index);
+    playSfx("mine-reveal");
+    if (cell.mine) {
+      cell.revealed = true;
+      loseMines();
+      return;
+    }
+    floodReveal(index);
+    checkMineWin();
+    renderMines();
+  }
+
+  function toggleFlag(index) {
+    if (mineEnded) return;
+    const cell = mineCells[index];
+    if (!cell || cell.revealed) return;
+    const cfg = mineModes[mineDifficulty.value];
+    cell.flagged = !cell.flagged;
+    playSfx("mine-flag");
+    mineFlags += cell.flagged ? 1 : -1;
+    mineCountEl.textContent = String(Math.max(0, cfg.mines - mineFlags));
+    renderMines();
+  }
+
+  function chordMineCell(index) {
+    if (mineEnded || !mineStarted) return;
+    const cfg = mineModes[mineDifficulty.value];
+    const cell = mineCells[index];
+    if (!cell || !cell.revealed || cell.adjacent <= 0) return;
+
+    const neighbors = mineNeighbors(index, cfg);
+    const flaggedCount = neighbors.filter(next => mineCells[next].flagged).length;
+    if (flaggedCount !== cell.adjacent) return;
+
+    const targets = neighbors.filter(next => !mineCells[next].flagged && !mineCells[next].revealed);
+    if (!targets.length) return;
+
+    playSfx("mine-reveal");
+
+    const mineTarget = targets.find(next => mineCells[next].mine);
+    if (mineTarget !== undefined) {
+      mineCells[mineTarget].revealed = true;
+      loseMines();
+      return;
+    }
+
+    targets.forEach(next => floodReveal(next));
+    void checkMineWin();
+    renderMines();
+  }
+
+  function loseMines() {
+    mineEnded = true;
+    updateMineTimer();
+    stopMineTimer();
+    mineStatus.textContent = "Mine hit";
+    playSfx("mine-hit");
+    mineCells.forEach(cell => { if (cell.mine) cell.revealed = true; });
+    renderMines();
+  }
+
+  async function checkMineWin() {
+    const cfg = mineModes[mineDifficulty.value];
+    const revealedSafe = mineCells.filter(cell => cell.revealed && !cell.mine).length;
+    if (revealedSafe !== cfg.cols * cfg.rows - cfg.mines) return;
+    mineEnded = true;
+    updateMineTimer();
+    stopMineTimer();
+    mineStatus.textContent = "Cleared!";
+    playSfx("win");
+    mineCells.forEach(cell => { if (cell.mine) cell.flagged = true; });
+    mineFlags = cfg.mines;
+    mineCountEl.textContent = "0";
+    renderMines();
+    await recordMineScore(mineDifficulty.value, mineElapsed);
+  }
+
+  mineBoard.addEventListener("click", event => {
+    const cell = event.target.closest(".mine-cell");
+    if (!cell) return;
+    revealMineCell(Number(cell.dataset.index));
+  });
+  mineBoard.addEventListener("mousedown", event => {
+    const cell = event.target.closest(".mine-cell");
+    if (!cell) return;
+    if (event.buttons === 3) {
+      event.preventDefault();
+      suppressMineContextMenuUntil = performance.now() + 1500;
+      chordMineCell(Number(cell.dataset.index));
+    }
+  });
+  mineBoard.addEventListener("auxclick", event => {
+    const cell = event.target.closest(".mine-cell");
+    if (!cell || event.button !== 1) return;
+    event.preventDefault();
+    chordMineCell(Number(cell.dataset.index));
+  });
+  document.addEventListener("contextmenu", event => {
+    if (performance.now() < suppressMineContextMenuUntil) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    const cell = event.target.closest?.(".mine-cell");
+    if (!cell || !mineBoard.contains(cell)) return;
+    event.preventDefault();
+    toggleFlag(Number(cell.dataset.index));
+  }, true);
+  mineBoard.addEventListener("keydown", event => {
+    const cell = event.target.closest(".mine-cell");
+    if (!cell) return;
+    if (event.key.toLowerCase() === "f") {
+      event.preventDefault();
+      toggleFlag(Number(cell.dataset.index));
+    }
+  });
+  mineDifficulty.addEventListener("change", resetMines);
+  document.getElementById("mineRestartBtn").addEventListener("click", resetMines);
+
+  // Per-game high scores
+  const scoresTitle = document.getElementById("scoresTitle");
+  const scoresSubtitle = document.getElementById("scoresSubtitle");
+  const scoreValueHeading = document.getElementById("scoreValueHeading");
+  const scoresBody = document.getElementById("scoresBody");
+  const scoresEmpty = document.getElementById("scoresEmpty");
+  const scoresModeTabs = document.getElementById("scoresModeTabs");
+  const scoresReturnBtn = document.getElementById("scoresReturnBtn");
+  let scoreGame = "snake";
+  let mineScoreMode = "beginner";
+
+  async function openScores(game) {
+    scoreGame = game;
+    scoresReturnView = currentView === "scores" ? scoresReturnView : currentView;
+    showView("scores", game === "snake" ? "Snake High Scores" : "Minesweeper High Scores");
+    await renderScores();
+  }
+
+  async function renderScores() {
+    scoresBody.replaceChildren();
+    scoresModeTabs.replaceChildren();
+    if (scoreGame === "snake") {
+      scoresTitle.textContent = "Snake High Scores";
+      scoresSubtitle.textContent = "Top 10 · higher score wins";
+      scoreValueHeading.textContent = "Score";
+      scoresModeTabs.hidden = true;
+      const data = await getSnakeScores();
+      renderScoreRows(data.scores, formatInteger);
+      return;
+    }
+
+    scoresTitle.textContent = "Minesweeper High Scores";
+    scoresSubtitle.textContent = "Top 10 per difficulty · lower time wins";
+    scoreValueHeading.textContent = "Time";
+    scoresModeTabs.hidden = false;
+    ["beginner", "intermediate", "expert"].forEach(mode => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = mode[0].toUpperCase() + mode.slice(1);
+      button.className = mode === mineScoreMode ? "active" : "";
+      button.addEventListener("click", () => {
+        mineScoreMode = mode;
+        void renderScores();
+      });
+      scoresModeTabs.appendChild(button);
+    });
+    const data = await getMineScores();
+    renderScoreRows(data.scores[mineScoreMode], formatDuration);
+  }
+
+  function renderScoreRows(rows, formatter) {
+    scoresEmpty.hidden = rows.length > 0;
+    rows.forEach((row, index) => {
+      const tr = document.createElement("tr");
+      [String(index + 1), row.playerName, formatter(row.scoreValue), dateText(row.achievedAt)].forEach(value => {
+        const td = document.createElement("td");
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+      scoresBody.appendChild(tr);
+    });
+  }
+
+  document.getElementById("snakeScoresBtn").addEventListener("click", () => void openScores("snake"));
+  document.getElementById("mineScoresBtn").addEventListener("click", () => void openScores("minesweeper"));
+  scoresReturnBtn.addEventListener("click", () => {
+    if (scoresReturnView === "snake") showView("snake", "Snake");
+    else if (scoresReturnView === "minesweeper") showView("minesweeper", "Minesweeper");
+    else showView("home", "Arcade");
+  });
+
+  document.getElementById("gameGrid").addEventListener("click", event => {
+    const button = event.target.closest(".play-btn");
+    if (!button) return;
+    const game = button.dataset.game;
+    if (game === "snake") {
+      showView("snake", "Snake");
+      resetSnake(true);
+    } else if (game === "minesweeper") {
+      showView("minesweeper", "Minesweeper");
+      resetMines();
+    }
+  });
+
+  backBtn.addEventListener("click", () => {
+    if (currentView === "snake") {
+      clearInterval(snakeTimer);
+      snakeTimer = null;
+      snakeRunning = false;
+    }
+    if (currentView === "minesweeper") stopMineTimer();
+    showView("home", "Arcade");
+    void refreshHomeBests();
+  });
+
+  document.addEventListener("keydown", event => {
+    if (currentView !== "snake" || nameResolver || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+    const key = event.key;
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "p", "P", "r", "R", " "].includes(key)) event.preventDefault();
+    if (key === "ArrowUp") setSnakeDirection(0, -1);
+    else if (key === "ArrowDown") setSnakeDirection(0, 1);
+    else if (key === "ArrowLeft") setSnakeDirection(-1, 0);
+    else if (key === "ArrowRight") setSnakeDirection(1, 0);
+    else if (key === " ") {
+      if (!snakeRunning) startSnake();
+      else toggleSnakePause();
+    }
+    else if (key.toLowerCase() === "p") toggleSnakePause();
+    else if (key.toLowerCase() === "r") startSnake();
+  });
+
+  function refreshConnectivitySummary() {
+    const available = gameCatalog.filter(game => game.available);
+    const offline = available.filter(game => game.connectivity === "offline").length;
+    const online = available.filter(game => game.connectivity === "required").length;
+    const optional = available.filter(game => game.connectivity === "optional").length;
+    const parts = [];
+    if (offline) parts.push(offline + " Offline");
+    if (online) parts.push(online + " Online");
+    if (optional) parts.push(optional + " Hybrid");
+    connectivitySummary.textContent = parts.join(" · ") || "No games available";
+  }
+
+  soundToggleBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    renderSoundControls();
+    if (soundEnabled) {
+      ensureAudio();
+      tone(660, 0.08, "triangle", 0.08);
+    }
+    void saveSettings();
+  });
+
+  soundVolumeInput.addEventListener("input", () => {
+    soundVolume = Math.max(0, Math.min(1, Number(soundVolumeInput.value) / 100));
+    if (soundEnabled && soundVolume > 0) tone(520, 0.035, "triangle", 0.05);
+  });
+  soundVolumeInput.addEventListener("change", () => void saveSettings());
+
+  async function initialize() {
+    resetSnake(true);
+    resetMines();
+    refreshConnectivitySummary();
+    await loadSettings();
+    await refreshHomeBests();
+  }
+
+  void initialize();
+})();
+
+</script>
+</body>
+</html>

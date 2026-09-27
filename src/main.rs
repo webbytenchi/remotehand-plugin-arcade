@@ -1,0 +1,323 @@
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::io::{self, ErrorKind, Read, Write};
+
+const PLUGIN_ID: &str = "remotehand.arcade";
+const PLUGIN_VERSION: &str = "0.1.0";
+const API_VERSION: u32 = 1;
+const MAX_FRAME_BYTES: usize = 16 * 1024 * 1024;
+const MAX_SCORE_BYTES: usize = 256 * 1024;
+const SETTINGS_KEY: &str = "arcade-settings-v1";
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PluginHello<'a> {
+    #[serde(rename = "type")]
+    message_type: &'static str,
+    plugin_id: &'a str,
+    api_version: u32,
+    plugin_version: &'a str,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HostReady {
+    #[serde(rename = "type")]
+    message_type: String,
+    plugin_id: String,
+    api_version: u32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HostRequest {
+    #[serde(rename = "type")]
+    message_type: String,
+    request_id: u64,
+    method: String,
+    #[serde(default)]
+    params: Value,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PluginResponse {
+    #[serde(rename = "type")]
+    message_type: &'static str,
+    request_id: u64,
+    ok: bool,
+    result: Value,
+    error: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PluginHostRequest<'a> {
+    #[serde(rename = "type")]
+    message_type: &'static str,
+    request_id: u64,
+    method: &'a str,
+    params: Value,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HostResponse {
+    #[serde(rename = "type")]
+    message_type: String,
+    request_id: u64,
+    #[serde(default)]
+    ok: bool,
+    #[serde(default)]
+    result: Value,
+    #[serde(default)]
+    error: String,
+}
+
+fn write_frame<W: Write, T: Serialize>(writer: &mut W, value: &T) -> Result<(), String> {
+    let payload = serde_json::to_vec(value).map_err(|error| error.to_string())?;
+    if payload.is_empty() || payload.len() > MAX_FRAME_BYTES {
+        return Err("frame exceeds Arcade Plugin API limit".to_string());
+    }
+    writer
+        .write_all(&(payload.len() as u32).to_le_bytes())
+        .map_err(|error| error.to_string())?;
+    writer.write_all(&payload).map_err(|error| error.to_string())?;
+    writer.flush().map_err(|error| error.to_string())
+}
+
+fn read_frame<R: Read>(reader: &mut R) -> Result<Option<Vec<u8>>, String> {
+    let mut length = [0u8; 4];
+    match reader.read_exact(&mut length) {
+        Ok(()) => {}
+        Err(error) if error.kind() == ErrorKind::UnexpectedEof => return Ok(None),
+        Err(error) => return Err(error.to_string()),
+    }
+
+    let length = u32::from_le_bytes(length) as usize;
+    if length == 0 || length > MAX_FRAME_BYTES {
+        return Err(format!("invalid frame length: {length}"));
+    }
+
+    let mut payload = vec![0u8; length];
+    reader
+        .read_exact(&mut payload)
+        .map_err(|error| error.to_string())?;
+    Ok(Some(payload))
+}
+
+fn call_host<R: Read, W: Write>(
+    reader: &mut R,
+    writer: &mut W,
+    next_request_id: &mut u64,
+    method: &str,
+    params: Value,
+) -> Result<Value, String> {
+    *next_request_id = next_request_id.wrapping_add(1).max(1);
+    let request_id = *next_request_id;
+
+    write_frame(
+        writer,
+        &PluginHostRequest {
+            message_type: "plugin.request",
+            request_id,
+            method,
+            params,
+        },
+    )?;
+
+    let payload = read_frame(reader)?
+        .ok_or_else(|| "host closed stream while awaiting host.response".to_string())?;
+    let response: HostResponse = serde_json::from_slice(&payload)
+        .map_err(|error| format!("invalid host.response: {error}"))?;
+
+    if response.message_type != "host.response" {
+        return Err(format!(
+            "unexpected message while awaiting host.response: {}",
+            response.message_type
+        ));
+    }
+    if response.request_id != request_id {
+        return Err(format!(
+            "host.response requestId mismatch: expected {request_id}, got {}",
+            response.request_id
+        ));
+    }
+
+    if response.ok {
+        Ok(response.result)
+    } else if response.error.trim().is_empty() {
+        Err(format!("host API method {method} failed"))
+    } else {
+        Err(response.error)
+    }
+}
+
+fn score_key(game: &str) -> Result<&'static str, String> {
+    match game {
+        "snake" => Ok("highscores-snake-v1"),
+        "minesweeper" => Ok("highscores-minesweeper-v1"),
+        _ => Err("unsupported Arcade game".to_string()),
+    }
+}
+
+fn validate_payload(value: &Value) -> Result<(), String> {
+    let bytes = serde_json::to_vec(value).map_err(|error| error.to_string())?;
+    if bytes.len() > MAX_SCORE_BYTES {
+        return Err("Arcade score data exceeds 256 KiB".to_string());
+    }
+    Ok(())
+}
+
+fn dispatch(
+    request: &HostRequest,
+    host_call: &mut dyn FnMut(&str, Value) -> Result<Value, String>,
+) -> Result<Value, String> {
+    match request.method.as_str() {
+        "runtime.ping" => Ok(json!({
+            "pluginId": PLUGIN_ID,
+            "pluginVersion": PLUGIN_VERSION,
+            "apiVersion": API_VERSION,
+            "status": "ok"
+        })),
+        "settings.get" => {
+            let result = host_call("storage.get", json!({ "key": SETTINGS_KEY }))?;
+            Ok(result.get("value").cloned().unwrap_or(Value::Null))
+        }
+        "settings.set" => {
+            validate_payload(&request.params)?;
+            host_call(
+                "storage.set",
+                json!({ "key": SETTINGS_KEY, "value": request.params }),
+            )?;
+            Ok(json!({ "stored": true }))
+        }
+        "scores.get" => {
+            let game = request
+                .params
+                .get("game")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "scores.get requires game".to_string())?;
+            let key = score_key(game)?;
+            let result = host_call("storage.get", json!({ "key": key }))?;
+            Ok(result.get("value").cloned().unwrap_or(Value::Null))
+        }
+        "scores.set" => {
+            let game = request
+                .params
+                .get("game")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "scores.set requires game".to_string())?;
+            let value = request
+                .params
+                .get("value")
+                .cloned()
+                .ok_or_else(|| "scores.set requires value".to_string())?;
+            validate_payload(&value)?;
+            let key = score_key(game)?;
+            host_call("storage.set", json!({ "key": key, "value": value }))?;
+            Ok(json!({ "stored": true }))
+        }
+        method => Err(format!("unsupported plugin method: {method}")),
+    }
+}
+
+fn run() -> Result<(), String> {
+    let mut stdin = io::stdin().lock();
+    let mut stdout = io::stdout().lock();
+
+    write_frame(
+        &mut stdout,
+        &PluginHello {
+            message_type: "plugin.hello",
+            plugin_id: PLUGIN_ID,
+            api_version: API_VERSION,
+            plugin_version: PLUGIN_VERSION,
+        },
+    )?;
+
+    let payload = read_frame(&mut stdin)?
+        .ok_or_else(|| "host closed stream before host.ready".to_string())?;
+    let ready: HostReady =
+        serde_json::from_slice(&payload).map_err(|error| format!("invalid host.ready: {error}"))?;
+
+    if ready.message_type != "host.ready"
+        || ready.plugin_id != PLUGIN_ID
+        || ready.api_version != API_VERSION
+    {
+        return Err("RemoteHand rejected Plugin API v1 startup contract".to_string());
+    }
+
+    let mut next_host_request_id = 0u64;
+
+    while let Some(payload) = read_frame(&mut stdin)? {
+        let request: HostRequest = serde_json::from_slice(&payload)
+            .map_err(|error| format!("invalid host request: {error}"))?;
+
+        if request.message_type != "host.request" {
+            return Err(format!(
+                "unexpected Plugin API v1 message type: {}",
+                request.message_type
+            ));
+        }
+
+        let mut host_call = |method: &str, params: Value| {
+            call_host(
+                &mut stdin,
+                &mut stdout,
+                &mut next_host_request_id,
+                method,
+                params,
+            )
+        };
+
+        let (ok, result, error) = match dispatch(&request, &mut host_call) {
+            Ok(result) => (true, result, String::new()),
+            Err(error) => (false, Value::Null, error),
+        };
+
+        write_frame(
+            &mut stdout,
+            &PluginResponse {
+                message_type: "plugin.response",
+                request_id: request.request_id,
+                ok,
+                result,
+                error,
+            },
+        )?;
+    }
+
+    Ok(())
+}
+
+fn main() {
+    if let Err(error) = run() {
+        eprintln!("RemoteHand Arcade plugin failed: {error}");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn score_keys_are_game_owned() {
+        assert_eq!(score_key("snake").unwrap(), "highscores-snake-v1");
+        assert_eq!(
+            score_key("minesweeper").unwrap(),
+            "highscores-minesweeper-v1"
+        );
+        assert!(score_key("blocks").is_err());
+    }
+
+    #[test]
+    fn payload_limit_accepts_normal_score_data() {
+        let value = json!({
+            "version": 1,
+            "scores": [{"playerName": "Papa", "scoreValue": 100, "achievedAt": 1}]
+        });
+        assert!(validate_payload(&value).is_ok());
+    }
+}
