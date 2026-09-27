@@ -93,6 +93,24 @@ RemoteHand Arcade owns:
 
 Game-specific behavior must not be added to RemoteHand core.
 
+## Future third-party games
+
+Arcade is being shaped so future games can declare whether they are offline, optionally online, or require online connectivity.
+
+Planned connectivity metadata:
+
+- `offline` — no network required
+- `optional` — playable offline with optional online features
+- `required` — requires a network/server connection to play
+
+The Arcade home can summarize the installed catalog, for example:
+
+`2 Offline · 1 Online`
+
+This is catalog metadata, not RemoteHand connection status.
+
+A later Arcade Game API may allow third-party developers to package games for Arcade. That API is intentionally deferred until after the built-in v0.1.0 foundation is stable.
+
 ## Offline by design
 
 Arcade v0.1.0 is intended to work entirely offline.
