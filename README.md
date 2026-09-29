@@ -4,6 +4,20 @@ RemoteHand Arcade is an optional collection of lightweight games for RemoteHand.
 
 It is designed for the moments when the systems are healthy, the job is running, or the progress bar simply needs a little more time. Arcade stays inside the RemoteHand plugin model: RemoteHand core owns generic plugin infrastructure, while Arcade owns game behavior, presentation, scoring, sound, and persistence.
 
+## v0.1.1
+
+v0.1.1 is a focused polish update for Snake, Minesweeper, and local high scores:
+
+- **High Scores** — saved scores now show local date and time in `MM/DD/YYYY  h:mm AM/PM` format.
+- **Snake** — the snake now has a visible directional head, tapered triangular tail, and a traveling food bulge after eating.
+- **Minesweeper Custom** — adds configurable width, height, and mine count alongside Beginner, Intermediate, and Expert.
+- **Safe first click** — adds a persisted On/Off option for every Minesweeper difficulty; On remains the default.
+- **Rules-aware Minesweeper scores** — saved scores retain Safe On/Off and Custom board settings so unlike rulesets are not ranked together.
+- **Minesweeper controls** — middle-click chording suppresses the browser/WebView autoscroll gesture, and Space resets the current board after a win or mine hit.
+- **Version consistency** — runtime and manifest versions are covered by an automated test.
+
+v0.1.1 remains offline-only, targets RemoteHand Plugin API v1, and requests only the `storage.plugin` permission.
+
 ## v0.1.0
 
 The first playable release includes:
@@ -59,18 +73,18 @@ Minesweeper ranks lower completion times first, stores elapsed time as integer m
 
 `HH:MM:SS.NNN`
 
-Beginner, Intermediate, and Expert have independent leaderboards.
+Beginner, Intermediate, and Expert remain distinct leaderboard categories. v0.1.1 also adds Custom boards and records the active Safe first click setting and Custom dimensions/mine count with each Minesweeper score so only matching rulesets are compared.
 
 ## Sound
 
-Arcade v0.1.0 includes lightweight synthesized local sound effects.
+Arcade includes lightweight synthesized local sound effects.
 
 - sound effects default to on
 - Sound/Muted is available from the Arcade header
 - volume is adjustable
 - mute and volume settings persist
 - no remote audio assets are required
-- background music is intentionally out of scope for v0.1.0
+- background music is intentionally out of scope for the current Arcade releases
 
 ## Controls
 
@@ -90,6 +104,7 @@ Pause is only shown while a game is active. Restart is shown when the game is pa
 - Left + right click on a revealed numbered cell — chord reveal when adjacent flag count matches
 - Middle click — chord reveal fallback
 - Keyboard-focused cell: Enter reveals, F toggles a flag
+- Space — after a game ends, reset the current board
 
 Incorrect flags can make a chord reveal open a mine, matching classic Minesweeper behavior.
 
@@ -134,7 +149,7 @@ The launcher can summarize the available catalog, for example:
 
 This describes game requirements; it is not RemoteHand connection status.
 
-External game-package loading is not part of v0.1.0. The current built-in catalog and internal registry are the foundation for that later API.
+External game-package loading is not part of the current Arcade releases. The current built-in catalog and internal registry are the foundation for that later API.
 
 ## Build on Windows
 
