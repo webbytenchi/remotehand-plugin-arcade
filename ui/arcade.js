@@ -41,13 +41,18 @@
   let lastPlayerName = "";
   let soundEnabled = true;
   let soundVolume = 0.55;
+  let mineSafeFirstClick = true;
+  let mineCustomConfig = { cols: 12, rows: 12, mines: 20 };
   let audioContext = null;
 
   const safeArray = value => Array.isArray(value) ? value : [];
   const clampName = value => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 16);
-  const dateText = value => {
+  const dateTimeText = value => {
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString();
+    if (Number.isNaN(date.getTime())) return "—";
+    const day = date.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
+    const time = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+    return day + "  " + time;
   };
   const formatInteger = value => Math.max(0, Number(value) || 0).toLocaleString();
   const formatDuration = value => {
@@ -165,6 +170,13 @@
       if (stored && Number.isFinite(Number(stored.soundVolume))) {
         soundVolume = Math.max(0, Math.min(1, Number(stored.soundVolume)));
       }
+      if (stored && typeof stored.mineSafeFirstClick === "boolean") mineSafeFirstClick = stored.mineSafeFirstClick;
+      if (stored && stored.mineCustomConfig && typeof stored.mineCustomConfig === "object") {
+        const cols = Math.max(5, Math.min(40, Math.floor(Number(stored.mineCustomConfig.cols) || 12)));
+        const rows = Math.max(5, Math.min(24, Math.floor(Number(stored.mineCustomConfig.rows) || 12)));
+        const mines = Math.max(1, Math.min(cols * rows - 1, Math.floor(Number(stored.mineCustomConfig.mines) || 20)));
+        mineCustomConfig = { cols, rows, mines };
+      }
       renderSoundControls();
     } catch (error) {
       console.warn("Arcade settings restore failed:", error);
@@ -173,7 +185,7 @@
 
   async function saveSettings() {
     try {
-      await request("settings.set", { version: 1, lastPlayerName, soundEnabled, soundVolume });
+      await request("settings.set", { version: 2, lastPlayerName, soundEnabled, soundVolume, mineSafeFirstClick, mineCustomConfig });
     } catch (error) {
       console.warn("Arcade settings save failed:", error);
     }
@@ -212,21 +224,26 @@
         .map(item => ({
           playerName: clampName(item.playerName) || "Player",
           scoreValue: Math.max(0, Math.floor(Number(item.scoreValue))),
-          achievedAt: item.achievedAt || new Date(0).toISOString()
+          achievedAt: item.achievedAt || new Date(0).toISOString(),
+          safeFirstClick: item.safeFirstClick !== false,
+          cols: Number.isFinite(Number(item.cols)) ? Math.floor(Number(item.cols)) : null,
+          rows: Number.isFinite(Number(item.rows)) ? Math.floor(Number(item.rows)) : null,
+          mines: Number.isFinite(Number(item.mines)) ? Math.floor(Number(item.mines)) : null
         }))
         .sort((a, b) => a.scoreValue - b.scoreValue || String(a.achievedAt).localeCompare(String(b.achievedAt)))
-        .slice(0, 10);
+        .slice(0, mode === "custom" ? 100 : 20);
       return {
-        version: 1,
+        version: 2,
         scores: {
           beginner: normalize("beginner"),
           intermediate: normalize("intermediate"),
-          expert: normalize("expert")
+          expert: normalize("expert"),
+          custom: normalize("custom")
         }
       };
     } catch (error) {
       console.warn("Minesweeper scores restore failed:", error);
-      return { version: 1, scores: { beginner: [], intermediate: [], expert: [] } };
+      return { version: 2, scores: { beginner: [], intermediate: [], expert: [], custom: [] } };
     }
   }
 
@@ -237,7 +254,7 @@
   async function refreshHomeBests() {
     const [snake, mines] = await Promise.all([getSnakeScores(), getMineScores()]);
     snakeBestEl.textContent = snake.scores.length ? "Best: " + formatInteger(snake.scores[0].scoreValue) : "No score yet";
-    const beginner = mines.scores.beginner;
+    const beginner = mines.scores.beginner.filter(item => item.safeFirstClick === mineSafeFirstClick);
     mineBestEl.textContent = beginner.length ? "Beginner: " + formatDuration(beginner[0].scoreValue) : "No score yet";
     if (snake.scores.length) {
       snakeSideBest.textContent = formatInteger(snake.scores[0].scoreValue);
@@ -318,17 +335,47 @@
     await refreshHomeBests();
   }
 
-  async function recordMineScore(mode, elapsed) {
+  async function recordMineScore(mode, elapsed, cfg) {
     const data = await getMineScores();
     const list = data.scores[mode];
-    const qualifies = list.length < 10 || elapsed < list[list.length - 1].scoreValue;
+    const sameRules = item => item.safeFirstClick === mineSafeFirstClick &&
+      (mode !== "custom" || (item.cols === cfg.cols && item.rows === cfg.rows && item.mines === cfg.mines));
+    const ranked = list.filter(sameRules);
+    const qualifies = ranked.length < 10 || elapsed < ranked[ranked.length - 1].scoreValue;
     if (!qualifies) return;
     playSfx("high-score");
-    const name = await promptForName("Minesweeper " + mode[0].toUpperCase() + mode.slice(1) + ": " + formatDuration(elapsed));
+    const label = mode === "custom"
+      ? "Custom " + cfg.cols + "×" + cfg.rows + " · " + cfg.mines + " mines"
+      : mode[0].toUpperCase() + mode.slice(1);
+    const name = await promptForName("Minesweeper " + label + ": " + formatDuration(elapsed));
     if (!name) return;
-    list.push({ playerName: name, scoreValue: elapsed, achievedAt: new Date().toISOString() });
+    list.push({
+      playerName: name,
+      scoreValue: elapsed,
+      achievedAt: new Date().toISOString(),
+      safeFirstClick: mineSafeFirstClick,
+      cols: cfg.cols,
+      rows: cfg.rows,
+      mines: cfg.mines
+    });
     list.sort((a, b) => a.scoreValue - b.scoreValue || String(a.achievedAt).localeCompare(String(b.achievedAt)));
-    data.scores[mode] = list.slice(0, 10);
+    if (mode === "custom") {
+      const keep = [];
+      const counts = new Map();
+      list.forEach(item => {
+        const key = [item.cols, item.rows, item.mines, item.safeFirstClick].join(":");
+        const count = counts.get(key) || 0;
+        if (count < 10) {
+          keep.push(item);
+          counts.set(key, count + 1);
+        }
+      });
+      data.scores[mode] = keep.slice(0, 100);
+    } else {
+      const on = list.filter(item => item.safeFirstClick !== false).slice(0, 10);
+      const off = list.filter(item => item.safeFirstClick === false).slice(0, 10);
+      data.scores[mode] = [...on, ...off].sort((a, b) => a.scoreValue - b.scoreValue);
+    }
     await setMineScores(data);
     await refreshHomeBests();
   }
@@ -353,6 +400,7 @@
   let snakeTimer = null;
   let snakeRunning = false;
   let snakePaused = false;
+  let snakeBulges = [];
 
   function randomFood() {
     const occupied = new Set(snake.map(part => part.x + "," + part.y));
@@ -383,11 +431,61 @@
       snakeCtx.fill();
     }
     snake.forEach((part, index) => {
+      if (index === snake.length - 1 && snake.length > 1) return;
+      const bulged = snakeBulges.includes(index);
+      const inset = bulged ? 0 : 2;
       snakeCtx.fillStyle = index === 0 ? "#91e2b8" : "#65bf91";
       snakeCtx.beginPath();
-      snakeCtx.roundRect(part.x * snakeCell + 2, part.y * snakeCell + 2, snakeCell - 4, snakeCell - 4, 6);
+      snakeCtx.roundRect(part.x * snakeCell + inset, part.y * snakeCell + inset, snakeCell - inset * 2, snakeCell - inset * 2, bulged ? 9 : 6);
       snakeCtx.fill();
     });
+
+    if (snake.length > 1) {
+      const tail = snake[snake.length - 1];
+      const beforeTail = snake[snake.length - 2];
+      const dx = Math.sign(tail.x - beforeTail.x);
+      const dy = Math.sign(tail.y - beforeTail.y);
+      const cx = tail.x * snakeCell + snakeCell / 2;
+      const cy = tail.y * snakeCell + snakeCell / 2;
+      const r = snakeCell * 0.42;
+      snakeCtx.fillStyle = "#65bf91";
+      snakeCtx.beginPath();
+      if (dx > 0) {
+        snakeCtx.moveTo(cx + r, cy); snakeCtx.lineTo(cx - r, cy - r * 0.72); snakeCtx.lineTo(cx - r, cy + r * 0.72);
+      } else if (dx < 0) {
+        snakeCtx.moveTo(cx - r, cy); snakeCtx.lineTo(cx + r, cy - r * 0.72); snakeCtx.lineTo(cx + r, cy + r * 0.72);
+      } else if (dy > 0) {
+        snakeCtx.moveTo(cx, cy + r); snakeCtx.lineTo(cx - r * 0.72, cy - r); snakeCtx.lineTo(cx + r * 0.72, cy - r);
+      } else {
+        snakeCtx.moveTo(cx, cy - r); snakeCtx.lineTo(cx - r * 0.72, cy + r); snakeCtx.lineTo(cx + r * 0.72, cy + r);
+      }
+      snakeCtx.closePath();
+      snakeCtx.fill();
+    }
+
+    if (snake.length) {
+      const head = snake[0];
+      const cx = head.x * snakeCell + snakeCell / 2;
+      const cy = head.y * snakeCell + snakeCell / 2;
+      const forwardX = snakeDirection.x;
+      const forwardY = snakeDirection.y;
+      const sideX = -forwardY;
+      const sideY = forwardX;
+      const eyeForward = snakeCell * 0.18;
+      const eyeSide = snakeCell * 0.17;
+      snakeCtx.fillStyle = "#102018";
+      [-1, 1].forEach(side => {
+        snakeCtx.beginPath();
+        snakeCtx.arc(
+          cx + forwardX * eyeForward + sideX * eyeSide * side,
+          cy + forwardY * eyeForward + sideY * eyeSide * side,
+          Math.max(2, snakeCell * 0.055),
+          0,
+          Math.PI * 2
+        );
+        snakeCtx.fill();
+      });
+    }
   }
 
   function resetSnake(showOverlay = true) {
@@ -401,6 +499,7 @@
     snakeFood = randomFood();
     snakeRunning = false;
     snakePaused = false;
+    snakeBulges = [];
     snakePauseBtn.textContent = "Pause";
     snakePauseBtn.hidden = true;
     snakeRestartBtn.hidden = true;
@@ -431,10 +530,12 @@
       return;
     }
     snake.unshift(head);
+    snakeBulges = snakeBulges.map(index => index + 1).filter(index => index < snake.length - 1);
     if (snakeFood && head.x === snakeFood.x && head.y === snakeFood.y) {
       snakeScore += 10;
       snakeScoreEl.textContent = formatInteger(snakeScore);
       playSfx("snake-eat");
+      snakeBulges.push(0);
       snakeFood = randomFood();
       if (!snakeFood) {
         void endSnake();
@@ -484,11 +585,41 @@
   const mineCountEl = document.getElementById("mineCount");
   const mineTimeEl = document.getElementById("mineTime");
   const mineStatus = document.getElementById("mineStatus");
+  const mineSafeFirstClickInput = document.getElementById("mineSafeFirstClick");
+  const mineCustomControls = document.getElementById("mineCustomControls");
+  const mineCustomColsInput = document.getElementById("mineCustomCols");
+  const mineCustomRowsInput = document.getElementById("mineCustomRows");
+  const mineCustomMinesInput = document.getElementById("mineCustomMines");
   const mineModes = {
     beginner: { cols: 9, rows: 9, mines: 10 },
     intermediate: { cols: 16, rows: 16, mines: 40 },
     expert: { cols: 30, rows: 16, mines: 99 }
   };
+
+  function currentMineConfig() {
+    if (mineDifficulty.value !== "custom") return mineModes[mineDifficulty.value];
+    return { ...mineCustomConfig };
+  }
+
+  function clampCustomMineConfig() {
+    const cols = Math.max(5, Math.min(40, Math.floor(Number(mineCustomColsInput.value) || mineCustomConfig.cols)));
+    const rows = Math.max(5, Math.min(24, Math.floor(Number(mineCustomRowsInput.value) || mineCustomConfig.rows)));
+    const mines = Math.max(1, Math.min(cols * rows - 1, Math.floor(Number(mineCustomMinesInput.value) || mineCustomConfig.mines)));
+    mineCustomConfig = { cols, rows, mines };
+    mineCustomColsInput.value = String(cols);
+    mineCustomRowsInput.value = String(rows);
+    mineCustomMinesInput.max = String(cols * rows - 1);
+    mineCustomMinesInput.value = String(mines);
+  }
+
+  function renderMineControls() {
+    mineSafeFirstClickInput.checked = mineSafeFirstClick;
+    mineCustomControls.hidden = mineDifficulty.value !== "custom";
+    mineCustomColsInput.value = String(mineCustomConfig.cols);
+    mineCustomRowsInput.value = String(mineCustomConfig.rows);
+    mineCustomMinesInput.max = String(mineCustomConfig.cols * mineCustomConfig.rows - 1);
+    mineCustomMinesInput.value = String(mineCustomConfig.mines);
+  }
   let mineCells = [];
   let mineStarted = false;
   let mineEnded = false;
@@ -496,6 +627,7 @@
   let mineElapsed = 0;
   let mineTimer = null;
   let mineFlags = 0;
+  let mineBuilt = false;
   let suppressMineContextMenuUntil = 0;
 
   function mineIndex(x, y, cols) { return y * cols + x; }
@@ -513,10 +645,10 @@
     return result;
   }
 
-  function buildMines(firstIndex) {
-    const mode = mineDifficulty.value;
-    const cfg = mineModes[mode];
-    const candidates = Array.from({ length: cfg.cols * cfg.rows }, (_, i) => i).filter(i => i !== firstIndex);
+  function buildMines(firstIndex = null) {
+    const cfg = currentMineConfig();
+    const candidates = Array.from({ length: cfg.cols * cfg.rows }, (_, i) => i)
+      .filter(i => !mineSafeFirstClick || firstIndex === null || i !== firstIndex);
     for (let i = candidates.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
@@ -525,6 +657,7 @@
     mineCells.forEach((cell, index) => {
       cell.adjacent = mineNeighbors(index, cfg).filter(n => mineCells[n].mine).length;
     });
+    mineBuilt = true;
   }
 
   function stopMineTimer() {
@@ -539,8 +672,10 @@
 
   function resetMines() {
     stopMineTimer();
-    const cfg = mineModes[mineDifficulty.value];
+    const cfg = currentMineConfig();
     mineCells = Array.from({ length: cfg.cols * cfg.rows }, () => ({ mine: false, adjacent: 0, revealed: false, flagged: false }));
+    mineBuilt = false;
+    if (!mineSafeFirstClick) buildMines();
     mineStarted = false;
     mineEnded = false;
     mineStartTime = 0;
@@ -553,7 +688,7 @@
   }
 
   function renderMines() {
-    const cfg = mineModes[mineDifficulty.value];
+    const cfg = currentMineConfig();
     mineBoard.style.gridTemplateColumns = "repeat(" + cfg.cols + ", 30px)";
     mineBoard.replaceChildren();
     mineCells.forEach((cell, index) => {
@@ -582,7 +717,7 @@
 
   function startMines(firstIndex) {
     if (mineStarted) return;
-    buildMines(firstIndex);
+    if (!mineBuilt) buildMines(firstIndex);
     mineStarted = true;
     mineStartTime = performance.now();
     mineElapsed = 0;
@@ -591,7 +726,7 @@
   }
 
   function floodReveal(index) {
-    const cfg = mineModes[mineDifficulty.value];
+    const cfg = currentMineConfig();
     const queue = [index];
     const seen = new Set();
     while (queue.length) {
@@ -629,7 +764,7 @@
     if (mineEnded) return;
     const cell = mineCells[index];
     if (!cell || cell.revealed) return;
-    const cfg = mineModes[mineDifficulty.value];
+    const cfg = currentMineConfig();
     cell.flagged = !cell.flagged;
     playSfx("mine-flag");
     mineFlags += cell.flagged ? 1 : -1;
@@ -639,7 +774,7 @@
 
   function chordMineCell(index) {
     if (mineEnded || !mineStarted) return;
-    const cfg = mineModes[mineDifficulty.value];
+    const cfg = currentMineConfig();
     const cell = mineCells[index];
     if (!cell || !cell.revealed || cell.adjacent <= 0) return;
 
@@ -675,7 +810,7 @@
   }
 
   async function checkMineWin() {
-    const cfg = mineModes[mineDifficulty.value];
+    const cfg = currentMineConfig();
     const revealedSafe = mineCells.filter(cell => cell.revealed && !cell.mine).length;
     if (revealedSafe !== cfg.cols * cfg.rows - cfg.mines) return;
     mineEnded = true;
@@ -687,7 +822,7 @@
     mineFlags = cfg.mines;
     mineCountEl.textContent = "0";
     renderMines();
-    await recordMineScore(mineDifficulty.value, mineElapsed);
+    await recordMineScore(mineDifficulty.value, mineElapsed, cfg);
   }
 
   mineBoard.addEventListener("click", event => {
@@ -729,7 +864,22 @@
       toggleFlag(Number(cell.dataset.index));
     }
   });
-  mineDifficulty.addEventListener("change", resetMines);
+  mineDifficulty.addEventListener("change", () => {
+    renderMineControls();
+    resetMines();
+  });
+  mineSafeFirstClickInput.addEventListener("change", () => {
+    mineSafeFirstClick = mineSafeFirstClickInput.checked;
+    void saveSettings();
+    resetMines();
+  });
+  [mineCustomColsInput, mineCustomRowsInput, mineCustomMinesInput].forEach(input => {
+    input.addEventListener("change", () => {
+      clampCustomMineConfig();
+      void saveSettings();
+      if (mineDifficulty.value === "custom") resetMines();
+    });
+  });
   document.getElementById("mineRestartBtn").addEventListener("click", resetMines);
 
   // Per-game high scores
@@ -764,10 +914,10 @@
     }
 
     scoresTitle.textContent = "Minesweeper High Scores";
-    scoresSubtitle.textContent = "Top 10 per difficulty · lower time wins";
+    scoresSubtitle.textContent = "Top 10 per ruleset · lower time wins · " + (mineSafeFirstClick ? "Safe first click On" : "Safe first click Off");
     scoreValueHeading.textContent = "Time";
     scoresModeTabs.hidden = false;
-    ["beginner", "intermediate", "expert"].forEach(mode => {
+    ["beginner", "intermediate", "expert", "custom"].forEach(mode => {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = mode[0].toUpperCase() + mode.slice(1);
@@ -779,14 +929,26 @@
       scoresModeTabs.appendChild(button);
     });
     const data = await getMineScores();
-    renderScoreRows(data.scores[mineScoreMode], formatDuration);
+    const cfg = currentMineConfig();
+    const rows = data.scores[mineScoreMode].filter(item =>
+      item.safeFirstClick === mineSafeFirstClick &&
+      (mineScoreMode !== "custom" || (item.cols === cfg.cols && item.rows === cfg.rows && item.mines === cfg.mines))
+    ).slice(0, 10);
+    if (mineScoreMode === "custom") {
+      scoresSubtitle.textContent = "Custom " + cfg.cols + "×" + cfg.rows + " · " + cfg.mines + " mines · " +
+        (mineSafeFirstClick ? "Safe first click On" : "Safe first click Off") + " · lower time wins";
+    }
+    renderScoreRows(rows, formatDuration, row => {
+      const board = mineScoreMode === "custom" ? row.cols + "×" + row.rows + " · " + row.mines + " mines · " : "";
+      return board + (row.safeFirstClick ? "Safe On" : "Safe Off");
+    });
   }
 
-  function renderScoreRows(rows, formatter) {
+  function renderScoreRows(rows, formatter, rulesFormatter = () => "—") {
     scoresEmpty.hidden = rows.length > 0;
     rows.forEach((row, index) => {
       const tr = document.createElement("tr");
-      [String(index + 1), row.playerName, formatter(row.scoreValue), dateText(row.achievedAt)].forEach(value => {
+      [String(index + 1), row.playerName, formatter(row.scoreValue), rulesFormatter(row), dateTimeText(row.achievedAt)].forEach(value => {
         const td = document.createElement("td");
         td.textContent = value;
         tr.appendChild(td);
@@ -873,9 +1035,10 @@
 
   async function initialize() {
     resetSnake(true);
-    resetMines();
     refreshConnectivitySummary();
     await loadSettings();
+    renderMineControls();
+    resetMines();
     await refreshHomeBests();
   }
 
