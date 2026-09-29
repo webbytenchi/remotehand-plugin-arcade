@@ -833,6 +833,11 @@
   mineBoard.addEventListener("mousedown", event => {
     const cell = event.target.closest(".mine-cell");
     if (!cell) return;
+    if (event.button === 1) {
+      event.preventDefault();
+      chordMineCell(Number(cell.dataset.index));
+      return;
+    }
     if (event.buttons === 3) {
       event.preventDefault();
       suppressMineContextMenuUntil = performance.now() + 1500;
@@ -843,7 +848,6 @@
     const cell = event.target.closest(".mine-cell");
     if (!cell || event.button !== 1) return;
     event.preventDefault();
-    chordMineCell(Number(cell.dataset.index));
   });
   document.addEventListener("contextmenu", event => {
     if (performance.now() < suppressMineContextMenuUntil) {
@@ -990,8 +994,18 @@
   });
 
   document.addEventListener("keydown", event => {
-    if (currentView !== "snake" || nameResolver || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+    if (nameResolver || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
     const key = event.key;
+
+    if (currentView === "minesweeper") {
+      if (key === " " && mineEnded) {
+        event.preventDefault();
+        resetMines();
+      }
+      return;
+    }
+
+    if (currentView !== "snake") return;
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "p", "P", "r", "R", " "].includes(key)) event.preventDefault();
     if (key === "ArrowUp") setSnakeDirection(0, -1);
     else if (key === "ArrowDown") setSnakeDirection(0, 1);
