@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use std::io::{self, ErrorKind, Read, Write};
 
 const PLUGIN_ID: &str = "remotehand.arcade";
-const PLUGIN_VERSION: &str = "0.1.0";
+const PLUGIN_VERSION: &str = "0.1.1";
 const API_VERSION: u32 = 1;
 const MAX_FRAME_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SCORE_BYTES: usize = 256 * 1024;
@@ -310,6 +310,13 @@ mod tests {
             "highscores-minesweeper-v1"
         );
         assert!(score_key("blocks").is_err());
+    }
+
+    #[test]
+    fn runtime_version_matches_manifest() {
+        let manifest: Value =
+            serde_json::from_str(include_str!("../plugin.json")).expect("plugin.json must parse");
+        assert_eq!(manifest["version"], PLUGIN_VERSION);
     }
 
     #[test]
