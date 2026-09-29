@@ -929,7 +929,7 @@
       scoresModeTabs.appendChild(button);
     });
     const data = await getMineScores();
-    const cfg = currentMineConfig();
+    const cfg = mineScoreMode === "custom" ? mineCustomConfig : mineModes[mineScoreMode];
     const rows = data.scores[mineScoreMode].filter(item =>
       item.safeFirstClick === mineSafeFirstClick &&
       (mineScoreMode !== "custom" || (item.cols === cfg.cols && item.rows === cfg.rows && item.mines === cfg.mines))
