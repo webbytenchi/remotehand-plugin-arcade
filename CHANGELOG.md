@@ -4,6 +4,34 @@ All notable changes to RemoteHand Arcade are documented here.
 
 The format follows Keep a Changelog and Semantic Versioning.
 
+## [0.1.1] - 2026-09-29
+
+### Added
+
+- Minesweeper Custom difficulty with configurable width, height, and mine count.
+- Persisted Minesweeper Safe first click On/Off option for all difficulties, with On as the default.
+- Snake directional head, tapered triangular tail, and traveling food-bulge animation after eating.
+- Date and time on saved Snake and Minesweeper high-score entries.
+- Minesweeper score metadata for Safe first click and Custom board rules so only matching rulesets are ranked together.
+- Runtime/manifest version consistency test.
+
+### Improved
+
+- Minesweeper middle-click chording now suppresses the browser/WebView autoscroll gesture.
+- Space resets the current Minesweeper board after a win or mine hit.
+- Arcade home game badges now show v0.1.1.
+
+### Compatibility
+
+- Targets RemoteHand Plugin API **v1**.
+- Requests only `storage.plugin`.
+- No network connection is required.
+
+### Verification
+
+- Windows manual acceptance confirmed the Snake visual updates, Custom Minesweeper setup, Safe first click behavior, middle-click chording, Space reset after game end, and updated version badges.
+- Windows package builds completed through `scripts/build-windows.ps1` during v0.1.1 acceptance testing.
+
 ## [0.1.0] - 2026-09-28
 
 ### Added
