@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Compute Empire — Arcade prototype</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#060f16;color:#ddf4f7;font:14px Consolas,monospace}
+header{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid #246174}h1{font-size:21px;color:#4ee5ed;margin:0}main{max-width:1300px;margin:auto;padding:14px}.metrics{display:flex;gap:10px;flex-wrap:wrap}.metric{background:#102533;border:1px solid #2c6277;padding:8px 14px;border-radius:8px}.metric b{display:block;color:#50e6a1;font-size:19px;margin-top:4px}
+svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-radius:10px}svg text{font-family:Consolas,monospace}.panel{background:#0c202b;border:1px solid #31566a;border-radius:9px;padding:12px;margin-top:12px}.below{display:grid;grid-template-columns:1fr 1fr;gap:12px}.buttons{display:flex;gap:9px;flex-wrap:wrap}button{color:#d6f1fb;background:#15394d;border:1px solid #397e8d;border-radius:7px;padding:12px;cursor:pointer}button:hover:not(:disabled){background:#24586b}button:disabled{opacity:.45;cursor:not-allowed}.buy{flex:1;text-align:left}.buy strong{display:block;color:#55eba9;margin-top:8px}.warning{color:#f6ba61}small{color:#9cb5c4}@media(max-width:700px){.below{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
+<main>
+<svg id="rig" viewBox="0 0 1000 390" role="img" aria-label="Requests flow from ingress to individual CPU cores and then to billing">
+<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#1b3844" stroke-width=".7" fill="none"/></pattern></defs><rect width="1000" height="390" fill="url(#grid)"/>
+<path d="M125 174H300M700 174H840" stroke="#2794b7" stroke-width="3" stroke-dasharray="9 7"/>
+<rect x="16" y="130" width="109" height="90" rx="7" fill="#113247" stroke="#3badca"/><text x="70" y="160" fill="#71e6ee" text-anchor="middle">INGRESS</text><text x="70" y="193" fill="#8fd1e4" text-anchor="middle">6 req/s</text>
+<rect id="cpu" x="300" y="38" width="400" height="294" rx="12" stroke="#efaa47" stroke-width="3" fill="#122632"/>
+<text x="500" y="65" fill="#ffd08b" text-anchor="middle" font-size="18">CPU SOCKET / REQUEST SCHEDULER</text>
+<g id="cores"></g><g id="particles"></g>
+<rect x="840" y="130" width="144" height="90" rx="7" fill="#143629" stroke="#39cf8b"/><text x="912" y="160" fill="#75ecae" text-anchor="middle">BILLING</text><text x="912" y="193" fill="#75ecae" text-anchor="middle" id="bill">$0.00</text>
+<text x="208" y="145" fill="#ffb958" text-anchor="middle" id="qLabel">QUEUE 0</text>
+<text x="500" y="357" fill="#9bc3ca" text-anchor="middle" id="cpuLabel">2 cores</text>
+</svg>
+<div class="below">
+<div class="panel"><div class="metrics"><div class="metric">Queue<b id="queue">0</b></div><div class="metric">Completed<b id="completed">0</b></div><div class="metric">CPU cores<b id="coreCount">2</b></div><div class="metric">Clock level<b id="clockLevel">1</b></div></div><p class="warning" id="hint" aria-live="polite">Watch requests queue at busy cores.</p><small>Yellow dots wait; cyan travels to a selected core; green exits to billing. A core cannot process two requests simultaneously.</small></div>
+<div class="panel"><div class="buttons"><button id="coreBuy" class="buy"></button><button id="clockBuy" class="buy"></button></div><div class="buttons" style="margin-top:12px"><button id="pause">Pause</button><button id="reset">Reset progress</button></div><p><small>Local browser save • no network • no simulated hardware stress • no ads</small></p></div>
+</div>
+</main>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg",KEY="compute-empire-prototype-v1";
+const s={credits:0,cores:2,clock:1,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0};
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||"null");if(x&&x.version===1){for(const k of ["credits","completed"])if(Number.isFinite(x[k])&&x[k]>=0)s[k]=Math.min(1e12,x[k]);if(Number.isInteger(x.cores))s.cores=Math.max(2,Math.min(8,x.cores));if(Number.isInteger(x.clock))s.clock=Math.max(1,Math.min(50,x.clock));}}catch(e){console.warn("Save restore unavailable",e);}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({version:1,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed}));}catch(e){console.warn("Save unavailable",e);}}
+const duration=()=>.5/Math.pow(1.25,s.clock-1),costCore=()=>Math.round(30*Math.pow(1.6,s.cores-2)),costClock=()=>Math.round(45*Math.pow(1.7,s.clock-1));
+function particle(x,y,x2,y2,color){if(s.particles.length<140)s.particles.push({x,y,x2,y2,color,t:0});}
+function step(dt){if(s.paused)return;s.arrival+=6*dt;while(s.arrival>=1){s.arrival--;if(s.queue.length<10000)s.queue.push(++s.nextId);}
+for(let i=0;i<s.cores;i++){let job=s.active[i];if(job){job.remaining-=dt;if(job.remaining<=0){s.completed++;s.credits+=.5;s.active[i]=null;particle(380+(i%4)*80,125+Math.floor(i/4)*105,840,174,"#57e5a4");}}
+if(!s.active[i]&&s.queue.length){s.queue.shift();s.active[i]={remaining:duration()};particle(280,174,380+(i%4)*80,125+Math.floor(i/4)*105,"#50cbff");}}
+for(const p of s.particles)p.t+=dt/.5;s.particles=s.particles.filter(p=>p.t<1);
+s.saveTime+=dt;if(s.saveTime>5){save();s.saveTime=0;}}
+function node(name,attrs,content){let e=document.createElementNS(NS,name);for(let [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(content!==undefined)e.textContent=content;return e;}
+function render(){
+$("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+(Math.min(6,s.cores/duration())*.5).toFixed(2);$("tokens").textContent=(s.completed*5).toLocaleString();
+$("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=s.clock;
+$("qLabel").textContent="QUEUE "+s.queue.length;$("cpuLabel").textContent=s.cores+" CORES • "+(1/duration()).toFixed(2)+" REQUESTS/S/CORE";
+let bottleneck=s.queue.length>3||s.cores/duration()<6;$("cpu").setAttribute("stroke",bottleneck?"#f6a84f":"#45e6a2");$("hint").textContent=bottleneck?"⚠ CPU bottleneck: requests are waiting for free cores. Upgrade cores or clock when affordable.":"✓ CPU throughput is keeping up; requests flow directly to available cores.";
+let cc=costCore(),ck=costClock();$("coreBuy").innerHTML="ADD CORE ("+s.cores+" → "+Math.min(8,s.cores+1)+")<strong>$"+cc+"</strong>";$("clockBuy").innerHTML="CLOCK LEVEL ("+s.clock+" → "+(s.clock+1)+")<strong>$"+ck+"</strong>";
+$("coreBuy").disabled=s.cores>=8||s.credits<cc;$("clockBuy").disabled=s.credits<ck;$("pause").textContent=s.paused?"Resume":"Pause";
+const g=$("cores");g.replaceChildren();for(let i=0;i<8;i++){let x=330+(i%4)*88,y=94+Math.floor(i/4)*105,on=i<s.cores,busy=!!s.active[i];g.append(node("rect",{x,y,width:76,height:83,rx:6,fill:!on?"#111d27":busy?"#185f4b":"#19403d",stroke:!on?"#3a5360":busy?"#60ffb5":"#4ca49a","stroke-width":2}));g.append(node("text",{x:x+38,y:y+30,fill:on?"#b8ffdb":"#647c85","text-anchor":"middle","font-size":15},"CORE "+(i+1)));g.append(node("text",{x:x+38,y:y+55,fill:busy?"#61ffba":"#77989c","text-anchor":"middle","font-size":13},on?(busy?"● BUSY":"IDLE"):"LOCKED"));}
+const p=$("particles");p.replaceChildren();for(let i=0;i<Math.min(s.queue.length,12);i++)p.append(node("circle",{cx:282-(i%8)*14,cy:174-Math.floor(i/8)*15,r:4,fill:"#ffbf49"}));for(const a of s.particles)p.append(node("circle",{cx:a.x+(a.x2-a.x)*a.t,cy:a.y+(a.y2-a.y)*a.t,r:5,fill:a.color}));}
+$("coreBuy").onclick=()=>{let c=costCore();if(s.cores<8&&s.credits>=c){s.credits-=c;s.cores++;save();render();}};
+$("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c){s.credits-=c;s.clock++;save();render();}};
+$("pause").onclick=()=>{s.paused=!s.paused;render();};
+$("reset").onclick=()=>{if(!confirm("Reset Compute Empire progress?"))return;Object.assign(s,{credits:0,cores:2,clock:1,completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});save();render();};
+document.addEventListener("visibilitychange",()=>{last=performance.now();if(document.hidden)save();});
+let last=0;function loop(t){if(last)step(Math.min(.1,(t-last)/1000));last=t;render();requestAnimationFrame(loop);}load();requestAnimationFrame(loop);
+})();
+</script></body></html>
