@@ -395,3 +395,18 @@ Operations Overview now shows structured metric cards with identity, tier, staff
 5. Optional: start another run and verify the other starting capitals. Confirm previous rounds retain readable legacy entries.
 
 Automated JavaScript syntax compilation passed for the edited HTML after the final startup guard. **Real Windows Chrome browser acceptance has not yet been performed.** Draft PR #1 remains unmerged; no release/tag.
+
+
+## Operations tables, paginated reports and five-tier marketplace — October 30, 2026
+- Sysadmins and Sales share the Operations table column treatment and button styling. Sales now lists name, gender, experience, expertise, salary, prospect interval, prospecting status, quit risk and individual Fire; a no-staff empty state remains.
+- Reports event history retention increases from 100 to 2,000 most recent records, using the existing `maintenance.logs` save data. The UI searches across retained event messages/timestamps, filters Staff / Contracts / Incidents / Research & Hardware / Finance, displays newest first and lazily renders 20 rows per page with Previous/Next. This is DOM pagination over in-memory save logs, **not server-side lazy loading**; events already pruned by older versions cannot be recovered. Existing previous-round reporting and financial summaries remain intact.
+- Contract tier codes remain compatible: `0 Easy`, `1 Medium`, `2 Hard`; new `3 Very Easy` and `4 Extreme`. Older saved offers carry their existing `reqPerSecond` / `maxDropPercent` and are not rewritten; tier fallback defaults are used only when those fields are missing. The new generation uses Very Easy CPU-only starter offers (2–5 contract req/s, 30% allowed drop, about 30–80 CPU jobs) and a five-tier mix with new offers for other sizes. Marketplace replenishment ensures at least one Very Easy offer is present in the offered set when creating new offers. Note: an already-loaded three-offer legacy marketplace need not contain a Very Easy offer until refreshed, and high background traffic can still exceed a low initial ingress cap; **Very Easy is not a guarantee of success**.
+- Offer cards use tier-color border and label, with a separate green capacity OK, orange moderate risk or red critical-risk line. Capacity comparison accounts for current randomized background traffic and advertised maximum ingress. This is a point-in-time capacity estimate, not a full simulation of CPU/RAM/GPU quotas or hardware failures. Contract selection remains at one active contract maximum; reward and SLA logic remain in place.
+- Feature branch commits: `c73b7c6` implementation, `8e13dac` starter-offer replenishment. JavaScript syntax parser check passed; real Chrome interactions and economy acceptance are pending. **No merge, tag or release.**
+
+### Next Chrome checks
+1. Open an existing save, verify staffing records remain and Sysadmins/Sales share table layout. Try individual Fire only if intentionally testing personnel state.
+2. Open Reports; type a known event into Search and verify filtering, then switch category. For pagination, create enough log entries to exceed 20 without resetting.
+3. Open Contracts; use refresh if existing offers were loaded from the old build. Confirm Very Easy is present, label colors are distinct, and CAPACITY RISK has a prominent colored warning. Check how changing background traffic changes the displayed forecast by reopening the modal.
+4. Test a Very Easy CPU-only contract with enough ingress/CPU processing capacity, and verify SLA, completion and award.
+5. Close/reopen and verify existing game/company/credits/contracts/reports remain. Run browser DevTools Console check for errors.
