@@ -116,7 +116,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 </div>
 <div class="below">
 <div class="panel"><div class="metrics"><div class="metric">Queue<b id="queue">0</b></div><div class="metric">Completed<b id="completed">0</b></div><div class="metric">CPU cores<b id="coreCount">2</b></div><div class="metric">Clock level<b id="clockLevel">1</b></div></div><p class="warning" id="hint" aria-live="polite">Watch requests queue at busy cores.</p><small>Yellow dots wait; cyan travels to a selected core; green exits to billing. A core cannot process two requests simultaneously.</small></div>
-<div class="panel"><div class="buttons"><button id="coreBuy" class="buy"></button><button id="clockBuy" class="buy"></button></div><div class="buttons" style="margin-top:12px"><button id="pause">Pause</button><button id="reset">Reset progress</button></div><p><small>Local browser save • no network • no simulated hardware stress • no ads</small></p></div>
+<div class="panel"><div class="buttons"><button id="coreBuy" class="buy"></button><button id="clockBuy" class="buy"></button></div><div class="buttons" style="margin-top:12px"><button id="pause">Pause</button><button id="reset">Reset progress</button><button id="devCredits" type="button" title="Prototype testing only">DEV CHEAT +$1,000,000</button></div><p><small>Local browser save • no network • no simulated hardware stress • no ads</small></p></div>
 </div>
 </main>
 <script>
@@ -405,6 +405,7 @@ $("eventButton").onclick=()=>{if(s.eventActive)buy(75,()=>{s.eventActive=false;s
 $("coreBuy").onclick=()=>{let c=costCore();if(Math.floor(s.boardSlots[selectedBoard]/2)===selectedRack&&s.cores<32&&ownedOn(selectedBoard)<8&&s.credits>=c){const slot=Array.from({length:8},(_,i)=>i).find(v=>!s.coreBoards.some((b,i)=>b===selectedBoard&&coreSlot(i)===v));if(slot!==undefined){s.credits-=c;s.coreBoards.push(selectedBoard);s.coreSlots.push(slot);s.cores++;save();render();}}};
 $("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c){s.credits-=c;s.clock++;save();render();}};
 $("pause").onclick=()=>{s.paused=!s.paused;last=performance.now();render();};
+$("devCredits").onclick=()=>{s.credits=Math.min(1e12,s.credits+1000000);save();render();};
 $("welcomeDismiss").onclick=()=>{$("welcome").hidden=true;};
 $("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});$("welcome").hidden=true;save();render();};
 // Browser tab changes must never silently pause or repeatedly reload a live save.
