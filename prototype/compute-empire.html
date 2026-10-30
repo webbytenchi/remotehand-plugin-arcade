@@ -102,7 +102,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <rect id="gpuBox" x="792" y="326" width="165" height="134" rx="10" fill="#161e39" stroke="#aa92ea" stroke-width="2"/>
 <text x="874" y="345" text-anchor="middle" fill="#c1b2ff">GPU ACCELERATOR</text>
 <text id="gpuLabel" x="874" y="363" text-anchor="middle" fill="#bbaffb" font-size="14">0 GPU</text>
-<text id="gpuQueueLabel" x="874" y="456" text-anchor="middle" fill="#a8a3c9" font-size="13">GPU QUEUE 0</text><g id="gpuCards"></g>
+<text id="gpuQueueLabel" x="874" y="458" text-anchor="middle" fill="#a8a3c9" font-size="13">GPU QUEUE 0</text><g id="gpuCards"></g>
 <rect id="powerNode" x="18" y="380" width="129" height="69" rx="8" fill="#12362d" stroke="#48c49d" stroke-width="2"/>
 <text x="82" y="402" fill="#a5f6c9" text-anchor="middle">PSU / POWER</text><text id="powerLabel" x="82" y="429" fill="#a4edc4" text-anchor="middle">0W / 0W</text>
 <text id="contractLabel" x="348" y="418" fill="#f2c575" font-size="12">CONTRACT 1</text><rect x="348" y="424" width="220" height="7" rx="3" fill="#254052"/><rect id="contractProgressBar" x="348" y="424" width="0" height="7" rx="3" fill="#45d7ad"/>
@@ -464,7 +464,7 @@ function renderHardwareControls(){
   hover(22,147,116,75,ingressTip);
   control(101,109,"+",()=>beginHardwareTransaction("upgrade","Ingress",ingressTip,()=>{$("ingressBuy").click();},()=>price(30,Math.max(0,s.ingress-1)),()=>upgradeEligible("ingressBuy")),false,"Upgrade Ingress",ingressTip);
   control(124,109,"−",()=>{if(s.ingress<=1)return;const prior=s.ingress,refund=Math.round(price(30,Math.max(0,prior-2))*.5);beginHardwareTransaction("sell","Ingress",ingressTip,()=>{if(s.ingress!==prior)return;s.ingress--;s.credits+=refund;recordEvent("Downgraded Ingress to L"+s.ingress+" ($"+refund+" refund)");schematicRefresh=-1;save();render();},()=>refund,()=>s.ingress===prior&&!s.maintenance.bankrupt);},s.maintenance.bankrupt||s.ingress<=1,"Downgrade Ingress",ingressTip);
-  const gpu=part("board",b,"gpu");hover(802,354,145,78,tips.gpu);pair(792,326,165,gpu,"gpuBuy","GPU",tips.gpu);if(gpu)svgHealth(g,808,447,135,s.maintenance.boards[b].gpu,"GPU",gpu);
+  const gpu=part("board",b,"gpu");hover(802,354,145,78,tips.gpu);pair(792,326,165,gpu,"gpuBuy","GPU",tips.gpu);if(gpu)svgHealth(g,808,443,135,s.maintenance.boards[b].gpu,"GPU",gpu);
  }
  const power=part("rack",r,"power");hover(25,399,115,32,tips.power);pair(18,380,129,power,"buyPower","PSU",tips.power);if(power)svgHealth(g,26,439,112,s.maintenance.racks[r].power,"PSU",power);
  const cool=part("rack",r,"cooling");hover(731,140,106,68,tips.cooling);pair(725,119,119,cool,"coolBuy","Radiator",tips.cooling);if(cool)svgHealth(g,735,250,99,s.maintenance.racks[r].cooling,"Radiator",cool);
