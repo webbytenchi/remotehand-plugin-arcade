@@ -53,7 +53,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 #coreGlow{pointer-events:none}
 
 .welcome-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,7,15,.78);display:grid;place-items:center;padding:16px;backdrop-filter:blur(5px)}.welcome-overlay[hidden]{display:none!important}.welcome-dialog{background:#092333;border:1px solid #42dba9;box-shadow:0 0 35px #0a766b77;max-width:530px;width:100%;padding:24px;border-radius:13px}.welcome-dialog h2{margin:0 0 14px;color:#68ffbf;font-size:20px}.welcome-dialog p{line-height:1.7;color:#c7e8ee}.welcome-dialog button{background:#175548;border-color:#50e6af}
-.rack-card{display:flex;align-items:center;gap:10px;min-height:60px;text-align:left}.rack-icon{width:35px;height:42px;border:1px solid #55c9d5;border-radius:4px;background:#0a2534;padding:4px;display:flex;flex-direction:column;gap:3px}.rack-icon i{display:block;height:6px;border:1px solid #40cdbd;background:#12504c;border-radius:1px}.rack-meta{display:flex;flex-direction:column;gap:4px}.rack-meta strong{color:#cbf7ff}.rack-meta span{font-size:11px;color:#80bacc}.expansion{grid-template-columns:repeat(4,minmax(170px,1fr))}.section-icon{display:inline-grid;place-items:center;color:#66e7ef;border:1px solid #287f93;background:#092d3b;border-radius:5px;min-width:23px;height:23px;margin-right:6px;font-size:17px;vertical-align:middle}.subsystem .section-icon{margin-bottom:5px}@media(max-width:900px){.expansion{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){.expansion{grid-template-columns:1fr}}</style></head><body>
+.rack-card{display:flex;align-items:center;gap:10px;min-height:60px;text-align:left}.rack-icon{width:35px;height:42px;border:1px solid #55c9d5;border-radius:4px;background:#0a2534;padding:4px;display:flex;flex-direction:column;gap:3px}.rack-icon i{display:block;height:6px;border:1px solid #40cdbd;background:#12504c;border-radius:1px}.rack-meta{display:flex;flex-direction:column;gap:4px}.rack-meta strong{color:#cbf7ff}.rack-meta span{font-size:11px;color:#80bacc}.expansion{grid-template-columns:repeat(4,minmax(170px,1fr))}.section-icon{display:inline-grid;place-items:center;color:#66e7ef;border:1px solid #287f93;background:#092d3b;border-radius:5px;min-width:23px;height:23px;margin-right:6px;font-size:17px;vertical-align:middle}.subsystem .section-icon{margin-bottom:5px}@media(max-width:900px){.expansion{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){.expansion{grid-template-columns:1fr}}.board-card,.rack-card{position:relative;padding-right:22px!important}.board-card.issue-warn:after,.rack-card.issue-warn:after,.board-card.issue-critical:after,.rack-card.issue-critical:after{content:"";position:absolute;right:10px;top:10px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 7px currentColor}.issue-warn:after{background:#ffae4e;color:#ffae4e}.issue-critical:after{background:#ff5264;color:#ff5264}</style></head><body>
 <header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
 <main>
 <div id="welcome" class="welcome-overlay" hidden><div class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeDetail"><h2 id="welcomeTitle">Welcome back, Operator!</h2><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div></div>
@@ -305,6 +305,24 @@ if(!s.eventActive&&s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventActive
 s.saveTime+=dt;if(s.saveTime>5){save();s.saveTime=0;}
 }
 function node(name,attrs,content){let e=document.createElementNS(NS,name);for(let [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(content!==undefined)e.textContent=content;return e;}
+function boardIssue(b){
+ const rack=rackForBoard(b),h=s.boardHardware[b],u=s.rackHardware[rack];
+ if(s.eventActive&&s.eventRack===rack&&(s.eventType==="psu"||s.eventType==="thermal"))return {level:2,label:"Active "+s.eventType+" fault"};
+ if(u.power===0||u.cooling===0||h.ram===0||(ownedOn(b)>0&&rackPowerFactor(rack)===0))return {level:1,label:"Hardware installation required"};
+ if(rackPowerFactor(rack)<.99||u.heat>85)return {level:2,label:"Power shortage or severe overheating"};
+ if(u.heat>72)return {level:1,label:"High temperature"};
+ return {level:0,label:"Nominal"};
+}
+function rackIssue(r){
+ if(s.eventActive&&s.eventRack===r&&s.eventType==="network")return {level:2,label:"Active network fault"};
+ let level=0,label="Nominal";
+ for(let b=0;b<s.boards;b++)if(rackForBoard(b)===r){const issue=boardIssue(b);if(issue.level>level){level=issue.level;label=issue.label;}}
+ return {level,label};
+}
+function applyIssue(button,issue){
+ button.classList.remove("issue-warn","issue-critical");
+ if(issue.level){button.classList.add(issue.level===2?"issue-critical":"issue-warn");button.title=issue.label;button.setAttribute("aria-label",button.textContent+" — "+issue.label);}
+}
 function render(){
 $("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(gpuTotal()/gpuJobSeconds(),gpuTotal()?Math.min(effectiveIngress()*.35,gpuTotal()*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
 $("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=selectedHardware().clock;
@@ -415,7 +433,7 @@ if(hasBoard){for(let i=0;i<Math.min(s.queue.length,10);i++)queueDots.append(node
 $("emptyRackOverlay").setAttribute("visibility",hasBoard?"hidden":"visible");
 const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
 $("runStatus").textContent=s.paused?"⏸ PAUSED — select Resume to restart processing":"● RUNNING • "+s.active.filter(Boolean).length+" cores busy • RAM "+ramRate()+" dispatch/s";
-const signature=[selectedRack,selectedBoard,s.boards,s.racks,s.cores,s.boardSlots.join(","),s.coreBoards.join(","),Math.floor(s.credits/100)].join(":");
+const signature=[selectedRack,selectedBoard,s.boards,s.racks,s.cores,s.boardSlots.join(","),s.coreBoards.join(","),Math.floor(s.credits/100),s.eventActive,s.eventRack,s.eventType,s.boardHardware.map(b=>b.ram+":"+b.gpu).join(","),s.rackHardware.map(r=>r.power+":"+r.cooling+":"+Math.floor(r.heat/5)).join(",")].join(":");
 if(signature!==navigationSignature){
  navigationSignature=signature;
  const rackStart=selectedRack*2,rackBoards=s.boardSlots.map((v,i)=>v===rackStart||v===rackStart+1?i:-1).filter(i=>i>=0),emptySlot=[rackStart,rackStart+1].find(v=>boardIn(v)<0);
@@ -429,7 +447,7 @@ if(signature!==navigationSignature){
    const info=document.createElement("span");info.className="board-meta";
    const name=document.createElement("strong");name.textContent="BOARD "+(b+1);info.append(name);
    const meta=document.createElement("span");meta.textContent=ownedOn(b)+"/8 CPU cores";info.append(meta);
-   btn.append(thumb,info);btn.setAttribute("aria-pressed",String(b===selectedBoard));
+   btn.append(thumb,info);btn.setAttribute("aria-pressed",String(b===selectedBoard));applyIssue(btn,boardIssue(b));
    btn.onclick=()=>{selectedBoard=b;selectedRack=Math.floor(s.boardSlots[b]/2);navigationSignature="";render();};actions.append(btn);
  }
  if(emptySlot!==undefined){
@@ -452,7 +470,7 @@ if(signature!==navigationSignature){
  const info=document.createElement("span");info.className="rack-meta";
  const name=document.createElement("strong");name.textContent="RACK "+(rack+1);
  const count=document.createElement("span");count.textContent=s.boardSlots.filter(v=>Math.floor(v/2)===rack).length+"/2 motherboards";
- info.append(name,count);btn.append(icon,info);
+ info.append(name,count);btn.append(icon,info);applyIssue(btn,rackIssue(rack));
   btn.setAttribute("aria-pressed",String(rack===selectedRack));btn.onclick=()=>{selectedRack=rack;const first=s.boardSlots.findIndex(slot=>Math.floor(slot/2)===rack);if(first>=0)selectedBoard=first;navigationSignature="";render();};topology.append(btn);
  }
  if(s.racks<4){
