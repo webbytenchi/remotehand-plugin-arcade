@@ -236,6 +236,8 @@ $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
 // Render core tiles first. Navigation errors must never blank the live rig.
 selectedRack=Math.max(0,Math.min(selectedRack,s.racks-1));
 selectedBoard=Math.max(0,Math.min(selectedBoard,s.boards-1));
+const rackHasSelectedBoard=Math.floor(selectedBoard/2)===selectedRack;
+$("rig").style.opacity=rackHasSelectedBoard?"1":".35";
 const g=$("cores"),p=$("particles");
 if(g){
  g.replaceChildren();
@@ -253,13 +255,13 @@ if(p){
 }
 const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
 $("runStatus").textContent=s.paused?"⏸ PAUSED — select Resume to restart processing":"● RUNNING • "+s.active.filter(Boolean).length+" cores busy • RAM "+ramRate()+" dispatch/s";
-const signature=[selectedRack,selectedBoard,s.boards,s.racks,s.cores,Math.floor(s.credits/10)].join(":");
+const signature=[selectedRack,selectedBoard,s.boards,s.racks,s.cores,Math.floor(s.credits/100)].join(":");
 if(signature!==navigationSignature){
  navigationSignature=signature;
  const rackStart=selectedRack*2,rackEnd=Math.min(s.boards,rackStart+2);
  const detail=$("rackDetail");
  detail.replaceChildren();
- const title=document.createElement("strong");title.textContent="RACK "+(selectedRack+1)+" — "+(rackEnd-rackStart)+"/2 motherboards installed";detail.append(title);
+ const title=document.createElement("strong");title.textContent="RACK "+(selectedRack+1)+" — "+(rackEnd-rackStart)+"/2 motherboards installed"+(rackEnd===rackStart?" • EMPTY RACK": "");detail.append(title);
  const actions=document.createElement("div");actions.className="buttons";actions.style.marginTop="9px";
  for(let b=rackStart;b<rackEnd;b++){
    const btn=document.createElement("button");btn.type="button";btn.textContent="View Board "+(b+1)+" • "+Math.max(0,Math.min(8,s.cores-b*8))+"/8 cores";
@@ -270,7 +272,7 @@ if(signature!==navigationSignature){
    actions.append(info);
    const install=document.createElement("button");install.type="button";
    const cost=price(600,s.boards-1);
-   const sequential=s.boards===rackEnd && rackEnd===rackStart+(rackEnd-rackStart);
+   const sequential=s.boards===rackEnd;
    install.textContent="Install next motherboard • $"+cost.toLocaleString();
    install.disabled=!sequential||s.boards>=8||s.credits<cost;
    install.onclick=()=>{if(!install.disabled&&s.boards<s.racks*2){buy(cost,()=>s.boards++);selectedBoard=s.boards-1;selectedRack=Math.floor(selectedBoard/2);navigationSignature="";render();}};
