@@ -372,3 +372,26 @@ The formerly oversized two-tab Data Center Operations overlay is now a compact s
 - Personnel arrays, candidate pool and sales timer live in the existing maintenance save object. Old saves without those fields initialize defaults without deleting existing employee records.
 - This is an initial personnel implementation; detailed employee profile panels, promotions, morale, sales strategy switching, dedicated specialty traits, and multi-contract operation are **not yet implemented**. Company name, difficulty selection and company-specific leaderboard are also future features, not part of this change.
 - Code commits: `5e468b6`, `c804d53`, `ae1affc`. Syntax and mocked runtime test verified opening Operations, switching to Hiring, displaying 12 candidates, hiring a named sysadmin while retaining one old employee, with no JS errors. Real Chrome visual and interaction acceptance pending; feature branch unmerged.
+
+
+## Company foundation and Operations polish — October 30, 2026
+
+The unmerged standalone prototype now offers a **company creation dialog** on first launch without an existing save and immediately after a user-confirmed RESET. Company name is required (1–48 characters), and one of three initial capital choices is required:
+- **Garage Startup (Easy):** $10,000
+- **Tech Venture (Medium):** $5,000
+- **Bootstrap Challenge (Hard):** $1,500
+
+These are starting-capital tiers only; salary and simulation difficulty modifiers are not yet introduced. The company name and selected tier persist as optional fields in the existing version 1 browser save. Existing saved games open automatically as **Legacy Empire / Legacy** rather than being overwritten or forced through setup. Bankruptcy round-history entries now capture company name and tier, and older history entries remain readable.
+
+Reset still requires typing RESET. After confirmation, the current save is cleared and simulation pauses behind the mandatory company setup; no new progress is persisted until Launch company. Historic round reports and audio preferences are retained. Company setup is required when there is no saved run. This is browser localStorage only—not RemoteHand plugin storage.
+
+Operations Overview now shows structured metric cards with identity, tier, staffing, payroll, incident outcomes, spending, current cash, active contract and candidate counts. Sysadmins and Sales have useful empty-state messages, and Sales explains its existing conservative auto-acquisition policy. Previous hiring table, legacy employees, event ledger and Reports remain available. No new sales strategy selector, promotions, morale, or multiple contracts are implied.
+
+**Focused Windows acceptance (pending):**
+1. On the existing save, reopen without Reset; verify progress and named employee remain unchanged and Company displays Legacy Empire.
+2. Inspect Overview, Sysadmins, Sales, Hiring Market and Reports. Sales should explain the empty state if no agent is hired.
+3. If ready to discard this run, explicitly type RESET. Verify company setup appears and the game does not progress before completing it. Do not reset merely to inspect UI; existing save is intentionally destroyed by reset confirmation.
+4. Enter a company name, select Tech Venture; launch and verify $5,000, company identity, and saving after reopening. Verify active play only begins after launch.
+5. Optional: start another run and verify the other starting capitals. Confirm previous rounds retain readable legacy entries.
+
+Automated JavaScript syntax compilation passed for the edited HTML after the final startup guard. **Real Windows Chrome browser acceptance has not yet been performed.** Draft PR #1 remains unmerged; no release/tag.
