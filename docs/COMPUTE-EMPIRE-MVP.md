@@ -346,3 +346,6 @@ Completed or failed contracts no longer vanish into `NO ACTIVE CONTRACT`: the fi
 
 ## Marketplace refresh and accept-close UX — October 30, 2026
 Added a compact ↻ refresh button to the Client Contracts heading. It discards and regenerates the three available offers, leaving any active contract, stored last result and progress untouched. Refresh is disabled by the bankruptcy state and persists regenerated offers. Accepting any offer now immediately closes the contracts dialog while retaining automatic contract activation and persistence. Mocked UI test confirmed three changed offers after refresh, successful acceptance and closed modal, without JS exceptions. Code commit 06d0c03; Chrome visual acceptance pending. Branch unmerged.
+
+## Contract refresh alignment and Ingress reset hit area — October 30, 2026
+Moved the marketplace refresh ↻ from the Contracts heading into a shared top-right control group immediately left of the close ✕ button, with equal 34×36px button dimensions. Enlarged the SVG lifetime Ingress reset button from 17×18 to 31×30 diagram units and made its glyph non-intercepting so the whole visible button responds to clicks; preserved keyboard activation and confirmation. JavaScript syntax validated. Code commit 8f35209; Chrome physical click and visual acceptance pending, feature branch unmerged.
