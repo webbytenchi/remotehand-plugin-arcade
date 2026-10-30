@@ -65,3 +65,26 @@ Papa tested the expanded prototype and observed ingress upgraded to 24 req/s, RA
 
 ## Pending workload persistence fix — 2026-10-30
 Papa observed that after restarting the browser, the CPU queue was cleared. Cause: earlier saves contained only completed jobs, hardware and credits. The new save snapshot retains bounded CPU/GPU queue counts, remaining time for active CPU/GPU jobs, and dispatch/arrival fractions. On resume, the offline simulation consumes previously unfinished work before newly arrived jobs, restores remaining pending work and avoids awarding completed jobs twice. Old saves lacking these fields remain compatible, but a queue already lost by an older version cannot be reconstructed. Browser acceptance pending; no change to the released Arcade plugin. Commit 78a98f83aaec8d9a03b5e4e74a8cbd205b187ffd.
+
+## Expansion prototype — 2026-10-30
+
+Papa authorized all five progression ideas in the standalone prototype:
+- **Boards & Racks:** buy boards (additional capacity and RAM dispatch headroom), racks (capacity for two boards each). Board tabs let the player inspect per-core activity beyond the first eight; progression is currently capped at 32 owned CPU cores, 8 boards and 4 racks.
+- **Client Contracts:** CPU completion milestones, claimable credits; progress begins at the current completed-request count on an upgraded save.
+- **Power:** PSU supply vs installed hardware demand, throttling factor when power-starved; purchase power upgrades.
+- **Research:** repeatable processing algorithm efficiency levels funded by credits.
+- **Sysadmin Events:** periodically occurring thermal incidents with a paid mitigation action and incident counter.
+
+All progression values are persisted under the existing save key and have safe defaults for old saves. Purchased CPU cores, clock levels, queued requests, GPU levels, and credits from the previous builds are retained. The new systems are a **first experimental implementation**, not final balancing. The rig still shows the selected motherboard as eight core tiles; an expanded rack overview and advanced multi-node routing will need refinement.
+
+### First manual acceptance
+1. Pull feature branch, open `prototype/compute-empire.html` without resetting progress.
+2. Verify previous credits, cores, clock, hardware and queue were restored.
+3. Accumulate sufficient credits and add a board; switch between BOARD 1 and BOARD 2 and purchase a ninth core if affordable. Observe busy/idle states of the selected board.
+4. Complete and claim one client contract.
+5. Purchase a PSU upgrade and compare supply/consumption.
+6. Purchase research and confirm throughput improvement.
+7. Observe a sysadmin thermal incident after about 90 seconds of active play, then resolve it for credits.
+8. Close/reopen and confirm the new upgrades restore.
+
+No merge/release. Commit references a2c5370 (feature implementation), ab010bb (board selection). Readback of repository files is not a substitute for live runtime validation.
