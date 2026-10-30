@@ -355,3 +355,20 @@ After user acceptance feedback that the enlarged 31×30 Ingress reset remained d
 
 ## Variable background ingress — October 30, 2026
 Background demand no longer stays at 10 req/s. It is randomly selected as an integer from 1–15 req/s at initialization and every five simulated seconds while running. Contract demand is added on top of this baseline; capacity admission, dropped traffic, and contract SLA accounting use the current total. The marketplace now shows the current background rate and current combined rate instead of a fixed +10 baseline. `backgroundTraffic` and its elapsed interval are persisted in optional save fields, with compatible defaults for older saves, and are reset on new game. JavaScript syntax validation passed. Implementation commit a574f4f; Chrome behavior and balancing acceptance pending. Branch unmerged.
+
+## Operations Control Center — staffing and hiring market (October 30, 2026)
+
+The formerly oversized two-tab Data Center Operations overlay is now a compact scrollable operations console with **Overview**, **Sysadmins**, **Sales**, **Hiring Market**, and **Reports** tabs. It retains the old hardware management hooks and financial/round report content for backward compatibility.
+
+### Personnel model
+- New candidates are generated with a unique ID, personal name, gender (display only; no mechanical advantages), experience in years, junior/engineer/expert expertise, personalized salary, repair response time / sales prospecting interval, repair success probability, and resignation risk.
+- Hiring Market offers an initial pool of 12 mixed sysadmin/sales candidates, searchable by name, expertise or role, with a role selector, comparison table and Hire action. Hired candidates disappear from the pool, and replacement candidates are generated as needed.
+- The Sysadmins table lists individual hired technical staff with per-person Fire actions; previously saved generic Junior/Engineer/Expert employees are still displayed and remain functional, with individually selectable dismissal.
+- The Sales tab lists named sales employees and individual Fire actions. Sales salaries are included in total wage costs. At periodic simulated intervals, the sales team can automatically accept a marketplace contract **only if no contract is active** and its advertised traffic is roughly within current Ingress capacity (a conservative first iteration).
+- Named sysadmins can participate in automated repairs; individual response times, failure odds and names are used in repair event logs. Both types of new employees have time-based resignation chances, with heightened risk when credits are negative. Existing legacy employee mechanics and incident expense accounting are preserved.
+- Overview summarizes employee counts, combined salary, resolved and failed repairs, and expenses. Reports retains the prior event ledger, financial breakdown and previous rounds.
+
+### Compatibility and current limits
+- Personnel arrays, candidate pool and sales timer live in the existing maintenance save object. Old saves without those fields initialize defaults without deleting existing employee records.
+- This is an initial personnel implementation; detailed employee profile panels, promotions, morale, sales strategy switching, dedicated specialty traits, and multi-contract operation are **not yet implemented**. Company name, difficulty selection and company-specific leaderboard are also future features, not part of this change.
+- Code commits: `5e468b6`, `c804d53`, `ae1affc`. Syntax and mocked runtime test verified opening Operations, switching to Hiring, displaying 12 candidates, hiring a named sysadmin while retaining one old employee, with no JS errors. Real Chrome visual and interaction acceptance pending; feature branch unmerged.
