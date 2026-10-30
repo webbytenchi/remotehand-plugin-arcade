@@ -175,7 +175,7 @@ function load(){
       s.completed=Math.floor(valid(x.completed,0,1e12));
       if(Number.isInteger(x.cores))s.cores=Math.max(2,Math.min(32,x.cores));
       if(Number.isInteger(x.clock))s.clock=Math.max(1,Math.min(50,x.clock));
-      for(const [k,min,max] of [["ingress",1,20],["ram",1,20],["cooling",1,20],["gpu",0,8]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
+      for(const [k,min,max] of [["ingress",1,20],["ram",1,64],["cooling",1,20],["gpu",0,8]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
       for(const [k,min,max] of [["boards",1,8],["racks",1,4],["power",1,30],["research",0,20],["contract",0,100000],["incidents",0,100000]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
       s.boards=Math.max(s.boards,Math.ceil(s.cores/8));s.racks=Math.max(s.racks,Math.ceil(s.boards/2));
 const bs=x.boardSlots,cb=x.coreBoards,cs=x.coreSlots;
@@ -297,7 +297,7 @@ const configs=[["ingress","ingressBuy","ingressStats","ingressPanel",30,4,"req/s
 for(const [key,button,stat,panel,base,step,unit] of configs){
 const cost=price(base,key==="gpu"?s[key]:s[key]-1);
 $(button).textContent="UPGRADE "+key.toUpperCase()+" • $"+cost.toLocaleString();
-$(button).disabled=s.credits<cost||s[key]>=(key==="gpu"?8:20);
+$(button).disabled=s.credits<cost||s[key]>=(key==="gpu"?8:key==="ram"?64:20);
 $(panel).classList.toggle("danger",reason.toLowerCase().includes(key)||key==="cooling"&&reason==="Cooling / thermal throttling");
 }
 $("ingressStats").textContent=(REQUESTS_PER_SECOND*s.ingress)+" req/s";
@@ -345,12 +345,13 @@ const rackHasSelectedBoard=Math.floor(s.boardSlots[selectedBoard]/2)===selectedR
 $("rig").style.opacity=rackHasSelectedBoard?"1":".35";
 const gpuCards=$("gpuCards");if(gpuCards){
  gpuCards.replaceChildren();
- const count=Math.min(s.gpu,8),gap=count>5?9:12,barHeight=count>5?6:8;
+ const count=Math.min(s.gpu,8),columns=2,cellWidth=66,cellHeight=15;
  for(let k=0;k<count;k++){
-  const y=371+k*gap,busy=!!s.gpuActive[k],progress=busy?Math.max(0,Math.min(1,1-s.gpuActive[k]/gpuJobSeconds())):0;
-  gpuCards.append(node("rect",{x:803,y,width:140,height:barHeight,rx:2,fill:"#283155",stroke:busy?"#d6a8ff":"#675a92","stroke-width":.8}));
-  gpuCards.append(node("rect",{x:805,y:y+1,width:busy?Math.max(5,136*progress):0,height:barHeight-2,rx:2,fill:"#c695ff"}));
-  if(busy)gpuCards.append(node("circle",{cx:805+Math.max(5,136*progress),cy:y+barHeight/2,r:2.5,fill:"#edc9ff"}));
+  const x=803+(k%columns)*70,y=370+Math.floor(k/columns)*18;
+  const busy=!!s.gpuActive[k],progress=busy?Math.max(0,Math.min(1,1-s.gpuActive[k]/gpuJobSeconds())):0;
+  gpuCards.append(node("rect",{x,y,width:cellWidth,height:cellHeight,rx:3,fill:"#283155",stroke:busy?"#d6a8ff":"#675a92","stroke-width":1}));
+  gpuCards.append(node("rect",{x:x+3,y:y+3,width:busy?Math.max(3,60*progress):0,height:9,rx:2,fill:"#c695ff"}));
+  if(busy)gpuCards.append(node("circle",{cx:x+3+Math.max(3,60*progress),cy:y+7.5,r:2,fill:"#edc9ff"}));
  }
 }
 const g=$("cores"),p=$("particles");
