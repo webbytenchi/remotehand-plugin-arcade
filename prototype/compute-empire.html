@@ -154,7 +154,7 @@ const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg",KEY="com
 const MAX_OFFLINE_SECONDS=24*60*60, REQUESTS_PER_SECOND=6, TOKENS_PER_REQUEST=5, CREDITS_PER_REQUEST=.5;
 let selectedBoard=0;
 let selectedRack=0;
-let navigationSignature="";
+let navigationSignature="";const navRefs={boards:[],racks:[],install:null,addRack:null};
 const coreBoard=i=>s.coreBoards[i];
 const coreSlot=i=>s.coreSlots[i];
 const ownedOn=b=>s.coreBoards.filter(v=>v===b).length;
@@ -328,7 +328,7 @@ function render(){
 $("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(gpuTotal()/gpuJobSeconds(),gpuTotal()?Math.min(effectiveIngress()*.35,gpuTotal()*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
 $("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=selectedHardware().clock;
 const currentPower=rackPowerFactor(selectedRack),currentCooling=rackThermalFactor(selectedRack),perf=currentPower*currentCooling,installed=rackForBoard(selectedBoard)===selectedRack;
-const hasCompute=installed&&(ownedOn(selectedBoard)>0&&selectedHardware().ram>0||selectedHardware().gpu>0);
+const hasCompute=installed&&(ownedOn(selectedBoard)>0||selectedHardware().gpu>0);
 const statusReason=!installed?"EMPTY RACK":selectedUtility().power===0?"OFFLINE — NO POWER":selectedUtility().cooling===0?"OFFLINE — NO COOLING":!hasCompute?"OFFLINE — NO COMPUTE":selectedHardware().ram===0&&ownedOn(selectedBoard)>0?"OFFLINE — NO RAM":"";
 const networkIssue=s.eventActive&&s.eventRack===selectedRack&&s.eventType==="network";
 const state=statusReason?"OFFLINE":perf<.999||networkIssue?"DEGRADED":"ONLINE";
@@ -444,9 +444,9 @@ if(hasBoard){for(let i=0;i<Math.min(s.queue.length,10);i++)queueDots.append(node
 $("emptyRackOverlay").setAttribute("visibility",hasBoard?"hidden":"visible");
 const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
 $("runStatus").textContent=s.paused?"⏸ PAUSED — select Resume to restart processing":statusReason?statusReason+" • Other racks continue processing":"● RUNNING • "+s.active.filter(Boolean).length+" cores busy • RAM "+ramRate()+" dispatch/s";
-const signature=[selectedRack,selectedBoard,s.boards,s.racks,s.cores,s.boardSlots.join(","),s.coreBoards.join(","),Math.floor(s.credits/100),s.eventActive,s.eventRack,s.eventType,s.boardHardware.map(b=>b.ram+":"+b.gpu).join(","),s.rackHardware.map(r=>r.power+":"+r.cooling+":"+Math.floor(r.heat/5)).join(",")].join(":");
+const signature=[selectedRack,selectedBoard,s.boards,s.racks,s.cores,s.boardSlots.join(","),s.coreBoards.join(",")].join(":");
 if(signature!==navigationSignature){
- navigationSignature=signature;
+ navigationSignature=signature;navRefs.boards=[];navRefs.racks=[];navRefs.install=null;navRefs.addRack=null;
  const rackStart=selectedRack*2,rackBoards=s.boardSlots.map((v,i)=>v===rackStart||v===rackStart+1?i:-1).filter(i=>i>=0),emptySlot=[rackStart,rackStart+1].find(v=>boardIn(v)<0);
  const detail=$("rackDetail");
  detail.replaceChildren();
@@ -458,7 +458,7 @@ if(signature!==navigationSignature){
    const info=document.createElement("span");info.className="board-meta";
    const name=document.createElement("strong");name.textContent="BOARD "+(b+1);info.append(name);
    const meta=document.createElement("span");meta.textContent=ownedOn(b)+"/8 CPU cores";info.append(meta);
-   btn.append(thumb,info);btn.setAttribute("aria-pressed",String(b===selectedBoard));applyIssue(btn,boardIssue(b));
+   btn.append(thumb,info);btn.setAttribute("aria-pressed",String(b===selectedBoard));applyIssue(btn,boardIssue(b));navRefs.boards.push({button:btn,index:b});
    btn.onclick=()=>{selectedBoard=b;selectedRack=Math.floor(s.boardSlots[b]/2);navigationSignature="";render();};actions.append(btn);
  }
  if(emptySlot!==undefined){
@@ -470,7 +470,7 @@ if(signature!==navigationSignature){
    install.textContent="Install next motherboard • $"+cost.toLocaleString()+(cost<baseCost?" (PSU credit)":"");
    install.disabled=!sequential||s.boards>=8||s.credits<cost;
    install.onclick=()=>{if(!install.disabled&&boardIn(emptySlot)<0&&s.boards<s.racks*2){buy(cost,()=>{s.boardSlots.push(emptySlot);s.boards++;s.boardHardware.push({ram:0,clock:1,gpu:0});s.boardFractions.push(0);});selectedBoard=s.boards-1;navigationSignature="";render();}};
-   actions.append(install);
+   actions.append(install);navRefs.install={button:install,slot:emptySlot};
    if(!sequential){const note=document.createElement("span");note.textContent="Fill earlier rack slots first";actions.append(note);}
  }
  detail.append(actions);
@@ -481,7 +481,7 @@ if(signature!==navigationSignature){
  const info=document.createElement("span");info.className="rack-meta";
  const name=document.createElement("strong");name.textContent="RACK "+(rack+1);
  const count=document.createElement("span");count.textContent=s.boardSlots.filter(v=>Math.floor(v/2)===rack).length+"/2 motherboards";
- info.append(name,count);btn.append(icon,info);applyIssue(btn,rackIssue(rack));
+ info.append(name,count);btn.append(icon,info);applyIssue(btn,rackIssue(rack));navRefs.racks.push({button:btn,index:rack});
   btn.setAttribute("aria-pressed",String(rack===selectedRack));btn.onclick=()=>{selectedRack=rack;const first=s.boardSlots.findIndex(slot=>Math.floor(slot/2)===rack);if(first>=0)selectedBoard=first;navigationSignature="";render();};topology.append(btn);
  }
  if(s.racks<4){
@@ -490,9 +490,13 @@ if(signature!==navigationSignature){
  add.textContent="+ INSTALL NEXT RACK • $"+cost.toLocaleString();
  add.disabled=s.credits<cost;
  add.onclick=()=>{if(s.racks<4&&s.credits>=cost){s.credits-=cost;s.racks++;s.rackHardware.push({power:0,cooling:0,heat:25});selectedRack=s.racks-1;navigationSignature="";save();render();}};
- topology.append(add);
+ topology.append(add);navRefs.addRack=add;
  }
 }
+for(const ref of navRefs.boards)applyIssue(ref.button,boardIssue(ref.index));
+for(const ref of navRefs.racks)applyIssue(ref.button,rackIssue(ref.index));
+if(navRefs.install){const btn=navRefs.install.button,base=price(600,s.boards-1),first=!s.boardSlots.some(v=>Math.floor(v/2)===selectedRack),cost=Math.max(0,base-(first&&selectedUtility().power>0?90:0));btn.disabled=s.boards>=8||s.credits<cost;btn.textContent="Install next motherboard • $"+cost.toLocaleString()+(cost<base?" (PSU credit)":"");}
+if(navRefs.addRack)navRefs.addRack.disabled=s.racks>=4||s.credits<price(3000,s.racks-1);
 }
 for(const [key,button,, ,base] of [["ingress","ingressBuy",0,0,30],["ram","ramBuy",0,0,35],["cooling","coolBuy",0,0,40],["gpu","gpuBuy",0,0,75]])$(button).onclick=()=>{const target=key==="ram"||key==="gpu"?selectedHardware():key==="cooling"?selectedUtility():s;const max=key==="gpu"?8:key==="ram"?64:20,cost=price(base,Math.max(0,key==="gpu"?target[key]:target[key]-1));if(target[key]<max&&s.credits>=cost&&((key!=="ram"&&key!=="gpu")||rackForBoard(selectedBoard)===selectedRack)&&(key!=="cooling"||s.boardSlots.some(slot=>Math.floor(slot/2)===selectedRack))){s.credits-=cost;target[key]++;if(key==="gpu"){const pos=s.boardHardware.slice(0,selectedBoard+1).reduce((n,b)=>n+b.gpu,0)-1;s.gpuActive.splice(pos,0,0);}save();render();}};
 function buy(cost,action){if(s.credits>=cost){s.credits-=cost;action();save();render();}}
