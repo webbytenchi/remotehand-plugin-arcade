@@ -93,7 +93,7 @@ while(s.arrival>=1){s.arrival--;if(s.queue.length<10000)s.queue.push(++s.nextId)
 if(s.gpu>0){s.gpuArrival+=Math.min(2*s.ingress,4)*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue.length<5000)s.gpuQueue.push(++s.nextId);}}
 const utilization=s.active.filter(Boolean).length/Math.max(1,s.cores);
 s.heat=Math.max(25,Math.min(110,s.heat+dt*(utilization*3.2-(1.5+s.cooling*.85))));
-let dispatched=0,dispatchBudget=Math.max(1,Math.floor(ramRate()*dt+(s.ramFraction||0)));
+let dispatched=0,dispatchBudget=Math.floor(ramRate()*dt+(s.ramFraction||0));
 s.ramFraction=(ramRate()*dt+(s.ramFraction||0))%1;
 for(let i=0;i<s.cores;i++){
 let job=s.active[i];
