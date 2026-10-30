@@ -210,3 +210,15 @@ Implemented the user-approved reduction of permanent dashboard clutter. The form
 **Caveats / next iteration:** GPU and RAM health are still aggregated per motherboard, and PSU/cooling health per rack; upgrading a level is not yet a separate SVG control once a component is installed (existing upgrade cards still cover that). Real Chrome styling, touch targets, zoom, and keyboard interactions require physical acceptance; direct SVG controls should be checked for accidental misses under rapid updates. The modal retains an optional report view but not a permanently open management section. The planned long-term module-by-module inventory/replacement model is not part of this pass.
 
 **Tests:** JavaScript syntax compilation passed; mocked browser frame rendered 27 SVG health/control nodes with 12 interactive controls and no JS exceptions. The staff modal opened and closed; reports modal opened with valid breakdown. A controlled test clicking **+** on CPU slot 8 purchased precisely slot index 7, increased cores from 2 to 3, initialized the new health to 100%, deducted the stated $30, and produced no JS errors. Browser acceptance remains pending. Implemented on draft branch, not merged.
+
+## Inline diagram control refinement — 2026-10-30
+
+After Chrome screenshot review, user reported hardware control buttons overlapping module titles, absent separate upgrade plus controls for installed RAM/PSU/Radiator/GPU, radiator health bar masking the fan/level caption, and requested descriptive hover help. Updated SVG controls as follows:
+
+- Moved CPU core buttons above their tiles (outside the top-right content inset), and relocated module buttons just above the module's upper-right edge; RAM at y=108, PSU at y=361, radiator at y=101, GPU at y=307, using SVG viewBox coordinates.
+- Non-CPU components now get an independent **+** upgrade button and an adjacent **−** sell/downgrade button when installed. The plus action delegates to the existing upgrade button handler for affordability, cost, and save consistency. Empty slots only show plus; disabled options are dimmed. CPU controls continue to be per-slot plus for empty slots and minus for installed cores.
+- Radiator health meter moved below the fan-count caption to y=239, avoiding the caption at y=233.
+- Added native SVG title tooltips for components and all hardware controls with the component's function and why it matters. RAM: "Limits queued work and CPU dispatch bandwidth." CPU: core execution and concurrent throughput. PSU: rack power and throttling. Radiator: temperature, throttling, and wear. GPU: GPU-compatible processing.
+- Retained color-coded health indicators, on-bar repair and existing browser storage compatibility.
+
+Validation: JavaScript syntax compilation passed. A simulated browser DOM/frame test showed all four installed component upgrade buttons enabled and verified RAM 1→2, GPU 1→2, PSU 1→2, radiator 1→2 with no JavaScript errors. Visual placement and actual mouse hover require Chrome acceptance. Commits 789bc18 and 60ee7fb. Draft branch remains unmerged.
