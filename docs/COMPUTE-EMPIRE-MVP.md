@@ -413,3 +413,17 @@ Automated JavaScript syntax compilation passed for the edited HTML after the fin
 
 ## Staff tab visual parity correction — October 30, 2026
 Papa's Chrome screenshots showed the Sysadmins table still narrow while Sales occupied full width. Root cause: Sysadmins retained the legacy `.management-grid` sizing and different column headings; Sales used its own full-width container. Corrected on feature branch at commit `952ec36`: both use full-width fixed-layout tables, consistent column headers and matching first/last column widths. Sysadmins retains a contextual technical description and its existing individual Fire actions; Sales retains its prospecting explanation and individual Fire actions. Existing personnel/save data is unchanged. JavaScript syntax parse passed; real Chrome visual acceptance is pending. Draft PR #1 remains unmerged.
+
+
+## Staff layout and in-progress contract resume repair — October 30, 2026
+Papa's latest Windows Chrome screenshots showed that Sysadmins still had a plain inline instruction and a separate "Technical Team" heading, whereas Sales had a bordered explanation card followed immediately by its table. This has now been unified: both use a bordered introductory panel, followed by their full-width matching personnel tables. Existing staff records and Fire actions are unchanged.
+
+A separate observed issue was frozen progress after reopening mid-contract (example: Personal Backup 15/56 with a very large CPU/GPU backlog). The saved game had only numeric queue counts and active remaining times, stripping `sourceType` needed by `countContractJob`. New browser saves now include optional `queueJobs`, `hybridQueueJobs`, `gpuQueueJobs`, `activeJobs`, and `gpuSourceJobs` preserving request origins and contract identity. Hybrid CPU-to-GPU handoffs retain the contract ID. Existing old count-only saves still restore their prior backlog and progress. Matching newly admitted contract jobs can be picked ahead of legacy backlog, avoiding indefinite progress starvation. While an active contract is present, the simplified offline income approximation is skipped so it cannot destroy pending contract-tagged work or grant untracked contract completions. Normal live processing resumes with the existing active contract and counters. Other runs retain the prior capped offline approximation; this model is still provisional and the new queue snapshot can consume more localStorage space for very large queues.
+
+Commits: `6ce45d9` (layout and resume state), `f366ef3` (hybrid contract identity). JS parse verification passed; real Chrome contract-continuation and save-size testing are still pending. Do not claim a frozen old queue can be retroactively reconstructed with its lost source identities. **Do not reset Papa's company or merge/tag/release until accepted.**
+
+### Next focused acceptance
+1. Pull feature branch without resetting, open Sysadmins and Sales side-by-side; both should have one bordered instruction panel followed by full-width matching tables.
+2. Reopen the existing Personal Backup contract save. Let the game run and verify the completed jobs progress increases from its previous number while CPU/GPU continue processing. Old numeric backlog may still drain gradually but matching new work can progress.
+3. Close and reopen during an active contract again; verify progress counts survive and continue. Check Chrome Console for exceptions and watch the welcome-back behavior.
+4. Verify cash, staff, contract status and earlier save/previous rounds are preserved.
