@@ -53,7 +53,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 #coreGlow{pointer-events:none}
 
 .welcome-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,7,15,.78);display:grid;place-items:center;padding:16px;backdrop-filter:blur(5px)}.welcome-overlay[hidden]{display:none!important}.welcome-dialog{background:#092333;border:1px solid #42dba9;box-shadow:0 0 35px #0a766b77;max-width:530px;width:100%;padding:24px;border-radius:13px}.welcome-dialog h2{margin:0 0 14px;color:#68ffbf;font-size:20px}.welcome-dialog p{line-height:1.7;color:#c7e8ee}.welcome-dialog button{background:#175548;border-color:#50e6af}
-.rack-card{display:flex;align-items:center;gap:10px;min-height:60px;text-align:left}.rack-icon{width:35px;height:42px;border:1px solid #55c9d5;border-radius:4px;background:#0a2534;padding:4px;display:flex;flex-direction:column;gap:3px}.rack-icon i{display:block;height:6px;border:1px solid #40cdbd;background:#12504c;border-radius:1px}.rack-meta{display:flex;flex-direction:column;gap:4px}.rack-meta strong{color:#cbf7ff}.rack-meta span{font-size:11px;color:#80bacc}.expansion{grid-template-columns:repeat(4,minmax(170px,1fr))}.section-icon{display:inline-grid;place-items:center;color:#66e7ef;border:1px solid #287f93;background:#092d3b;border-radius:5px;min-width:23px;height:23px;margin-right:6px;font-size:17px;vertical-align:middle}.subsystem .section-icon{margin-bottom:5px}@media(max-width:900px){.expansion{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){.expansion{grid-template-columns:1fr}}.board-card,.rack-card{position:relative;padding-right:22px!important}.board-card.issue-warn:after,.rack-card.issue-warn:after,.board-card.issue-critical:after,.rack-card.issue-critical:after{content:"";position:absolute;right:10px;top:10px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 7px currentColor}.issue-warn:after{background:#ffae4e;color:#ffae4e}.issue-critical:after{background:#ff5264;color:#ff5264}.management{margin-top:12px}.management [hidden]{display:none!important}.management-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.manage-item{border:1px solid #316174;padding:8px;margin:7px 0;border-radius:7px;display:flex;justify-content:space-between;gap:8px;align-items:center}.manage-item .controls{display:flex;gap:5px;flex-wrap:wrap}.manage-item button{padding:5px 10px}.manage-item progress{width:100px;accent-color:#57d4ad}.manage-item small{display:block}.ledger-line{font-size:12px;padding:5px;border-bottom:1px solid #23495a}.finance-deficit{color:#f3ac70}.bankrupt{color:#ff7474;font-weight:bold}@media(max-width:800px){.management-grid{grid-template-columns:1fr}}</style></head><body>
+.rack-card{display:flex;align-items:center;gap:10px;min-height:60px;text-align:left}.rack-icon{width:35px;height:42px;border:1px solid #55c9d5;border-radius:4px;background:#0a2534;padding:4px;display:flex;flex-direction:column;gap:3px}.rack-icon i{display:block;height:6px;border:1px solid #40cdbd;background:#12504c;border-radius:1px}.rack-meta{display:flex;flex-direction:column;gap:4px}.rack-meta strong{color:#cbf7ff}.rack-meta span{font-size:11px;color:#80bacc}.expansion{grid-template-columns:repeat(4,minmax(170px,1fr))}.section-icon{display:inline-grid;place-items:center;color:#66e7ef;border:1px solid #287f93;background:#092d3b;border-radius:5px;min-width:23px;height:23px;margin-right:6px;font-size:17px;vertical-align:middle}.subsystem .section-icon{margin-bottom:5px}@media(max-width:900px){.expansion{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){.expansion{grid-template-columns:1fr}}.board-card,.rack-card{position:relative;padding-right:22px!important}.board-card.issue-warn:after,.rack-card.issue-warn:after,.board-card.issue-critical:after,.rack-card.issue-critical:after{content:"";position:absolute;right:10px;top:10px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 7px currentColor}.issue-warn:after{background:#ffae4e;color:#ffae4e}.issue-critical:after{background:#ff5264;color:#ff5264}.management{margin-top:12px}.management [hidden]{display:none!important}.management-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.manage-item{border:1px solid #316174;padding:8px;margin:7px 0;border-radius:7px;display:flex;justify-content:space-between;gap:8px;align-items:center}.manage-item .controls{display:flex;gap:5px;flex-wrap:wrap}.manage-item button{padding:5px 10px}.manage-item progress{width:100px;accent-color:#57d4ad}.manage-item small{display:block}.ledger-line{font-size:12px;padding:5px;border-bottom:1px solid #23495a}.finance-deficit{color:#f3ac70}.bankrupt{color:#ff7474;font-weight:bold}@media(max-width:800px){.management-grid{grid-template-columns:1fr}}.gameover-overlay{position:fixed;inset:0;background:#02070de8;z-index:900;display:grid;place-items:center;padding:16px}.gameover-overlay[hidden]{display:none}.gameover-dialog{background:#102633;border:2px solid #ff6373;max-width:620px;width:100%;padding:24px;border-radius:14px;box-shadow:0 0 45px #af304966}.gameover-dialog h2{color:#ff8390}.gameover-dialog p{line-height:1.6}.gameover-dialog button{margin:6px}.gameover-dialog .ledger-line{font-size:14px}</style></head><body>
 <header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
 <main>
 <div id="welcome" class="welcome-overlay" hidden><div class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeDetail"><h2 id="welcomeTitle">Welcome back, Operator!</h2><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div></div>
@@ -142,6 +142,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <div><h3>Sysadmin recruitment</h3><div id="staffManager"></div></div></div>
 </div><div id="reportView" hidden><h3>📋 Operations & Financial Reports</h3><div id="opsLog"></div><p id="financeStatus"></p><div id="reportBreakdown"></div></div>
 <button id="newEmpire" type="button" hidden>Start New Empire</button></section>
+<div id="gameOverOverlay" class="gameover-overlay" hidden><div class="gameover-dialog" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle"><h2 id="gameOverTitle">⚠ GAME OVER — BANKRUPTCY</h2><p>Your data-center empire ran out of operating capital.</p><div id="gameOverSummary"></div><button id="gameOverReports" type="button">Review reports</button> <button id="gameOverRestart" type="button">Start New Empire</button></div></div>
 <div class="subsystems">
 <div class="subsystem" id="ingressPanel">INGRESS <strong id="ingressStats">6 req/s</strong><p>Controls arrival throughput and visibly queues waiting requests.</p><button id="ingressBuy"></button></div>
 <div class="subsystem" id="ramPanel"><span class="section-icon" aria-hidden="true">▦</span> RAM / BUFFER <strong id="ramStats">8 GB</strong><p>Limits queued work and CPU dispatch bandwidth.</p><button id="ramBuy"></button></div>
@@ -182,8 +183,22 @@ function initializeManagement(x={}){
   parts:valid(x.maintenance?.parts,0,1e12),expenseFraction:valid(x.maintenance?.expenseFraction,0,.9999),
   incidentDelay:valid(x.maintenance?.incidentDelay,0,10000),debtTimer:valid(x.maintenance?.debtTimer,0,10000),
   bankrupt:Boolean(x.maintenance?.bankrupt),
-  playSeconds:valid(x.maintenance?.playSeconds,0,1e9)
+  playSeconds:valid(x.maintenance?.playSeconds,0,1e9),resignFraction:valid(x.maintenance?.resignFraction,0,1),roundSaved:Boolean(x.maintenance?.roundSaved),roundReport:x.maintenance?.roundReport||null
  };
+}
+const ROUND_HISTORY_KEY="compute-empire-round-history-v1";
+function saveFinalRound(){
+ const m=s.maintenance;if(!m||m.roundSaved)return;
+ m.roundReport={date:new Date().toISOString(),duration:Math.floor(m.playSeconds),cash:Number(s.credits.toFixed(2)),racks:s.racks,boards:s.boards,cores:s.cores,gpus:gpuTotal(),processed:s.completed,contracts:s.contract,incidents:s.incidents,employees:m.employees.length,expenses:Number(m.expenses.toFixed(2)),wages:Number(m.wages.toFixed(2)),parts:Number(m.parts.toFixed(2))};
+ m.roundSaved=true;
+ try{const history=JSON.parse(localStorage.getItem(ROUND_HISTORY_KEY)||"[]");history.push(m.roundReport);localStorage.setItem(ROUND_HISTORY_KEY,JSON.stringify(history.slice(-20)));}catch(e){console.warn("Unable to record round history",e);}
+}
+function showGameOver(){
+ const m=s.maintenance;if(!m?.bankrupt)return;
+ if(!m.roundSaved)saveFinalRound();
+ const v=m.roundReport||{};const summary=$("gameOverSummary");summary.replaceChildren();
+ for(const [key,value] of [["Time survived",Math.floor((v.duration||0)/60)+"m "+((v.duration||0)%60)+"s"],["Final credits","$"+Number(v.cash||0).toFixed(2)],["Hardware",(v.racks||0)+" racks • "+(v.boards||0)+" boards • "+(v.cores||0)+" CPU cores • "+(v.gpus||0)+" GPUs"],["Jobs processed",v.processed||0],["Contracts completed",v.contracts||0],["Incidents resolved",v.incidents||0],["Operating expenses","$"+Number(v.expenses||0).toFixed(2)],["Employee salaries","$"+Number(v.wages||0).toFixed(2)]]){const line=document.createElement("div");line.className="ledger-line";line.textContent=key+": "+value;summary.append(line);}
+ $("gameOverOverlay").hidden=false;
 }
 const staffTypes={junior:{name:"Junior",salary:.35,response:55},engineer:{name:"Engineer",salary:1.1,response:20},expert:{name:"Expert",salary:2.7,response:5}};
 const healthRate=v=>v>=70?1:v>=40?.85+(v-40)*.005:v>=10?.25+(v-10)*.02:v>0?.1:0;
@@ -221,7 +236,9 @@ function operateManagement(dt){
  // Small rack power operating cost, only for installed powered hardware.
  const utility=s.rackHardware.reduce((n,r,i)=>n+(r.power>0&&rackDemand(i)>0?rackDemand(i)*.0008:0),0)*dt;
  const amount=wages+utility;m.expenses+=amount;m.wages+=wages;s.credits-=amount;
- if(s.credits<0){m.debtTimer+=dt;if(m.debtTimer>=60){m.bankrupt=true;recordEvent("BANKRUPTCY — operating losses exhausted cash");}}else m.debtTimer=0;
+ // Resignation checks use expected events per simulated second, never a per-frame chance.
+ if(m.employees.length){const unpaid=s.credits<0;const hazard=unpaid?1/90:1/(12*3600);m.resignFraction+=m.employees.length*hazard*dt;while(m.resignFraction>=1&&m.employees.length){m.resignFraction--;const index=Math.floor(Math.random()*m.employees.length),id=m.employees.splice(index,1)[0];recordEvent(staffTypes[id].name+" resigned "+(unpaid?"(unpaid salaries)":"(personal reasons)"));}}
+ if(s.credits<0){m.debtTimer+=dt;if(m.debtTimer>=60){m.bankrupt=true;recordEvent("BANKRUPTCY — operating losses exhausted cash");saveFinalRound();save();showGameOver();}}else m.debtTimer=0;
  if(s.eventActive&&m.employees.length){
   m.incidentDelay+=dt;
   const id=m.employees.slice().sort((a,b)=>staffTypes[a].response-staffTypes[b].response)[0];
@@ -419,7 +436,7 @@ function applyIssue(button,issue){
  if(issue.level){button.classList.add(issue.level===2?"issue-critical":"issue-warn");button.title=issue.label;button.setAttribute("aria-label",button.textContent+" — "+issue.label);}
 }
 function render(){
-if(!s.maintenance)initializeManagement();
+if(!s.maintenance)initializeManagement();if(s.maintenance.bankrupt)showGameOver();
 $("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(gpuTotal()/gpuJobSeconds(),gpuTotal()?Math.min(effectiveIngress()*.35,gpuTotal()*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
 $("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=selectedHardware().clock;
 const currentPower=rackPowerFactor(selectedRack),currentCooling=rackThermalFactor(selectedRack),perf=currentPower*currentCooling,installed=rackForBoard(selectedBoard)===selectedRack;
@@ -605,10 +622,12 @@ $("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c&&rackForBoard(selec
 $("pause").onclick=()=>{s.paused=!s.paused;last=performance.now();render();};
 $("devCredits").onclick=()=>{if(s.maintenance.bankrupt)return;s.credits=Math.min(1e12,s.credits+1000000);save();render();};
 $("welcomeDismiss").onclick=()=>{$("welcome").hidden=true;};
+$("gameOverReports").onclick=()=>{$("gameOverOverlay").hidden=true;$("manageView").hidden=true;$("reportView").hidden=false;renderManagement();document.getElementById("managementPanel").scrollIntoView?.();};
+$("gameOverRestart").onclick=()=>{$("reset").onclick();};
 $("manageTab").onclick=()=>{$("manageView").hidden=false;$("reportView").hidden=true;};
 $("reportTab").onclick=()=>{$("manageView").hidden=true;$("reportView").hidden=false;renderManagement();};
 $("newEmpire").onclick=()=>{$("reset").onclick();};
-$("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();$("welcome").hidden=true;save();render();};
+$("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();$("gameOverOverlay").hidden=true;managementRefreshAt=-1;$("welcome").hidden=true;save();render();};
 // Browser tab changes must never silently pause or repeatedly reload a live save.
 document.addEventListener("visibilitychange",()=>{last=performance.now();if(document.hidden)save();});
 window.addEventListener("pagehide",save);
