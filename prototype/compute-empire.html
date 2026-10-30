@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{margin:0;background:#060f16;color:#ddf4f7;font:14px Consolas,monospace}
 header{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid #246174}h1{font-size:21px;color:#4ee5ed;margin:0}main{max-width:1300px;margin:auto;padding:14px}.metrics{display:flex;gap:10px;flex-wrap:wrap}.metric{background:#102533;border:1px solid #2c6277;padding:8px 14px;border-radius:8px}.metric b{display:block;color:#50e6a1;font-size:19px;margin-top:4px}
 svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-radius:10px}svg text{font-family:Consolas,monospace}.panel{background:#0c202b;border:1px solid #31566a;border-radius:9px;padding:12px;margin-top:12px}.below{display:grid;grid-template-columns:1fr 1fr;gap:12px}.buttons{display:flex;gap:9px;flex-wrap:wrap}button{color:#d6f1fb;background:#15394d;border:1px solid #397e8d;border-radius:7px;padding:12px;cursor:pointer}button:hover:not(:disabled){background:#24586b}button:disabled{opacity:.45;cursor:not-allowed}.buy{flex:1;text-align:left}.buy strong{display:block;color:#55eba9;margin-top:8px}.warning{color:#f6ba61}small{color:#9cb5c4}@media(max-width:700px){.below{grid-template-columns:1fr}}
-.subsystems{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px}.subsystem{padding:10px;background:#102832;border:1px solid #336378;border-radius:8px}.subsystem strong{display:block;color:#81ebc0;font-size:15px}.subsystem button{width:100%;margin-top:8px;text-align:left}.subsystem.danger{border-color:#e7a44b}.subsystem p{min-height:30px;color:#a9c0ca;font-size:12px}@media(max-width:850px){.subsystems{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.subsystems{grid-template-columns:1fr}}</style></head><body>
+.subsystems{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px}.subsystem{padding:10px;background:#102832;border:1px solid #336378;border-radius:8px}.subsystem strong{display:block;color:#81ebc0;font-size:15px}.subsystem button{width:100%;margin-top:8px;text-align:left}.subsystem.danger{border-color:#e7a44b}.subsystem p{min-height:30px;color:#a9c0ca;font-size:12px}@media(max-width:850px){.subsystems{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.subsystems{grid-template-columns:1fr}}.expansion{display:grid;grid-template-columns:repeat(5,minmax(165px,1fr));gap:9px;margin-top:12px}.expansion section{background:#10232e;border:1px solid #33586a;padding:10px;border-radius:8px}.expansion h3{font-size:14px;color:#68ddec;margin:0 0 8px}.expansion p{font-size:12px;color:#b4c6ce;min-height:45px}.expansion button{width:100%;font-size:12px}.alert{color:#ffc17c}.expansion strong{color:#5fe4ae}@media(max-width:1050px){.expansion{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){.expansion{grid-template-columns:1fr}}</style></head><body>
 <header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
 <main>
 <div id="welcome" class="panel" hidden role="status" aria-live="polite" style="border-color:#36bc8d"><strong style="color:#66efb5">Welcome back, Operator!</strong><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div>
@@ -29,6 +29,13 @@ svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-ra
 <text x="208" y="145" fill="#ffb958" text-anchor="middle" id="qLabel">QUEUE 0</text>
 <text x="500" y="357" fill="#9bc3ca" text-anchor="middle" id="cpuLabel">2 cores</text>
 </svg>
+<div class="expansion">
+<section><h3>BOARDS & RACKS</h3><p id="scaleStats"></p><button id="buyBoard"></button><button id="buyRack" style="margin-top:6px"></button></section>
+<section><h3>CLIENT CONTRACTS</h3><p id="contractStats"></p><button id="claimContract">Claim contract</button></section>
+<section><h3>POWER / PSU</h3><p id="powerStats"></p><button id="buyPower"></button></section>
+<section><h3>RESEARCH LAB</h3><p id="researchStats"></p><button id="buyResearch"></button></section>
+<section><h3>SYSADMIN EVENTS</h3><p id="eventStats"></p><button id="eventButton">Resolve incident</button></section>
+</div>
 <div class="subsystems">
 <div class="subsystem" id="ingressPanel">INGRESS <strong id="ingressStats">6 req/s</strong><p>Controls arrival throughput and visibly queues waiting requests.</p><button id="ingressBuy"></button></div>
 <div class="subsystem" id="ramPanel">RAM / BUFFER <strong id="ramStats">8 GB</strong><p>Limits queued work and CPU dispatch bandwidth.</p><button id="ramBuy"></button></div>
@@ -45,7 +52,7 @@ svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-ra
 "use strict";
 const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg",KEY="compute-empire-prototype-v1";
 const MAX_OFFLINE_SECONDS=24*60*60, REQUESTS_PER_SECOND=6, TOKENS_PER_REQUEST=5, CREDITS_PER_REQUEST=.5;
-const s={credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0};
+const s={credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0};
 function valid(v,fall,max){return typeof v==="number"&&Number.isFinite(v)&&v>=0?Math.min(v,max):fall;}
 function offlineResume(x){
   const elapsed=Math.min(MAX_OFFLINE_SECONDS,Math.max(0,Math.floor((Date.now()-valid(x.savedAt,Date.now(),Date.now()))/1000)));
@@ -75,6 +82,7 @@ function offlineResume(x){
   const gpuDone=Math.min(gpuPrior+gpuIncoming,Math.floor(elapsed*s.gpu/0.65),Math.floor((1e12-s.credits)/0.75));
   s.gpuCompleted+=gpuDone;s.credits+=gpuDone*0.75;
   s.gpuQueue=Array(Math.min(5000,gpuPrior+gpuIncoming-gpuDone)).fill(0);s.gpuActive=[];
+  s.eventCooldown=Math.min(90,s.eventCooldown+elapsed);
   $("welcomeDetail").textContent="Away "+Math.floor(elapsed/3600)+"h "+Math.floor(elapsed%3600/60)+"m "+elapsed%60+"s. Processed "+processed.toLocaleString()+" CPU requests and "+gpuDone.toLocaleString()+" GPU jobs, earned $"+(processed*CREDITS_PER_REQUEST+gpuDone*.75).toFixed(2)+". Pending CPU queue: "+s.queue.length.toLocaleString()+". Offline processing capped at 24 hours.";
   $("welcome").hidden=false;
 }
@@ -84,9 +92,11 @@ function load(){
     if(x&&x.version===1){
       s.credits=valid(x.credits,0,1e12);
       s.completed=Math.floor(valid(x.completed,0,1e12));
-      if(Number.isInteger(x.cores))s.cores=Math.max(2,Math.min(8,x.cores));
+      if(Number.isInteger(x.cores))s.cores=Math.max(2,Math.min(32,x.cores));
       if(Number.isInteger(x.clock))s.clock=Math.max(1,Math.min(50,x.clock));
       for(const [k,min,max] of [["ingress",1,20],["ram",1,20],["cooling",1,20],["gpu",0,8]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
+      for(const [k,min,max] of [["boards",1,8],["racks",1,4],["power",1,30],["research",0,20],["contract",0,100000],["incidents",0,100000]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
+      s.contractStart=valid(x.contractStart,s.completed,1e12);s.eventCooldown=valid(x.eventCooldown,0,100000);s.eventActive=Boolean(x.eventActive);
       s.heat=valid(x.heat,35,120);s.gpuCompleted=Math.floor(valid(x.gpuCompleted,0,1e12));
       // Old saves have no queue snapshot. Preserve all other progress.
       s.queue=Array(Math.floor(valid(x.queueCount,0,10000))).fill(0);
@@ -107,14 +117,20 @@ function load(){
 }
 function save(){
   try{
-    localStorage.setItem(KEY,JSON.stringify({version:1,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,queueCount:s.queue.length,gpuQueueCount:s.gpuQueue.length,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:s.gpu},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
+    localStorage.setItem(KEY,JSON.stringify({version:1,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,boards:s.boards,racks:s.racks,power:s.power,research:s.research,contract:s.contract,contractStart:s.contractStart,incidents:s.incidents,eventCooldown:s.eventCooldown,eventActive:s.eventActive,queueCount:s.queue.length,gpuQueueCount:s.gpuQueue.length,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:s.gpu},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
   }catch(e){console.warn("Save unavailable",e);}
 }
 
-const ramRate=()=>4+s.ram*4;
+const powerDemand=()=>s.cores*7+s.gpu*18+(s.boards-1)*12;
+const powerSupply=()=>65+s.power*25+s.racks*20;
+const powerFactor=()=>Math.min(1,powerSupply()/Math.max(1,powerDemand()));
+const contractTarget=()=>250*(s.contract+1);
+const contractBonus=()=>Math.round(100*(s.contract+1)*Math.pow(1.12,s.contract));
+const researchFactor=()=>1+s.research*.08;
+const ramRate=()=>4+s.ram*4+(s.boards-1)*6;
 const thermalFactor=()=>s.heat>85?0.45:s.heat>72?0.7:1;
 const price=(base,level)=>Math.round(base*Math.pow(1.6,level));
-const duration=()=>.5/Math.pow(1.25,s.clock-1)/thermalFactor(),costCore=()=>Math.round(30*Math.pow(1.6,s.cores-2)),costClock=()=>Math.round(45*Math.pow(1.7,s.clock-1));
+const duration=()=>.5/Math.pow(1.25,s.clock-1)/thermalFactor()/powerFactor()/researchFactor(),costCore=()=>Math.round(30*Math.pow(1.6,s.cores-2)),costClock=()=>Math.round(45*Math.pow(1.7,s.clock-1));
 function particle(x,y,x2,y2,color){if(s.particles.length<140)s.particles.push({x,y,x2,y2,color,t:0});}
 function step(dt){
 if(s.paused)return;
@@ -123,7 +139,7 @@ s.arrival+=arrivals*dt;
 while(s.arrival>=1){s.arrival--;if(s.queue.length<10000)s.queue.push(++s.nextId);}
 if(s.gpu>0){s.gpuArrival+=Math.min(2*s.ingress,4)*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue.length<5000)s.gpuQueue.push(++s.nextId);}}
 const utilization=s.active.filter(Boolean).length/Math.max(1,s.cores);
-const targetHeat=Math.max(25,30+65*utilization-Math.max(0,s.cooling-1)*9);
+const targetHeat=Math.max(25,30+65*utilization-Math.max(0,s.cooling-1)*9+Math.max(0,1-powerFactor())*12);
 s.heat=Math.max(25,Math.min(110,s.heat+(targetHeat-s.heat)*Math.min(1,dt*.27)));
 let dispatchBudget=Math.floor(ramRate()*dt+s.ramFraction);
 s.ramFraction=(ramRate()*dt+s.ramFraction)%1;
@@ -146,6 +162,8 @@ while(dispatchBudget>0&&s.queue.length){
 for(let i=0;i<s.gpu;i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;s.credits+=0.75;particle(850,305,970,174,"#a998ff");}}
 if(!s.gpuActive[i]&&s.gpuQueue.length){s.gpuQueue.shift();s.gpuActive[i]=.65;particle(170,305,820,305,"#b49fff");}}
 for(const p of s.particles)p.t+=dt/.5;s.particles=s.particles.filter(p=>p.t<1);
+s.eventCooldown+=dt;if(s.eventActive)s.heat=Math.min(110,s.heat+dt*1.5);
+if(!s.eventActive&&s.eventCooldown>=90){s.eventCooldown=0;s.eventActive=true;}
 s.saveTime+=dt;if(s.saveTime>5){save();s.saveTime=0;}
 }
 function node(name,attrs,content){let e=document.createElementNS(NS,name);for(let [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(content!==undefined)e.textContent=content;return e;}
@@ -157,9 +175,23 @@ const capCPU=s.cores/duration(),capRAM=ramRate(),input=REQUESTS_PER_SECOND*s.ing
 const limiting=Math.min(capCPU,capRAM,input);
 let reason=limiting===capRAM?"RAM bandwidth":limiting===capCPU?"CPU capacity":"Ingress";
 if(s.heat>72&&capCPU<=capRAM)reason="Cooling / thermal throttling";
+if(powerFactor()<.99)reason="Power";
 let bottleneck=s.queue.length>3||limiting<input;$("cpu").setAttribute("stroke",bottleneck?"#f6a84f":"#45e6a2");$("hint").textContent=bottleneck?"⚠ "+reason+" bottleneck. Inspect the highlighted subsystem and upgrade when affordable.":"✓ Active pipeline keeping up. More ingress can provide additional workloads and income.";
-let cc=costCore(),ck=costClock();$("coreBuy").innerHTML="ADD CORE ("+s.cores+" → "+Math.min(8,s.cores+1)+")<strong>$"+cc+"</strong>";$("clockBuy").innerHTML="CLOCK LEVEL ("+s.clock+" → "+(s.clock+1)+")<strong>$"+ck+"</strong>";
+let cc=costCore(),ck=costClock();$("coreBuy").innerHTML="ADD CORE ("+s.cores+" → "+Math.min(32,s.boards*8,s.cores+1)+")<strong>$"+cc+"</strong>";$("clockBuy").innerHTML="CLOCK LEVEL ("+s.clock+" → "+(s.clock+1)+")<strong>$"+ck+"</strong>";
 $("coreBuy").disabled=s.cores>=8||s.credits<cc;$("clockBuy").disabled=s.credits<ck;$("pause").textContent=s.paused?"Resume":"Pause";
+const boardCost=price(600,s.boards-1),rackCost=price(3000,s.racks-1),powerCost=price(90,s.power-1),researchCost=price(400,s.research);
+$("scaleStats").textContent=s.boards+" board(s) / "+s.racks+" rack(s) • max cores "+Math.min(32,s.boards*8)+"; more capacity also raises RAM bandwidth.";
+$("buyBoard").textContent="Add board • $"+boardCost.toLocaleString();$("buyBoard").disabled=s.credits<boardCost||s.boards>=s.racks*2||s.boards>=8;
+$("buyRack").textContent="Add rack • $"+rackCost.toLocaleString();$("buyRack").disabled=s.credits<rackCost||s.racks>=4;
+$("contractStats").textContent="Contract "+(s.contract+1)+" • "+Math.min(contractTarget(),Math.max(0,s.completed-s.contractStart))+"/"+contractTarget()+" CPU jobs • reward $"+contractBonus();
+$("claimContract").disabled=s.completed-s.contractStart<contractTarget();
+$("powerStats").textContent=powerDemand()+"W demand / "+powerSupply()+"W supply • "+Math.round(powerFactor()*100)+"% performance";
+$("buyPower").textContent="PSU upgrade • $"+powerCost.toLocaleString();$("buyPower").disabled=s.credits<powerCost||s.power>=30;
+$("researchStats").textContent="Algorithm L"+s.research+" • ×"+researchFactor().toFixed(2)+" processing efficiency";
+$("buyResearch").textContent="Research • $"+researchCost.toLocaleString();$("buyResearch").disabled=s.credits<researchCost||s.research>=20;
+$("eventStats").textContent=s.eventActive?"⚠ Cooling sensor fault! Resolve for $75 or endure +10°C":"Systems nominal • next maintenance alert in "+Math.ceil(Math.max(0,90-s.eventCooldown))+"s";
+$("eventButton").disabled=!s.eventActive||s.credits<75;
+$("coreBuy").disabled=s.cores>=Math.min(32,s.boards*8)||s.credits<cc;
 const configs=[["ingress","ingressBuy","ingressStats","ingressPanel",30,4,"req/s"],["ram","ramBuy","ramStats","ramPanel",35,4,"GB"],["cooling","coolBuy","thermalStats","thermalPanel",40,1,"cooling"],["gpu","gpuBuy","gpuStats","gpuPanel",75,1,"GPU"]];
 for(const [key,button,stat,panel,base,step,unit] of configs){
 const cost=price(base,key==="gpu"?s[key]:s[key]-1);
@@ -180,11 +212,18 @@ $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
 const g=$("cores");g.replaceChildren();for(let i=0;i<8;i++){let x=330+(i%4)*88,y=94+Math.floor(i/4)*105,on=i<s.cores,busy=!!s.active[i];g.append(node("rect",{x,y,width:76,height:83,rx:6,fill:!on?"#111d27":busy?"#185f4b":"#19403d",stroke:!on?"#3a5360":busy?"#60ffb5":"#4ca49a","stroke-width":2}));g.append(node("text",{x:x+38,y:y+30,fill:on?"#b8ffdb":"#647c85","text-anchor":"middle","font-size":15},"CORE "+(i+1)));g.append(node("text",{x:x+38,y:y+55,fill:busy?"#61ffba":"#77989c","text-anchor":"middle","font-size":13},on?(busy?"● BUSY":"IDLE"):"LOCKED"));}
 const p=$("particles");p.replaceChildren();for(let i=0;i<Math.min(s.queue.length,12);i++)p.append(node("circle",{cx:282-(i%8)*14,cy:174-Math.floor(i/8)*15,r:4,fill:"#ffbf49"}));for(const a of s.particles)p.append(node("circle",{cx:a.x+(a.x2-a.x)*a.t,cy:a.y+(a.y2-a.y)*a.t,r:5,fill:a.color}));}
 for(const [key,button,, ,base] of [["ingress","ingressBuy",0,0,30],["ram","ramBuy",0,0,35],["cooling","coolBuy",0,0,40],["gpu","gpuBuy",0,0,75]])$(button).onclick=()=>{const max=key==="gpu"?8:20,cost=price(base,key==="gpu"?s[key]:s[key]-1);if(s[key]<max&&s.credits>=cost){s.credits-=cost;s[key]++;save();render();}};
-$("coreBuy").onclick=()=>{let c=costCore();if(s.cores<8&&s.credits>=c){s.credits-=c;s.cores++;save();render();}};
+function buy(cost,action){if(s.credits>=cost){s.credits-=cost;action();save();render();}}
+$("buyBoard").onclick=()=>{if(s.boards<Math.min(8,s.racks*2))buy(price(600,s.boards-1),()=>s.boards++);};
+$("buyRack").onclick=()=>{if(s.racks<4)buy(price(3000,s.racks-1),()=>s.racks++);};
+$("buyPower").onclick=()=>{if(s.power<30)buy(price(90,s.power-1),()=>s.power++);};
+$("buyResearch").onclick=()=>{if(s.research<20)buy(price(400,s.research),()=>s.research++);};
+$("claimContract").onclick=()=>{if(s.completed-s.contractStart>=contractTarget()){s.credits+=contractBonus();s.contract++;s.contractStart=s.completed;save();render();}};
+$("eventButton").onclick=()=>{if(s.eventActive)buy(75,()=>{s.eventActive=false;s.eventCooldown=0;s.incidents++;});};
+$("coreBuy").onclick=()=>{let c=costCore();if(s.cores<Math.min(32,s.boards*8)&&s.credits>=c){s.credits-=c;s.cores++;save();render();}};
 $("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c){s.credits-=c;s.clock++;save();render();}};
 $("pause").onclick=()=>{s.paused=!s.paused;render();};
 $("welcomeDismiss").onclick=()=>{$("welcome").hidden=true;};
-$("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,dispatchCursor:0,ramFraction:0,completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});$("welcome").hidden=true;save();render();};
+$("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,dispatchCursor:0,ramFraction:0,completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});$("welcome").hidden=true;save();render();};
 document.addEventListener("visibilitychange",()=>{last=performance.now();if(document.hidden){save();s.paused=true;}else{s.paused=false;load();}});
 let last=0;function loop(t){if(last)step(Math.min(.1,(t-last)/1000));last=t;render();requestAnimationFrame(loop);}load();requestAnimationFrame(loop);
 })();
