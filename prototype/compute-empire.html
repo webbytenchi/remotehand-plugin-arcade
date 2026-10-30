@@ -283,7 +283,7 @@ let dispatchBudget=Math.floor(ramRate()*dt+s.ramFraction);const permits=s.boardH
 s.ramFraction=(ramRate()*dt+s.ramFraction)%1;
 for(let i=0;i<s.cores;i++){
  const job=s.active[i];
- if(job){job.remaining-=dt;if(job.remaining<=0){s.completed++;s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[389+(coreSlot(i)%4)*78,158+Math.floor(coreSlot(i)/4)*102],[694,250],[710,250],[710,85],[923,85],[923,119]],"#57e5a4");}}
+ if(job){const b=coreBoard(i),rack=rackForBoard(b),factor=rackPowerFactor(rack)*rackThermalFactor(rack);if(factor<=0)continue;job.remaining-=dt*factor;if(job.remaining<=0){s.completed++;s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[389+(coreSlot(i)%4)*78,158+Math.floor(coreSlot(i)/4)*102],[694,250],[710,250],[710,85],[923,85],[923,119]],"#57e5a4");}}
 }
 // Distribute RAM permits fairly: sparse budgets must not always favor Core 1.
 while(dispatchBudget>0&&s.queue.length){
@@ -293,7 +293,7 @@ while(dispatchBudget>0&&s.queue.length){
    if(!s.active[i]&&permits[coreBoard(i)]>0&&Number.isFinite(boardDuration(coreBoard(i)))){chosen=i;break;}
  }
  if(chosen<0)break;
- s.queue.shift();s.active[chosen]={remaining:boardDuration(coreBoard(chosen))};
+ s.queue.shift();s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*rackPowerFactor(rackForBoard(coreBoard(chosen)))*rackThermalFactor(rackForBoard(coreBoard(chosen))),rateFactor:1};
  if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(chosen)===selectedBoard)particle(322,177,389+(coreSlot(chosen)%4)*78,158+Math.floor(coreSlot(chosen)/4)*102,"#50cbff");
  permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
@@ -326,7 +326,7 @@ function applyIssue(button,issue){
 function render(){
 $("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(gpuTotal()/gpuJobSeconds(),gpuTotal()?Math.min(effectiveIngress()*.35,gpuTotal()*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
 $("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=selectedHardware().clock;
-$("qLabel").textContent="QUEUE "+s.queue.length;$("cpuLabel").textContent=s.cores+" TOTAL CORES • "+(1/duration()).toFixed(2)+" REQUESTS/S/CORE";
+const currentPower=rackPowerFactor(selectedRack),currentCooling=rackThermalFactor(selectedRack),perf=currentPower*currentCooling,installed=rackForBoard(selectedBoard)===selectedRack;const statusReason=selectedUtility().power===0?"OFFLINE — NO POWER":selectedUtility().cooling===0?"OFFLINE — NO COOLING":selectedHardware().ram===0?"OFFLINE — NO RAM":!installed?"EMPTY RACK":""; $("qLabel").textContent="QUEUE "+s.queue.length;$("cpuLabel").textContent=installed?(statusReason||s.cores+" TOTAL CORES • "+(Number.isFinite(duration())?1/duration():0).toFixed(2)+" REQ/S/CORE • "+Math.round(perf*100)+"% PERF"):"EMPTY RACK — INSTALL A BOARD";
 const capCPU=s.cores/duration(),capRAM=ramRate(),input=effectiveIngress();
 const limiting=Math.min(capCPU,capRAM,input);
 let reason=limiting===capRAM?"RAM bandwidth":limiting===capCPU?"CPU capacity":"Ingress";
@@ -432,7 +432,7 @@ const queueDots=$("queueDots");queueDots.replaceChildren();
 if(hasBoard){for(let i=0;i<Math.min(s.queue.length,10);i++)queueDots.append(node("circle",{cx:207+(i%5)*16,cy:256+Math.floor(i/5)*16,r:4,fill:"#ffbf49"}));}
 $("emptyRackOverlay").setAttribute("visibility",hasBoard?"hidden":"visible");
 const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
-$("runStatus").textContent=s.paused?"⏸ PAUSED — select Resume to restart processing":"● RUNNING • "+s.active.filter(Boolean).length+" cores busy • RAM "+ramRate()+" dispatch/s";
+$("runStatus").textContent=s.paused?"⏸ PAUSED — select Resume to restart processing":statusReason?statusReason+" • Other racks continue processing":"● RUNNING • "+s.active.filter(Boolean).length+" cores busy • RAM "+ramRate()+" dispatch/s";
 const signature=[selectedRack,selectedBoard,s.boards,s.racks,s.cores,s.boardSlots.join(","),s.coreBoards.join(","),Math.floor(s.credits/100),s.eventActive,s.eventRack,s.eventType,s.boardHardware.map(b=>b.ram+":"+b.gpu).join(","),s.rackHardware.map(r=>r.power+":"+r.cooling+":"+Math.floor(r.heat/5)).join(",")].join(":");
 if(signature!==navigationSignature){
  navigationSignature=signature;
