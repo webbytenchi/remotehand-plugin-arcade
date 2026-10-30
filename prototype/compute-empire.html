@@ -96,11 +96,11 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <text x="874" y="345" text-anchor="middle" fill="#c1b2ff">GPU ACCELERATOR</text>
 <text id="gpuLabel" x="874" y="363" text-anchor="middle" fill="#bbaffb" font-size="14">0 GPU</text>
 <text id="gpuQueueLabel" x="874" y="456" text-anchor="middle" fill="#a8a3c9" font-size="13">GPU QUEUE 0</text><g id="gpuCards"></g>
-<rect id="powerNode" x="18" y="380" width="174" height="69" rx="8" fill="#12362d" stroke="#48c49d" stroke-width="2"/>
-<text x="105" y="402" fill="#a5f6c9" text-anchor="middle">PSU / POWER</text><text id="powerLabel" x="105" y="429" fill="#a4edc4" text-anchor="middle">0W / 0W</text>
-<text id="contractLabel" x="348" y="390" fill="#f2c575" font-size="12">CONTRACT 1</text>
-<text id="researchLabel" x="348" y="413" fill="#8ccee9" font-size="12">RESEARCH ×1.00</text>
-<text id="cpuLabel" x="348" y="437" fill="#aed0dc" font-size="12">2 CORES</text><rect id="clockNode" x="411" y="334" width="204" height="38" rx="7" fill="#103244" stroke="#47bfc1" stroke-width="1.5"/><text id="boardClockLabel" x="513" y="359" text-anchor="middle" fill="#91ecdb" font-size="13">CLOCK LEVEL 1</text>
+<rect id="powerNode" x="18" y="380" width="129" height="69" rx="8" fill="#12362d" stroke="#48c49d" stroke-width="2"/>
+<text x="82" y="402" fill="#a5f6c9" text-anchor="middle">PSU / POWER</text><text id="powerLabel" x="82" y="429" fill="#a4edc4" text-anchor="middle">0W / 0W</text>
+<text id="contractLabel" x="348" y="407" fill="#f2c575" font-size="12">CONTRACT 1</text>
+<text id="researchLabel" x="348" y="430" fill="#8ccee9" font-size="12">RESEARCH ×1.00</text>
+<text id="cpuLabel" x="348" y="454" fill="#aed0dc" font-size="12">2 CORES</text><rect id="clockNode" x="411" y="334" width="204" height="38" rx="7" fill="#103244" stroke="#47bfc1" stroke-width="1.5"/><text id="boardClockLabel" x="513" y="359" text-anchor="middle" fill="#91ecdb" font-size="13">CLOCK LEVEL 1</text>
 <g id="incidentOverlay" visibility="hidden"><rect x="353" y="40" width="320" height="25" rx="5" fill="#703023"/><text id="incidentLabel" x="513" y="57" text-anchor="middle" fill="#ffe6b4">FAULT</text></g>
 <g id="queueDots"></g>
 <g id="emptyRackOverlay" visibility="hidden" pointer-events="none">
@@ -342,7 +342,7 @@ function renderHardwareControls(){
   control(124,109,"−",()=>{if(s.ingress<=1)return;const prior=s.ingress,refund=Math.round(price(30,Math.max(0,prior-2))*.5);beginHardwareTransaction("sell","Ingress",ingressTip,()=>{if(s.ingress!==prior)return;s.ingress--;s.credits+=refund;recordEvent("Downgraded Ingress to L"+s.ingress+" ($"+refund+" refund)");schematicRefresh=-1;save();render();},()=>refund,()=>s.ingress===prior&&!s.maintenance.bankrupt);},s.maintenance.bankrupt||s.ingress<=1,"Downgrade Ingress",ingressTip);
   const gpu=part("board",b,"gpu");hover(802,354,145,78,tips.gpu);pair(792,326,165,gpu,"gpuBuy","GPU",tips.gpu);if(gpu)svgHealth(g,808,438,135,s.maintenance.boards[b].gpu,"GPU",gpu);
  }
- const power=part("rack",r,"power");hover(25,399,156,32,tips.power);pair(18,380,174,power,"buyPower","PSU",tips.power);if(power)svgHealth(g,30,439,151,s.maintenance.racks[r].power,"PSU",power);
+ const power=part("rack",r,"power");hover(25,399,115,32,tips.power);pair(18,380,129,power,"buyPower","PSU",tips.power);if(power)svgHealth(g,26,439,112,s.maintenance.racks[r].power,"PSU",power);
  const cool=part("rack",r,"cooling");hover(747,140,106,68,tips.cooling);pair(741,119,119,cool,"coolBuy","Radiator",tips.cooling);if(cool)svgHealth(g,751,239,99,s.maintenance.racks[r].cooling,"Radiator",cool);
 }
 function showOperations(view){
@@ -552,7 +552,7 @@ const tint=state==="ONLINE"?"#55e9ac":state==="DEGRADED"?"#ffc36b":"#ff7979";
 $("healthLabel").textContent=state+" • "+Math.round(statusReason?0:perf*100)+"% PERF";
 $("healthLabel").setAttribute("fill",tint);$("healthDot").setAttribute("fill",tint);
 $("healthBox").setAttribute("stroke",tint);$("healthBox").setAttribute("fill",state==="ONLINE"?"#0b3129":state==="DEGRADED"?"#38291b":"#391c25");
-$("boardClockLabel").textContent="CLOCK LEVEL "+selectedHardware().clock;
+$("boardClockLabel").textContent="CLOCK L"+selectedHardware().clock+" • "+(2*Math.pow(1.25,selectedHardware().clock-1)).toFixed(2)+" GHz";
 $("qLabel").textContent="QUEUE "+s.queue.length;
 $("cpuLabel").textContent=installed?(statusReason||s.cores+" TOTAL CORES • "+(Number.isFinite(duration())?1/duration():0).toFixed(2)+" REQ/S/CORE"):"EMPTY RACK — INSTALL A BOARD";
 const capCPU=s.cores/duration(),capRAM=ramRate(),input=effectiveIngress();
