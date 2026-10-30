@@ -139,7 +139,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 </div>
 <section class="panel management" id="managementPanel" role="dialog" aria-modal="true" aria-label="Data center operations" hidden><button id="closeOperations" class="operations-close" type="button" aria-label="Close operations">✕</button>
 <h2>🛠 DATA CENTER OPERATIONS</h2><div class="buttons"><button id="manageTab" type="button">Maintenance & Staff</button><button id="reportTab" type="button">Reports</button></div><div id="manageView"><p>Health degrades slowly with use. Repair individual parts, or sell for half their purchase cost. Hire technicians to resolve incidents automatically.</p>
-<div class="management-grid"><div><h3>Selected hardware</h3><div id="componentManager"></div></div>
+<div class="management-grid"><div id="legacyComponentArea" hidden><h3>Selected hardware</h3><div id="componentManager"></div></div>
 <div><h3>Sysadmin recruitment</h3><div id="staffManager"></div></div></div>
 </div><div id="reportView" hidden><h3>📋 Operations & Financial Reports</h3><div id="opsLog"></div><p id="financeStatus"></p><div id="reportBreakdown"></div><h3>Previous Rounds</h3><div id="roundHistory"></div></div>
 <button id="newEmpire" type="button" hidden>Start New Empire</button></section>
@@ -256,11 +256,14 @@ function svgAction(group,x,y,symbol,callback,disabled=false,description=""){
  if(!disabled){g.addEventListener("click",callback);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();callback();}});}
  group.append(g);
 }
-function svgHealth(group,x,y,width,health,label){
+function svgHealth(group,x,y,width,health,label,repair=null){
  const h=Math.max(0,Math.min(100,health)),color=h>=70?"#59f2ad":h>=30?"#ffc46a":"#ff6573";
  group.append(node("rect",{x,y,width,height:5,rx:2,fill:"#284b5a","class":"health-marker"}));
  group.append(node("rect",{x,y,width:width*h/100,height:5,rx:2,fill:color,"class":"health-marker"}));
  group.append(node("text",{x:x+width,y:y-3,"text-anchor":"end","font-size":9,fill:color,"class":"health-marker"},Math.round(h)+"%"));
+ if(repair&&h<100){const hit=node("rect",{x,y:y-9,width,height:17,fill:"transparent",role:"button",tabindex:0,"aria-label":"Repair "+label+" ("+Math.round(h)+"% health)"});
+ const cb=()=>{const fee=Math.ceil((100-h)*repair.purchase/100);if(s.credits>=fee&&confirm("Repair "+repair.name+" for $"+fee+"?"))repairPart(repair);};
+ hit.addEventListener("click",cb);hit.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();cb();}});group.append(hit);}
 }
 function renderHardwareControls(){
  const g=$("hardwareControls");if(!g)return;g.replaceChildren();const b=selectedBoard,r=selectedRack,active=rackForBoard(b)===r,parts=managedParts();
@@ -274,13 +277,13 @@ function renderHardwareControls(){
   for(let slot=0;slot<8;slot++){
    const i=s.coreBoards.findIndex((v,j)=>v===b&&coreSlot(j)===slot),x=362+(slot%4)*78,y=118+Math.floor(slot/4)*102,owned=i>=0;
    action(x+46,y+4,owned,owned?part("core",i,"cpu"):null,"coreBuy",(owned?"Sell":"Install")+" CPU core "+(slot+1));
-   if(owned)svgHealth(g,x+7,y+78,55,s.maintenance.cores[i],"CPU");
+   if(owned)svgHealth(g,x+7,y+78,55,s.maintenance.cores[i],"CPU",part("core",i,"cpu"));
   }
-  const ram=part("board",b,"ram");action(278,125,!!ram,ram,"ramBuy","Install or sell RAM");if(ram)svgHealth(g,181,220,112,s.maintenance.boards[b].ram,"RAM");
-  const gpu=part("board",b,"gpu");action(930,332,!!gpu,gpu,"gpuBuy","Install or sell GPU");if(gpu)svgHealth(g,808,438,135,s.maintenance.boards[b].gpu,"GPU");
+  const ram=part("board",b,"ram");action(278,125,!!ram,ram,"ramBuy","Install or sell RAM");if(ram)svgHealth(g,181,220,112,s.maintenance.boards[b].ram,"RAM",ram);
+  const gpu=part("board",b,"gpu");action(930,332,!!gpu,gpu,"gpuBuy","Install or sell GPU");if(gpu)svgHealth(g,808,438,135,s.maintenance.boards[b].gpu,"GPU",gpu);
  }
- const power=part("rack",r,"power");action(163,384,!!power,power,"buyPower","Install or sell PSU");if(power)svgHealth(g,30,439,151,s.maintenance.racks[r].power,"PSU");
- const cool=part("rack",r,"cooling");action(833,124,!!cool,cool,"coolBuy","Install or sell radiator");if(cool)svgHealth(g,751,227,99,s.maintenance.racks[r].cooling,"Radiator");
+ const power=part("rack",r,"power");action(163,384,!!power,power,"buyPower","Install or sell PSU");if(power)svgHealth(g,30,439,151,s.maintenance.racks[r].power,"PSU",power);
+ const cool=part("rack",r,"cooling");action(833,124,!!cool,cool,"coolBuy","Install or sell radiator");if(cool)svgHealth(g,751,227,99,s.maintenance.racks[r].cooling,"Radiator",cool);
 }
 function showOperations(view){
  $("managementPanel").hidden=false;$("manageView").hidden=view==="reports";$("reportView").hidden=view!=="reports";renderManagement();$("closeOperations").focus();
