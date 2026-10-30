@@ -177,3 +177,8 @@ dist\SHA256SUMS.txt
 ## License
 
 MIT.
+
+
+## Compute Empire — accepted playable MVP (integration candidate)
+
+Compute Empire is now a third **offline** built-in Arcade game alongside Snake and Minesweeper. Its card opens the full data-center simulator inside the Arcade panel, with company creation, racks and boards, incidents, hired teams, client contracts, research queue and finances. The bundled game lives at `ui/compute-empire.html`, copied from the accepted standalone `prototype/compute-empire.html` at integration time. Both currently match byte-for-byte. It uses browser-local storage for company state; it does **not** use the Snake/Minesweeper high-score endpoints or RemoteHand plugin storage. The save origin may differ from running the standalone prototype using a file URL; test persistence in the actual RemoteHand host before treating existing standalone saves as migrated. The game iframe remains loaded when returning to the Arcade launcher, so simulation can continue until the panel is closed/paused. Windows packaging already includes every `ui/*` asset. Integration needs in-host acceptance, and no main-branch merge or release has happened yet.
