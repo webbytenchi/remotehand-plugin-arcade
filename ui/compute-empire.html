@@ -82,6 +82,17 @@ main{max-width:1740px;margin:0 auto;padding:10px 12px 14px}
 #rackOverview{margin-top:8px}
 @media(max-width:850px){.workbench{grid-template-columns:minmax(175px,205px) minmax(0,1fr)}}
 @media(max-width:680px){.workbench{grid-template-columns:1fr}.empire-game-bar{align-items:flex-start}.empire-game-bar .metrics{justify-content:flex-start}}
+
+/* Arcade interaction and scrolling consistency. */
+.rack-sidebar{max-height:min(76vh,880px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+:where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog){scrollbar-width:thin;scrollbar-color:#387b91 #081a25}
+:where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog)::-webkit-scrollbar{width:8px;height:8px}
+:where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog)::-webkit-scrollbar-track{background:#081a25;border-radius:8px}
+:where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog)::-webkit-scrollbar-thumb{background:#387b91;border-radius:8px;border:1px solid #102b37}
+:where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog)::-webkit-scrollbar-thumb:hover{background:#57bad0}
+body,body *{user-select:none;-webkit-user-select:none}
+input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-select:text!important}
+@media(max-width:680px){.rack-sidebar{max-height:42vh}}
 </style></head><body>
 
 <main>
@@ -1171,6 +1182,30 @@ let konamiIndex=0;const konami=["ArrowUp","ArrowUp","ArrowDown","ArrowDown","Arr
 document.addEventListener("keydown",e=>{if(e.target&&["INPUT","TEXTAREA"].includes(e.target.tagName))return;const key=e.key.length===1?e.key.toLowerCase():e.key;konamiIndex=key===konami[konamiIndex]?konamiIndex+1:key===konami[0]?1:0;if(konamiIndex===konami.length){konamiIndex=0;$("devCredits").click();}});
 document.addEventListener("visibilitychange",()=>{last=performance.now();if(document.hidden)save();});
 window.addEventListener("pagehide",save);
-let last=0;function loop(t){try{if(last&&!setupPending)step(Math.min(.1,(t-last)/1000));last=t;render();}catch(error){console.error("Compute Empire frame error:",error);$("runStatus").textContent="SIMULATION ERROR: "+error.message;last=t;}requestAnimationFrame(loop);}$("returnToArcade").onclick=()=>{save();if(typeof window.__arcadeReturnHome==="function")window.__arcadeReturnHome();};load();if(!s.maintenance)initializeManagement();replenishOffers();if(!companyReady)showCompanySetup();requestAnimationFrame(loop);
+let last=0;function loop(t){try{if(last&&!setupPending)step(Math.min(.1,(t-last)/1000));last=t;render();}catch(error){console.error("Compute Empire frame error:",error);$("runStatus").textContent="SIMULATION ERROR: "+error.message;last=t;}requestAnimationFrame(loop);}
+// Consistent native Arcade dialog handling; preserve typed input and safety gates.
+document.addEventListener("contextmenu",e=>e.preventDefault());
+const arcadeDismiss=(modal)=>{
+ if(!modal||modal.hidden)return;
+ const buttons={hardwareTransactionModal:"hardwareTransactionCancel",resetModal:"resetCancel",dropResetModal:"dropResetCancel",researchModal:"researchClose",contractsModal:"closeContracts",workloadModal:"workloadClose",managementPanel:"closeOperations"};
+ const id=buttons[modal.id];if(id&&$(id)){$(id).click();return;}
+ if(modal.id==="gameOverOverlay"||modal.id==="companySetupModal")return;
+ modal.hidden=true;
+};
+document.addEventListener("keydown",event=>{
+ const open=[...document.querySelectorAll(".gameover-overlay:not([hidden]),#managementPanel:not([hidden])")];
+ const modal=open.at(-1);if(!modal)return;
+ if(event.key==="Escape"){if(["gameOverOverlay"].includes(modal.id))return;event.preventDefault();arcadeDismiss(modal);return;}
+ if(event.key!=="Enter"||event.isComposing||event.repeat||event.target.closest("textarea,[contenteditable=true]"))return;
+ const confirmIds={hardwareTransactionModal:"hardwareTransactionConfirm",dropResetModal:"dropResetConfirm",resetModal:"resetConfirm"};
+ const id=confirmIds[modal.id];if(!id)return;
+ if(event.target.closest("button")&&event.target.id!==id)return;
+ event.preventDefault();$(id)?.click();
+},true);
+document.addEventListener("click",event=>{
+ const target=event.target;
+ if(target.classList?.contains("gameover-overlay"))arcadeDismiss(target);
+});
+$("returnToArcade").onclick=()=>{save();if(typeof window.__arcadeReturnHome==="function")window.__arcadeReturnHome();};load();if(!s.maintenance)initializeManagement();replenishOffers();if(!companyReady)showCompanySetup();requestAnimationFrame(loop);
 })();
 </script></body></html>
