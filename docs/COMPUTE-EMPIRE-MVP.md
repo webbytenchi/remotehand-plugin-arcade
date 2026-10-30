@@ -100,3 +100,6 @@ Based on Papa's browser screenshot and six acceptance observations:
 - Readback of the GitHub file verified, but no automated browser execution or Windows acceptance yet. PR #1 remains draft and unmerged.
 
 **Next acceptance:** pull feature branch, view Rack topology, click Board 2, purchase core 9 if affordable, inspect visible PSU/research labels, claim contract and observe ingress demand, then watch for a randomized fault and the corresponding visual warning. Do not reset saved progress.
+
+## Regression hotfix — 2026-10-30
+Papa reported after the visual progression update: core tiles, animated request particles and selected-board label stopped updating, even though credits and queue numbers continued moving. Applied defensive render-order change so core tiles/particles are drawn before rack topology DOM rebuild and added null guards; moved incident alert ribbon out of CPU heading area. This is a proposed hotfix (commit c812150637c7cfcbb0c1f5825655d8cb76a5b595), not yet browser-verified. Do not reset saves. If issues persist, inspect Chrome DevTools Console for JavaScript errors and compare earliest thrown line. PR #1 remains draft.
