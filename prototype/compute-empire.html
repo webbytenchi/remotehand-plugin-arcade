@@ -67,7 +67,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <path d="M334 177V144H355M334 177V236H355" stroke="#37c9e7" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
 <path d="M672 190H760V181H860" stroke="#4ce3ab" stroke-width="3" fill="none" stroke-dasharray="7 5"/>
 <!-- GPU (purple) routed to GPU lane without crossing CPU tile region -->
-<path d="M147 177H163V320H752" stroke="#a794ef" stroke-width="2.5" fill="none" stroke-dasharray="7 5"/>
+<path d="M147 177H163V370H752" stroke="#a794ef" stroke-width="2.5" fill="none" stroke-dasharray="7 5"/>
 <path d="M944 360H969V181H960" stroke="#4ce3ab" stroke-width="2.5" fill="none" stroke-dasharray="7 5"/>
 <!-- Dedicated cooling/power indication outside data-flow lines -->
 <rect id="cpu" x="345" y="72" width="336" height="274" rx="12" fill="#0e2a35" stroke="#40d9be" stroke-width="3"/>
@@ -88,10 +88,10 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <text id="heatLabel" x="800" y="284" text-anchor="middle" fill="#a5e5f7" font-size="14">THERMAL 35°C</text>
 <rect x="865" y="119" width="115" height="119" rx="8" fill="#13372d" stroke="#4bd89a" stroke-width="2"/>
 <text x="922" y="157" text-anchor="middle" fill="#8ef1ba">BILLING</text><text id="bill" x="922" y="192" text-anchor="middle" fill="#6ff4aa" font-size="17">$0</text>
-<rect id="gpuBox" x="752" y="320" width="205" height="114" rx="10" fill="#161e39" stroke="#aa92ea" stroke-width="2"/>
-<text x="854" y="345" text-anchor="middle" fill="#c1b2ff">GPU ACCELERATOR</text>
-<text id="gpuLabel" x="854" y="378" text-anchor="middle" fill="#bbaffb" font-size="14">0 GPU</text>
-<text id="gpuQueueLabel" x="854" y="407" text-anchor="middle" fill="#a8a3c9" font-size="13">GPU QUEUE 0</text><g id="gpuCards"></g>
+<rect id="gpuBox" x="752" y="296" width="205" height="164" rx="10" fill="#161e39" stroke="#aa92ea" stroke-width="2"/>
+<text x="854" y="318" text-anchor="middle" fill="#c1b2ff">GPU ACCELERATOR</text>
+<text id="gpuLabel" x="854" y="337" text-anchor="middle" fill="#bbaffb" font-size="14">0 GPU</text>
+<text id="gpuQueueLabel" x="854" y="449" text-anchor="middle" fill="#a8a3c9" font-size="13">GPU QUEUE 0</text><g id="gpuCards"></g>
 <rect id="powerNode" x="18" y="380" width="174" height="69" rx="8" fill="#12362d" stroke="#48c49d" stroke-width="2"/>
 <text x="105" y="402" fill="#a5f6c9" text-anchor="middle">PSU / POWER</text><text id="powerLabel" x="105" y="429" fill="#a4edc4" text-anchor="middle">0W / 0W</text>
 <text id="contractLabel" x="348" y="390" fill="#f2c575" font-size="12">CONTRACT 1</text>
@@ -248,8 +248,8 @@ while(dispatchBudget>0&&s.queue.length){
  if(coreBoard(chosen)===selectedBoard)particle(322,177,389+(coreSlot(chosen)%4)*78,158+Math.floor(coreSlot(chosen)/4)*102,"#50cbff");
  s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
-for(let i=0;i<s.gpu;i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;s.credits+=0.75;particle(867,378,972,181,"#a998ff");}}
-if(!s.gpuActive[i]&&s.gpuQueue.length){s.gpuQueue.shift();s.gpuActive[i]=.65;particle(170,320,804,362,"#b49fff");}}
+for(let i=0;i<s.gpu;i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;s.credits+=0.75;particle(947,373,974,181,"#a998ff");}}
+if(!s.gpuActive[i]&&s.gpuQueue.length){s.gpuQueue.shift();s.gpuActive[i]=.65;particle(170,370,804,375,"#b49fff");}}
 for(const p of s.particles)p.t+=dt/.5;s.particles=s.particles.filter(p=>p.t<1);
 s.eventCooldown+=dt;
 if(!s.eventActive&&s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventActive=true;s.eventType=["thermal","network","psu"][Math.floor(Math.random()*3)];}
@@ -311,7 +311,7 @@ selectedRack=Math.max(0,Math.min(selectedRack,s.racks-1));
 selectedBoard=Math.max(0,Math.min(selectedBoard,s.boards-1));
 const rackHasSelectedBoard=Math.floor(s.boardSlots[selectedBoard]/2)===selectedRack;
 $("rig").style.opacity=rackHasSelectedBoard?"1":".35";
-const gpuCards=$("gpuCards");if(gpuCards){gpuCards.replaceChildren();for(let k=0;k<Math.min(s.gpu,5);k++){const y=349+k*12,busy=!!s.gpuActive[k];gpuCards.append(node("rect",{x:768,y,width:171,height:10,rx:2,fill:busy?"#6c46ae":"#283155",stroke:busy?"#d6a8ff":"#675a92","stroke-width":.8}));gpuCards.append(node("rect",{x:774,y:y+2,width:busy?68:27,height:6,rx:2,fill:busy?"#c695ff":"#7567ad"}));}}
+const gpuCards=$("gpuCards");if(gpuCards){gpuCards.replaceChildren();for(let k=0;k<Math.min(s.gpu,5);k++){const y=350+k*15,busy=!!s.gpuActive[k];gpuCards.append(node("rect",{x:768,y,width:171,height:10,rx:2,fill:busy?"#6c46ae":"#283155",stroke:busy?"#d6a8ff":"#675a92","stroke-width":.8}));gpuCards.append(node("rect",{x:774,y:y+2,width:busy?68:27,height:6,rx:2,fill:busy?"#c695ff":"#7567ad"}));}}
 const g=$("cores"),p=$("particles");
 if(g){
  g.replaceChildren();
