@@ -306,19 +306,34 @@ $("gpuQueueLabel").textContent="GPU QUEUE "+s.gpuQueue.length;
 $("ramLabel").textContent="RAM "+(4*s.ram+4)+" GB";
 $("heatLabel").textContent="THERMAL "+s.heat.toFixed(0)+"°C"+(thermalFactor()<1?" • THROTTLED":"");
 $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
-const fans=$("fanArray");fans.replaceChildren();
-const fanCount=Math.min(4,Math.max(1,s.cooling));
-$("fanCountLabel").textContent=fanCount+" FAN"+(fanCount===1?"":"S")+" • LV "+s.cooling;
-for(let j=0;j<fanCount;j++){
- const cx=fanCount===1?800:fanCount===2?777+j*46:fanCount===3?767+j*33:765+(j%2)*69;
- const cy=fanCount===4?172+Math.floor(j/2)*35:185;
- const radius=fanCount===1?30:fanCount===2?21:fanCount===3?15:fanCount===4?16:20;
- const group=node("g",{"class":"fan-rotor"+(s.eventActive&&s.eventType==="thermal"?" failed":"")});
- group.style.animationDuration=(1.8/Math.max(.5,Math.min(3,s.cooling/3))).toFixed(2)+"s";
- group.append(node("circle",{cx,cy,r:radius,stroke:"#53bcd5","stroke-width":2,fill:"#0d2d3c"}));
- for(let blade=0;blade<3;blade++){const angle=blade*2*Math.PI/3,ex=cx+Math.cos(angle)*radius*.68,ey=cy+Math.sin(angle)*radius*.68;group.append(node("path",{d:"M"+cx+" "+cy+" Q"+(cx+Math.cos(angle+.5)*radius*.86)+" "+(cy+Math.sin(angle+.5)*radius*.86)+" "+ex+" "+ey,stroke:s.eventActive&&s.eventType==="thermal"?"#ef805b":"#71e7f2","stroke-width":Math.max(2,radius*.19),fill:"none","stroke-linecap":"round"}));}
- group.append(node("circle",{cx,cy,r:3,fill:"#b4f3f5"}));fans.append(group);
+const fans=$("fanArray");
+const fanCount=Math.min(9,Math.max(1,s.cooling));
+const fault=s.eventActive&&s.eventType==="thermal";
+const fanSignature=fanCount+":"+fault;
+if(fans.dataset.layout!==fanSignature){
+ fans.replaceChildren();
+ const columns=fanCount<=2?fanCount:fanCount<=4?2:3;
+ const rows=Math.ceil(fanCount/columns);
+ const spacingX=columns===1?0:columns===2?49:32;
+ const spacingY=rows===1?0:rows===2?40:25;
+ const radius=rows===1?(fanCount===1?29:21):rows===2?16:11;
+ for(let j=0;j<fanCount;j++){
+  const col=j%columns,row=Math.floor(j/columns);
+  const cx=800+(col-(columns-1)/2)*spacingX,cy=185+(row-(rows-1)/2)*spacingY;
+  const group=node("g",{"class":"fan-rotor"+(fault?" failed":"")});
+  group.append(node("circle",{cx,cy,r:radius,stroke:fault?"#ef805b":"#53bcd5","stroke-width":2,fill:"#0d2d3c"}));
+  for(let blade=0;blade<3;blade++){
+   const angle=blade*2*Math.PI/3,ex=cx+Math.cos(angle)*radius*.72,ey=cy+Math.sin(angle)*radius*.72;
+   group.append(node("path",{d:"M"+cx+" "+cy+" Q"+(cx+Math.cos(angle+.5)*radius*.9)+" "+(cy+Math.sin(angle+.5)*radius*.9)+" "+ex+" "+ey,stroke:fault?"#ef805b":"#71e7f2","stroke-width":Math.max(2,radius*.20),fill:"none","stroke-linecap":"round"}));
+  }
+  group.append(node("circle",{cx,cy,r:2.5,fill:"#b4f3f5"}));
+  fans.append(group);
+ }
+ fans.dataset.layout=fanSignature;
 }
+const fanDuration=(1.8/Math.max(.5,Math.min(3,s.cooling/3))).toFixed(2)+"s";
+for(const group of fans.children)group.style.animationDuration=fanDuration;
+$("fanCountLabel").textContent=fanCount+" FAN"+(fanCount===1?"":"S")+" • LV "+s.cooling;
 // Render core tiles first. Navigation errors must never blank the live rig.
 selectedRack=Math.max(0,Math.min(selectedRack,s.racks-1));
 selectedBoard=Math.max(0,Math.min(selectedBoard,s.boards-1));
