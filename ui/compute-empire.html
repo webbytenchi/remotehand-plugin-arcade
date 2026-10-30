@@ -84,7 +84,7 @@ main{max-width:1740px;margin:0 auto;padding:10px 12px 14px}
 @media(max-width:680px){.workbench{grid-template-columns:1fr}.empire-game-bar{align-items:flex-start}.empire-game-bar .metrics{justify-content:flex-start}}
 
 /* Arcade interaction and scrolling consistency. */
-.rack-sidebar{max-height:min(76vh,880px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.workbench{align-items:stretch}.rack-sidebar{height:0;min-height:100%;max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 :where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog){scrollbar-width:thin;scrollbar-color:#387b91 #081a25}
 :where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog)::-webkit-scrollbar{width:8px;height:8px}
 :where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog)::-webkit-scrollbar-track{background:#081a25;border-radius:8px}
@@ -92,7 +92,7 @@ main{max-width:1740px;margin:0 auto;padding:10px 12px 14px}
 :where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog)::-webkit-scrollbar-thumb:hover{background:#57bad0}
 body,body *{user-select:none;-webkit-user-select:none}
 input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-select:text!important}
-@media(max-width:680px){.rack-sidebar{max-height:42vh}}
+@media(max-width:680px){.rack-sidebar{height:auto;min-height:0;max-height:42vh}}
 </style></head><body>
 
 <main>
