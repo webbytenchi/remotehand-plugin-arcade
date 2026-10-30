@@ -113,29 +113,29 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <g id="incidentOverlay" visibility="hidden"><rect x="353" y="40" width="320" height="25" rx="5" fill="#703023"/><text id="incidentLabel" x="513" y="57" text-anchor="middle" fill="#ffe6b4">FAULT</text></g>
 <g id="queueDots"></g>
 <g id="emptyRackOverlay" visibility="hidden" pointer-events="none">
- <rect x="170" y="111" width="143" height="139" rx="10" fill="#061620"/>
- <rect x="174" y="121" width="130" height="112" rx="9" fill="#101f2c" stroke="#456274" stroke-dasharray="7 5" stroke-width="2"/>
- <text x="239" y="157" text-anchor="middle" fill="#7d9cae" font-size="14">RAM SLOT</text>
- <text x="239" y="185" text-anchor="middle" fill="#78a5b6" font-size="12">NOT INSTALLED</text>
- <rect x="339" y="66" width="351" height="289" rx="12" fill="#061620"/>
- <rect x="345" y="72" width="336" height="274" rx="12" fill="#0b1e2a" stroke="#53768a" stroke-width="2" stroke-dasharray="8 6"/>
- <text x="513" y="114" text-anchor="middle" fill="#b0d9e1" font-size="17">CPU / CORE SCHEDULER</text>
- <text x="513" y="180" text-anchor="middle" fill="#789fb1" font-size="15">EMPTY MOTHERBOARD SLOTS</text>
- <text x="513" y="213" text-anchor="middle" fill="#6991a4" font-size="12">INSTALL A BOARD IN THIS RACK</text>
- <rect x="735" y="112" width="130" height="206" fill="#061620"/>
- <rect x="741" y="119" width="119" height="119" rx="9" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5" stroke-width="2"/>
- <text x="800" y="160" text-anchor="middle" fill="#93b7c7" font-size="13">RADIATOR</text>
- <text x="800" y="188" text-anchor="middle" fill="#7395a6" font-size="12">NOT INSTALLED</text>
- <rect x="740" y="254" width="121" height="57" rx="7" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5"/>
- <text x="800" y="287" text-anchor="middle" fill="#7395a6" font-size="12">NO COOLING</text>
- <rect x="10" y="369" width="191" height="90" fill="#061620"/>
- <rect x="18" y="380" width="174" height="69" rx="8" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5"/>
- <text x="105" y="407" text-anchor="middle" fill="#9bbdcb">PSU SLOT</text>
- <text x="105" y="428" text-anchor="middle" fill="#7295a6" font-size="12">NO HARDWARE</text>
- <rect x="789" y="320" width="174" height="144" fill="#061620"/>
- <rect x="792" y="326" width="165" height="134" rx="10" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5"/>
- <text x="874" y="365" text-anchor="middle" fill="#9bbdcb" font-size="14">GPU SLOT</text>
- <text x="874" y="392" text-anchor="middle" fill="#7295a6" font-size="12">NOT INSTALLED</text>
+ <!-- Placeholders align with the actual installed component boundaries. -->
+ <rect x="174" y="121" width="130" height="112" rx="9" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5" stroke-width="2"/>
+ <text x="239" y="158" text-anchor="middle" fill="#9bbdcb" font-size="14">RAM SLOT</text>
+ <text x="239" y="185" text-anchor="middle" fill="#7295a6" font-size="12">NOT INSTALLED</text>
+ <rect x="345" y="72" width="336" height="257" rx="12" fill="#0b1e2a" stroke="#53768a" stroke-width="2" stroke-dasharray="8 6"/>
+ <text x="513" y="109" text-anchor="middle" fill="#b0d9e1" font-size="17">CPU / CORE SCHEDULER</text>
+ <text x="513" y="186" text-anchor="middle" fill="#789fb1" font-size="15">EMPTY MOTHERBOARD SLOTS</text>
+ <text x="513" y="215" text-anchor="middle" fill="#6991a4" font-size="12">INSTALL A BOARD IN THIS RACK</text>
+ <rect x="411" y="334" width="204" height="38" rx="7" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5"/>
+ <text x="513" y="358" text-anchor="middle" fill="#7395a6" font-size="12">NO CLOCK INSTALLED</text>
+ <g id="emptyCoolingAssembly" transform="translate(0,-30)">
+  <rect x="725" y="119" width="119" height="141" rx="9" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5" stroke-width="2"/>
+  <text x="784" y="161" text-anchor="middle" fill="#93b7c7" font-size="13">RADIATOR</text>
+  <text x="784" y="191" text-anchor="middle" fill="#7395a6" font-size="12">NOT INSTALLED</text>
+  <rect x="724" y="265" width="121" height="57" rx="7" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5"/>
+  <text x="784" y="298" text-anchor="middle" fill="#7395a6" font-size="12">NO COOLING</text>
+ </g>
+ <rect x="18" y="380" width="129" height="69" rx="8" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5"/>
+ <text x="82" y="407" text-anchor="middle" fill="#9bbdcb" font-size="13">PSU SLOT</text>
+ <text x="82" y="429" text-anchor="middle" fill="#7295a6" font-size="11">NO HARDWARE</text>
+ <rect x="792" y="310" width="165" height="161" rx="10" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5"/>
+ <text x="874" y="370" text-anchor="middle" fill="#9bbdcb" font-size="14">GPU SLOT</text>
+ <text x="874" y="396" text-anchor="middle" fill="#7295a6" font-size="12">NOT INSTALLED</text>
 </g>
 <g id="workloadWidget"><rect x="18" y="43" width="274" height="57" rx="6" fill="#0a2b3b" stroke="#307d90"/><text id="workloadTitleLabel" x="30" y="60" fill="#a1e9ee" font-size="12">INCOMING WORKLOAD MIX</text><text id="workloadMixLabel" x="30" y="76" fill="#8dd6ea" font-size="11">CPU 50% • GPU 35% • Hybrid 15%</text><rect x="30" y="84" width="250" height="8" rx="4" fill="#173b4b"/><g id="workloadBoardSegments"><rect id="workloadCPUBar" x="30" y="84" width="125" height="8" rx="3" fill="#2bbbd3"/><rect id="workloadGPUBar" x="155" y="84" width="87.5" height="8" fill="#9f87ed"/><rect id="workloadHybridBar" x="242.5" y="84" width="37.5" height="8" rx="3" fill="#41c99a"/></g><rect id="workloadOpenArea" x="18" y="43" width="274" height="57" rx="6" fill="transparent" role="button" tabindex="0" aria-label="Open workload scheduling settings"/></g><g id="hardwareControls"></g>
 <g id="resetIngressDrops" role="button" tabindex="0" aria-label="Reset total dropped requests" style="cursor:pointer;pointer-events:all"><title>Reset lifetime dropped requests</title><rect x="125" y="203" width="19" height="19" rx="4" fill="#10384a" stroke="#4ac9db" pointer-events="all"/><text x="134.5" y="217" text-anchor="middle" fill="#8cf3ed" font-size="13" pointer-events="none">↻</text></g>
