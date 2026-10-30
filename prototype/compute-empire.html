@@ -259,7 +259,7 @@ if(tabs){
 const topology=$("rackTopology");
 if(topology){
  topology.replaceChildren();
- for(let rack=0;rack<s.racks;r++){
+ for(let rack=0;rack<s.racks;rack++){
   const group=document.createElement("div");group.className="metric";group.append(document.createTextNode("RACK "+(rack+1)+"  "));
   for(let b=rack*2;b<Math.min(s.boards,rack*2+2);b++){
    const btn=document.createElement("button");btn.type="button";btn.textContent="BOARD "+(b+1)+" • "+Math.max(0,Math.min(8,s.cores-b*8))+"/8 cores";btn.style.margin="4px";btn.onclick=()=>{selectedBoard=b;render();};group.append(btn);
