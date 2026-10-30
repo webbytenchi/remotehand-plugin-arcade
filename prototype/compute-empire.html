@@ -21,9 +21,9 @@ svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-ra
 .rack-sidebar button[aria-pressed="true"]{border-color:#4fe5bf;background:#17463f;color:#baffd7}
 #ceMotionNotice{font-size:11px;color:#84b5c4;padding-top:8px}
 @media(max-width:860px){.workbench{grid-template-columns:1fr}.rack-sidebar{order:1}.rig-workspace{order:2}#rackTopology{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}}
-@media(prefers-reduced-motion:reduce){#fanBlades{animation:none!important}}
-#fanBlades{transform-box:view-box;transform-origin:809px 191px;animation:fan-spin 1.6s linear infinite}
-#fanBlades.failed{animation-play-state:paused;stroke:#ef805b}
+@media(prefers-reduced-motion:reduce){.fan-rotor{animation:none!important}}
+.fan-rotor{transform-box:fill-box;transform-origin:center;animation:fan-spin 1.6s linear infinite}
+.fan-rotor.failed{animation-play-state:paused;stroke:#ef805b}
 @keyframes fan-spin{to{transform:rotate(360deg)}}
 
 /* v0.3 dashboard styling toward approved reference */
@@ -39,7 +39,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 #rig{max-height:none;border-color:#32859a;box-shadow:0 0 14px #0b384f}
 .expansion section,.subsystem,.panel{background:linear-gradient(180deg,#102330,#081b27);border-color:#2c6178}
 .expansion h3{color:#6eeaf1}.expansion button:not(:disabled),.subsystem button:not(:disabled),.below button:not(:disabled){border-color:#4298ab}
-#fanBlades{transform-box:view-box;transform-origin:809px 191px}
+.fan-rotor{transform-box:fill-box;transform-origin:center}
 
 /* v0.4 visual details */
 #rackDetail .buttons{gap:8px}#rackDetail button.board-card{display:grid;grid-template-columns:42px 1fr;gap:10px;align-items:center;min-height:72px;padding:8px;text-align:left;background:#0b2635;border:1px solid #347086}
@@ -80,10 +80,11 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <text x="239" y="145" text-anchor="middle" fill="#9ff1d0">RAM / QUEUE</text>
 <text id="ramLabel" x="239" y="180" text-anchor="middle" fill="#9ff1d0" font-size="16">RAM 8 GB</text>
 <text id="qLabel" x="239" y="210" text-anchor="middle" fill="#ffbd5a">QUEUE 0</text>
-<rect x="743" y="119" width="113" height="119" rx="9" fill="#102f36" stroke="#62adcb"/>
-<text x="809" y="144" text-anchor="middle" fill="#a0e6ef" font-size="13">COOLING</text>
-<g id="fanBlades" stroke="#67deed" stroke-width="5" fill="none"><circle cx="809" cy="191" r="31"/><path d="M809 162Q844 174 809 191Q777 206 809 220M780 191Q790 155 809 191Q830 224 838 191"/></g>
-<circle cx="809" cy="191" r="5" fill="#7ce9ef"/>
+<rect x="741" y="119" width="119" height="119" rx="9" fill="#102f36" stroke="#62adcb"/>
+<text x="800" y="139" text-anchor="middle" fill="#a0e6ef" font-size="12">RADIATOR</text>
+<g id="radiatorFins" stroke="#2e6674" stroke-width="2"><path d="M754 148V225"/><path d="M765 148V225"/><path d="M776 148V225"/><path d="M787 148V225"/><path d="M798 148V225"/><path d="M809 148V225"/><path d="M820 148V225"/><path d="M831 148V225"/><path d="M842 148V225"/></g>
+<g id="fanArray"></g>
+<text id="fanCountLabel" x="800" y="233" text-anchor="middle" fill="#8de9ea" font-size="10">1 FAN</text>
 <rect id="coolNode" x="740" y="254" width="121" height="51" rx="7" fill="#103142" stroke="#378baf"/>
 <text id="heatLabel" x="800" y="284" text-anchor="middle" fill="#a5e5f7" font-size="14">THERMAL 35°C</text>
 <rect x="865" y="119" width="115" height="119" rx="8" fill="#13372d" stroke="#4bd89a" stroke-width="2"/>
@@ -305,8 +306,19 @@ $("gpuQueueLabel").textContent="GPU QUEUE "+s.gpuQueue.length;
 $("ramLabel").textContent="RAM "+(4*s.ram+4)+" GB";
 $("heatLabel").textContent="THERMAL "+s.heat.toFixed(0)+"°C"+(thermalFactor()<1?" • THROTTLED":"");
 $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
-$("fanBlades").classList.toggle("failed",s.eventActive&&s.eventType==="thermal");
-$("fanBlades").style.animationDuration=(1.8/Math.max(.5,Math.min(3,s.cooling/3))).toFixed(2)+"s";
+const fans=$("fanArray");fans.replaceChildren();
+const fanCount=Math.min(4,Math.max(1,s.cooling));
+$("fanCountLabel").textContent=fanCount+" FAN"+(fanCount===1?"":"S")+" • LV "+s.cooling;
+for(let j=0;j<fanCount;j++){
+ const cx=fanCount===1?800:fanCount===2?777+j*46:fanCount===3?767+j*33:765+(j%2)*69;
+ const cy=fanCount===4?172+Math.floor(j/2)*35:185;
+ const radius=fanCount===1?30:fanCount===2?21:fanCount===3?15:fanCount===4?16:20;
+ const group=node("g",{"class":"fan-rotor"+(s.eventActive&&s.eventType==="thermal"?" failed":"")});
+ group.style.animationDuration=(1.8/Math.max(.5,Math.min(3,s.cooling/3))).toFixed(2)+"s";
+ group.append(node("circle",{cx,cy,r:radius,stroke:"#53bcd5","stroke-width":2,fill:"#0d2d3c"}));
+ for(let blade=0;blade<3;blade++){const angle=blade*2*Math.PI/3,ex=cx+Math.cos(angle)*radius*.68,ey=cy+Math.sin(angle)*radius*.68;group.append(node("path",{d:"M"+cx+" "+cy+" Q"+(cx+Math.cos(angle+.5)*radius*.86)+" "+(cy+Math.sin(angle+.5)*radius*.86)+" "+ex+" "+ey,stroke:s.eventActive&&s.eventType==="thermal"?"#ef805b":"#71e7f2","stroke-width":Math.max(2,radius*.19),fill:"none","stroke-linecap":"round"}));}
+ group.append(node("circle",{cx,cy,r:3,fill:"#b4f3f5"}));fans.append(group);
+}
 // Render core tiles first. Navigation errors must never blank the live rig.
 selectedRack=Math.max(0,Math.min(selectedRack,s.racks-1));
 selectedBoard=Math.max(0,Math.min(selectedBoard,s.boards-1));
