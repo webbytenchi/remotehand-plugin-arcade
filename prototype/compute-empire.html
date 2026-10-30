@@ -240,7 +240,7 @@ const compactCores=()=>coreCapacity()>8;
 const corePosition=slot=>({x:362+(slot%4)*78,y:compactCores()?112+Math.floor(slot/4)*49:118+Math.floor(slot/4)*102});
 const ownedOn=b=>s.coreBoards.filter(v=>v===b).length;
 const boardIn=slot=>s.boardSlots.indexOf(slot);
-const s={sourcePulse:[0,0,0],autoMix:[50,35,15],autoTick:0,customMix:[50,35,15],hybridQueue:[],hybridArrival:0,workloadPreset:"Balanced",researchUnlocks:null,credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0,boardFractions:[0],maintenance:null};
+const s={sourcePulse:[0,0,0],sourceCooldown:[0,0,0],autoMix:[50,35,15],autoTick:0,customMix:[50,35,15],hybridQueue:[],hybridArrival:0,workloadPreset:"Balanced",researchUnlocks:null,credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0,boardFractions:[0],maintenance:null};
 const selectedHardware=()=>s.boardHardware[selectedBoard];
 const selectedUtility=()=>s.rackHardware[selectedRack];
 const rackForBoard=b=>Math.floor(s.boardSlots[b]/2);
@@ -600,8 +600,8 @@ if(!Number.isFinite(s.dispatchCursor))s.dispatchCursor=0;
 optimizeWorkloadMix(dt);
 const arrivals=effectiveIngress(),mix=workloadMix();
 if(!Array.isArray(s.sourcePulse))s.sourcePulse=[0,0,0];
-s.sourcePulse=s.sourcePulse.map(v=>Math.max(0,v-dt));
-const newSource=()=>{const sourceType=Math.floor(Math.random()*3);s.sourcePulse[sourceType]=0.45;return {id:++s.nextId,sourceType};};
+s.sourcePulse=s.sourcePulse.map(v=>Math.max(0,v-dt));if(!Array.isArray(s.sourceCooldown))s.sourceCooldown=[0,0,0];s.sourceCooldown=s.sourceCooldown.map(v=>Math.max(0,v-dt));
+const newSource=()=>{const sourceType=Math.floor(Math.random()*3);if(s.sourceCooldown[sourceType]<=0){s.sourcePulse[sourceType]=0.35;s.sourceCooldown[sourceType]=1.0+Math.random()*.5;}return {id:++s.nextId,sourceType};};
 const gpuArrivals=arrivals*mix[1]/100,hybridArrivals=arrivals*mix[2]/100;
 s.arrival+=arrivals*mix[0]/100*dt;
 while(s.arrival>=1){s.arrival--;if(s.queue.length<10000){s.queue.push(newSource());if(s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particle(147,177,174,177,"#50cbff");}}
@@ -638,7 +638,7 @@ while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
 }
 for(let i=0;i<gpuTotal();i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;s.credits+=0.75;if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[948,382],[988,382],[988,92],[965,92],[965,119]],"#a998ff");}}
 if(!s.gpuActive[i]&&s.gpuQueue.length&&gpuOperational(i)){s.gpuQueue.shift();s.gpuActive[i]=gpuJobSeconds()/Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu));if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[147,177],[163,177],[163,397],[793,397],[812,381]],"#b49fff");}}
-for(let source=0;source<3;source++){const el=$("origin"+["Web","Desktop","Mobile"][source]);if(el){el.setAttribute("opacity",s.sourcePulse[source]>0?"1":".62");const rect=el.children[0];if(rect){rect.setAttribute("stroke",s.sourcePulse[source]>0?"#65ffc9":"#317e99");rect.setAttribute("fill",s.sourcePulse[source]>0?"#145f57":"#0b2c3d");}}}
+for(let source=0;source<3;source++){const el=$("origin"+["Web","Desktop","Mobile"][source]);if(el){el.setAttribute("opacity",s.sourcePulse[source]>0?"1":".72");const rect=el.children[0];if(rect){rect.setAttribute("stroke",s.sourcePulse[source]>0?"#acffde":"#317e99");rect.setAttribute("stroke-width",s.sourcePulse[source]>0?"3":"1");rect.setAttribute("fill",s.sourcePulse[source]>0?"#1c9b7b":"#0b2c3d");}}}
 for(const p of s.particles)p.t+=dt/.5;s.particles=s.particles.filter(p=>p.t<1);
 s.eventCooldown+=dt;
 if(!s.eventActive&&s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventActive=true;s.eventType=["thermal","network","psu"][Math.floor(Math.random()*3)];s.eventRack=Math.floor(Math.random()*s.racks);recordEvent("Incident detected: "+s.eventType+" in Rack "+(s.eventRack+1));}
@@ -872,7 +872,7 @@ $("openStaff").onclick=()=>showOperations("staff");$("openReports").onclick=()=>
 $("manageTab").onclick=()=>{$("manageView").hidden=false;$("reportView").hidden=true;};
 $("reportTab").onclick=()=>{$("manageView").hidden=true;$("reportView").hidden=false;renderManagement();};
 $("newEmpire").onclick=()=>{$("reset").onclick();};
-function executeReset(){selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{sourcePulse:[0,0,0],autoMix:[50,35,15],autoTick:0,workloadPreset:"Balanced",customMix:[50,35,15],hybridQueue:[],hybridArrival:0,researchUnlocks:{},credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();gameOverAcknowledged=false;$("gameOverOverlay").hidden=true;$("managementPanel").hidden=true;managementRefreshAt=-1;schematicRefresh=-1;$("welcome").hidden=true;save();render();}
+function executeReset(){selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{sourcePulse:[0,0,0],sourceCooldown:[0,0,0],autoMix:[50,35,15],autoTick:0,workloadPreset:"Balanced",customMix:[50,35,15],hybridQueue:[],hybridArrival:0,researchUnlocks:{},credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();gameOverAcknowledged=false;$("gameOverOverlay").hidden=true;$("managementPanel").hidden=true;managementRefreshAt=-1;schematicRefresh=-1;$("welcome").hidden=true;save();render();}
 $("reset").onclick=()=>{$("resetPhrase").value="";$("resetConfirm").disabled=true;$("resetStatus").textContent="";$("resetModal").hidden=false;$("resetPhrase").focus();};
 $("resetPhrase").addEventListener("input",()=>{$("resetConfirm").disabled=$("resetPhrase").value!=="RESET";});
 $("resetCancel").onclick=()=>{$("resetModal").hidden=true;};
