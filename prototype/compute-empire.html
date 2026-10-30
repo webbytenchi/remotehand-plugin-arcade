@@ -255,7 +255,7 @@ function initializeManagement(x={}){
   logs:Array.isArray(x.maintenance?.logs)?x.maintenance.logs.slice(-100):[],
   expenses:valid(x.maintenance?.expenses,0,1e12),wages:valid(x.maintenance?.wages,0,1e12),
   parts:valid(x.maintenance?.parts,0,1e12),expenseFraction:valid(x.maintenance?.expenseFraction,0,.9999),
-  incidentDelay:valid(x.maintenance?.incidentDelay,0,10000),debtTimer:valid(x.maintenance?.debtTimer,0,10000),
+  incidentDelay:valid(x.maintenance?.incidentDelay,0,10000),workSoundElapsed:0,failedAttempts:Math.floor(valid(x.maintenance?.failedAttempts,0,1e9)),debtTimer:valid(x.maintenance?.debtTimer,0,10000),
   bankrupt:Boolean(x.maintenance?.bankrupt),
   playSeconds:valid(x.maintenance?.playSeconds,0,1e9),resignFraction:valid(x.maintenance?.resignFraction,0,1),roundSaved:Boolean(x.maintenance?.roundSaved),roundReport:x.maintenance?.roundReport||null
  };
@@ -275,7 +275,7 @@ function showGameOver(){if(gameOverAcknowledged)return;audioPlay("gameover");
  for(const [key,value] of [["Time survived",Math.floor((v.duration||0)/60)+"m "+((v.duration||0)%60)+"s"],["Final credits","$"+Number(v.cash||0).toFixed(2)],["Hardware",(v.racks||0)+" racks • "+(v.boards||0)+" boards • "+(v.cores||0)+" CPU cores • "+(v.gpus||0)+" GPUs"],["Jobs processed",v.processed||0],["Contracts completed",v.contracts||0],["Incidents resolved",v.incidents||0],["Operating expenses","$"+Number(v.expenses||0).toFixed(2)],["Employee salaries","$"+Number(v.wages||0).toFixed(2)]]){const line=document.createElement("div");line.className="ledger-line";line.textContent=key+": "+value;summary.append(line);}
  $("gameOverOverlay").hidden=false;
 }
-const staffTypes={junior:{name:"Junior",salary:.35,response:55},engineer:{name:"Engineer",salary:1.1,response:20},expert:{name:"Expert",salary:2.7,response:5}};
+const staffTypes={junior:{name:"Junior",salary:.35,response:55,failChance:.28},engineer:{name:"Engineer",salary:1.1,response:20,failChance:.12},expert:{name:"Expert",salary:2.7,response:5,failChance:.04}};
 const healthRate=v=>v>=70?1:v>=40?.85+(v-40)*.005:v>=10?.25+(v-10)*.02:v>0?.1:0;
 function reconcileHardwareHealth(){
  if(!s.maintenance)return;
@@ -325,10 +325,20 @@ function operateManagement(dt){
  if(m.employees.length){const unpaid=s.credits<0;const hazard=unpaid?1/90:1/(12*3600);m.resignFraction+=m.employees.length*hazard*dt;while(m.resignFraction>=1&&m.employees.length){m.resignFraction--;const index=Math.floor(Math.random()*m.employees.length),id=m.employees.splice(index,1)[0];recordEvent(staffTypes[id].name+" resigned "+(unpaid?"(unpaid salaries)":"(personal reasons)"));}}
  if(s.credits<0){m.debtTimer+=dt;if(m.debtTimer>=60){m.bankrupt=true;recordEvent("BANKRUPTCY — operating losses exhausted cash");saveFinalRound();save();showGameOver();}}else m.debtTimer=0;
  if(s.eventActive&&m.employees.length){
-  m.incidentDelay+=dt;
+  m.incidentDelay+=dt;m.workSoundElapsed=(m.workSoundElapsed||0)+dt;
+  if(m.workSoundElapsed>=7){m.workSoundElapsed=0;audioPlay("working");}
   const id=m.employees.slice().sort((a,b)=>staffTypes[a].response-staffTypes[b].response)[0];
-  if(m.incidentDelay>=staffTypes[id].response&&s.credits>=75){s.credits-=75;m.parts+=75;m.expenses+=75;recordEvent(staffTypes[id].name+" resolved "+s.eventType+" in Rack "+(s.eventRack+1)+" ($75)");s.eventActive=false;s.eventCooldown=0;s.eventNext=45+Math.random()*140;s.incidents++;m.incidentDelay=0;}
- }else m.incidentDelay=0;
+  if(m.incidentDelay>=staffTypes[id].response&&s.credits>=75){
+   s.credits-=75;m.parts+=75;m.expenses+=75;m.incidentDelay=0;m.workSoundElapsed=0;
+   if(Math.random()<staffTypes[id].failChance){
+    m.failedAttempts++;recordEvent(staffTypes[id].name+" failed to repair "+s.eventType+" in Rack "+(s.eventRack+1)+" ($75 lost; retry pending)");
+    audioPlay("repairFail");
+   }else{
+    recordEvent(staffTypes[id].name+" resolved "+s.eventType+" in Rack "+(s.eventRack+1)+" ($75)");
+    audioPlay("repairSuccess");s.eventActive=false;s.eventCooldown=0;s.eventNext=45+Math.random()*140;s.incidents++;
+   }
+  }
+ }else {m.incidentDelay=0;m.workSoundElapsed=0;}
 }
 let managementRefreshAt=-1;
 let schematicRefresh=-1;
@@ -900,6 +910,9 @@ function audioPlay(kind){
  else if(kind==="contract"){audioTone(523,.12,"sine",.4);audioTone(659,.12,"sine",.4,.12);audioTone(784,.22,"sine",.45,.24);}
  else if(kind==="research"){audioTone(392,.11,"triangle",.3);audioTone(587,.12,"triangle",.3,.12);audioTone(880,.2,"sine",.3,.25);}
  else if(kind==="alarm"){audioTone(330,.13,"square",.19);audioTone(260,.14,"square",.19,.18);}
+ else if(kind==="working"){audioTone(310,.065,"triangle",.10);audioTone(410,.05,"sine",.08,.10);}
+ else if(kind==="repairFail"){audioTone(410,.13,"square",.28);audioTone(240,.28,"sawtooth",.27,.16,160);}
+ else if(kind==="repairSuccess"){audioTone(440,.09,"triangle",.23);audioTone(660,.15,"sine",.24,.10);}
  else if(kind==="gameover"){for(let i=0;i<4;i++)audioTone(370-i*65,.24,"sawtooth",.2,i*.23);}
 }
 function audioAmbientUpdate(dt){
