@@ -82,7 +82,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <g id="originMobile"><rect x="112" y="261" width="34" height="36" rx="6" fill="#0b2c3d" stroke="#317e99"/><rect x="122" y="267" width="14" height="23" rx="3" stroke="#77cce0" fill="none" stroke-width="1.5"/><circle cx="129" cy="286" r="1" fill="#77cce0"/><title>Mobile — source 2</title></g></g>
 <rect id="ingressNode" x="18" y="121" width="129" height="112" rx="9" fill="#102f43" stroke="#3ac4e4" stroke-width="2"/>
 <text x="82" y="145" text-anchor="middle" fill="#90e9f9">INGRESS</text>
-<text id="ingressLabel" x="82" y="180" text-anchor="middle" fill="#65e8fa" font-size="17">6 req/s</text>
+<text id="ingressLabel" x="82" y="177" text-anchor="middle" fill="#65e8fa" font-size="15">10/46 req/s</text><text id="ingressDropsLabel" x="82" y="201" text-anchor="middle" fill="#ffb765" font-size="10">DROPPED 0/s</text>
 <rect id="ramNode" x="174" y="121" width="130" height="112" rx="9" fill="#123d35" stroke="#4ad5a8" stroke-width="2"/>
 <text x="239" y="145" text-anchor="middle" fill="#9ff1d0">RAM / QUEUE</text>
 <text id="ramLabel" x="239" y="180" text-anchor="middle" fill="#9ff1d0" font-size="16">RAM 8 GB</text>
@@ -240,7 +240,7 @@ const compactCores=()=>coreCapacity()>8;
 const corePosition=slot=>({x:362+(slot%4)*78,y:compactCores()?112+Math.floor(slot/4)*49:118+Math.floor(slot/4)*102});
 const ownedOn=b=>s.coreBoards.filter(v=>v===b).length;
 const boardIn=slot=>s.boardSlots.indexOf(slot);
-const s={contractOffers:[],activeContract:null,gpuSources:[],sourcePulse:[0,0,0],sourceCooldown:[0,0,0],autoMix:[50,35,15],autoTick:0,customMix:[50,35,15],hybridQueue:[],hybridArrival:0,workloadPreset:"Balanced",researchUnlocks:null,credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0,boardFractions:[0],maintenance:null};
+const s={droppedRequests:0,droppedFraction:0,contractOffers:[],activeContract:null,gpuSources:[],sourcePulse:[0,0,0],sourceCooldown:[0,0,0],autoMix:[50,35,15],autoTick:0,customMix:[50,35,15],hybridQueue:[],hybridArrival:0,workloadPreset:"Balanced",researchUnlocks:null,credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0,boardFractions:[0],maintenance:null};
 const selectedHardware=()=>s.boardHardware[selectedBoard];
 const selectedUtility=()=>s.rackHardware[selectedRack];
 const rackForBoard=b=>Math.floor(s.boardSlots[b]/2);
@@ -531,7 +531,7 @@ s.boardSlots=Array.isArray(bs)&&bs.length===s.boards&&new Set(bs).size===bs.leng
 const good=Array.isArray(cb)&&Array.isArray(cs)&&cb.length===s.cores&&cs.length===s.cores&&cb.every((v,i)=>Number.isInteger(v)&&v>=0&&v<s.boards&&Number.isInteger(cs[i])&&cs[i]>=0&&cs[i]<16)&&new Set(cb.map((v,i)=>v+":"+cs[i])).size===s.cores;
 s.coreBoards=good?cb.slice():Array.from({length:s.cores},(_,i)=>Math.floor(i/8));
 s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
-      s.contractStart=valid(x.contractStart,s.completed,1e12);s.contractOffers=Array.isArray(x.contractOffers)?x.contractOffers.filter(validOffer).slice(0,3):[];s.activeContract=validOffer(x.activeContract)?x.activeContract:null;s.eventCooldown=valid(x.eventCooldown,0,100000);s.eventActive=Boolean(x.eventActive);s.eventRack=Math.min(s.racks-1,Math.floor(valid(x.eventRack,0,7)));s.eventType=["thermal","network","psu"].includes(x.eventType)?x.eventType:"thermal";s.eventNext=valid(x.eventNext,45+Math.random()*140,300);
+      s.contractStart=valid(x.contractStart,s.completed,1e12);s.contractOffers=Array.isArray(x.contractOffers)?x.contractOffers.filter(validOffer).slice(0,3):[];s.activeContract=validOffer(x.activeContract)?x.activeContract:null;s.droppedRequests=Math.floor(valid(x.droppedRequests,0,1e12));s.eventCooldown=valid(x.eventCooldown,0,100000);s.eventActive=Boolean(x.eventActive);s.eventRack=Math.min(s.racks-1,Math.floor(valid(x.eventRack,0,7)));s.eventType=["thermal","network","psu"].includes(x.eventType)?x.eventType:"thermal";s.eventNext=valid(x.eventNext,45+Math.random()*140,300);
       s.heat=valid(x.heat,35,120);
       const legacy=!Array.isArray(x.boardHardware)||!Array.isArray(x.rackHardware);
       if(legacy)try{if(!localStorage.getItem(KEY+"-backup-v1"))localStorage.setItem(KEY+"-backup-v1",JSON.stringify(x));}catch(e){console.warn("Backup unavailable",e);}
@@ -562,7 +562,7 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
 function save(){
  if(!s.maintenance)initializeManagement();
   try{
-    localStorage.setItem(KEY,JSON.stringify({version:1,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,maintenance:s.maintenance,researchUnlocks:s.researchUnlocks,autoMix:s.autoMix,autoTick:s.autoTick,workloadPreset:s.workloadPreset,customMix:s.customMix,hybridQueueCount:s.hybridQueue.length,hybridArrival:s.hybridArrival,boardHardware:s.boardHardware,rackHardware:s.rackHardware,boards:s.boards,racks:s.racks,boardSlots:s.boardSlots,coreBoards:s.coreBoards,coreSlots:s.coreSlots,power:s.power,research:s.research,contract:s.contract,contractStart:s.contractStart,contractOffers:s.contractOffers,activeContract:s.activeContract,incidents:s.incidents,eventCooldown:s.eventCooldown,eventActive:s.eventActive,eventType:s.eventType,eventRack:s.eventRack,eventNext:s.eventNext,queueCount:s.queue.length,gpuQueueCount:s.gpuQueue.length,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:gpuTotal()},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,boardFractions:s.boardFractions,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
+    localStorage.setItem(KEY,JSON.stringify({version:1,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,maintenance:s.maintenance,researchUnlocks:s.researchUnlocks,autoMix:s.autoMix,autoTick:s.autoTick,workloadPreset:s.workloadPreset,customMix:s.customMix,hybridQueueCount:s.hybridQueue.length,hybridArrival:s.hybridArrival,boardHardware:s.boardHardware,rackHardware:s.rackHardware,boards:s.boards,racks:s.racks,boardSlots:s.boardSlots,coreBoards:s.coreBoards,coreSlots:s.coreSlots,power:s.power,research:s.research,contract:s.contract,contractStart:s.contractStart,contractOffers:s.contractOffers,activeContract:s.activeContract,droppedRequests:s.droppedRequests,incidents:s.incidents,eventCooldown:s.eventCooldown,eventActive:s.eventActive,eventType:s.eventType,eventRack:s.eventRack,eventNext:s.eventNext,queueCount:s.queue.length,gpuQueueCount:s.gpuQueue.length,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:gpuTotal()},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,boardFractions:s.boardFractions,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
   }catch(e){console.warn("Save unavailable",e);}
 }
 
@@ -589,8 +589,10 @@ const powerDemand=()=>rackDemand(selectedRack);
 const powerSupply=()=>rackSupply(selectedRack);
 const powerFactor=()=>rackPowerFactor(selectedRack);
 const gpuJobSeconds=()=>.32/Math.max(1,researchFactor());
-const contractRate=()=>4;
-const effectiveIngress=()=>REQUESTS_PER_SECOND*s.ingress+contractRate()*(s.eventActive&&s.eventType==="network"?.5:1);
+const ingressCapacity=()=>REQUESTS_PER_SECOND*s.ingress+4;
+const incomingDemand=()=>10+(s.activeContract?[18,55,115][s.activeContract.tier||0]:0);
+const effectiveIngress=()=>Math.min(incomingDemand(),ingressCapacity()*(s.eventActive&&s.eventType==="network"?.5:1));
+const ingressDroppedRate=()=>Math.max(0,incomingDemand()-ingressCapacity()*(s.eventActive&&s.eventType==="network"?.5:1));
 const CONTRACT_NAMES=["Website Hosting","Desktop Analytics","Mobile Game Backend","Rendering Service","Online Store","AI Processing","Streaming Platform","Cloud Backup"];
 const SOURCE_NAMES=["Internet","Desktop","Mobile"];
 const contractBonus=()=>s.activeContract?.reward||0;
@@ -618,10 +620,10 @@ if(!Array.isArray(s.active))s.active=[];
 if(!Number.isFinite(s.ramFraction))s.ramFraction=0;
 if(!Number.isFinite(s.dispatchCursor))s.dispatchCursor=0;
 optimizeWorkloadMix(dt);
-const arrivals=effectiveIngress(),mix=workloadMix();
+const arrivals=effectiveIngress(),mix=workloadMix();s.droppedFraction+=ingressDroppedRate()*dt;const newlyDropped=Math.floor(s.droppedFraction);s.droppedFraction-=newlyDropped;s.droppedRequests+=newlyDropped;
 if(!Array.isArray(s.sourcePulse))s.sourcePulse=[0,0,0];
 s.sourcePulse=s.sourcePulse.map(v=>Math.max(0,v-dt));if(!Array.isArray(s.sourceCooldown))s.sourceCooldown=[0,0,0];s.sourceCooldown=s.sourceCooldown.map(v=>Math.max(0,v-dt));
-const newSource=()=>{const sourceType=Math.floor(Math.random()*3);if(s.sourceCooldown[sourceType]<=0){s.sourcePulse[sourceType]=0.35;s.sourceCooldown[sourceType]=1.0+Math.random()*.5;}return {id:++s.nextId,sourceType};};
+const newSource=()=>{const sourceType=s.activeContract&&Math.random()<.70?s.activeContract.source:Math.floor(Math.random()*3);if(s.sourceCooldown[sourceType]<=0){s.sourcePulse[sourceType]=0.35;s.sourceCooldown[sourceType]=1.0+Math.random()*.5;}return {id:++s.nextId,sourceType};};
 const gpuArrivals=arrivals*mix[1]/100,hybridArrivals=arrivals*mix[2]/100;
 s.arrival+=arrivals*mix[0]/100*dt;
 while(s.arrival>=1){s.arrival--;if(s.queue.length<10000){s.queue.push(newSource());if(s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particle(147,177,174,177,"#50cbff");}}
@@ -756,8 +758,8 @@ $(button).textContent="UPGRADE "+key.toUpperCase()+" • $"+cost.toLocaleString(
 $(button).disabled=s.credits<cost||target[key]>=(key==="gpu"?8:key==="ram"?64:20)||((key==="ram"||key==="gpu")&&rackForBoard(selectedBoard)!==selectedRack)||(key==="cooling"&&!s.boardSlots.some(slot=>Math.floor(slot/2)===selectedRack));
 $(panel).classList.toggle("danger",reason.toLowerCase().includes(key)||key==="cooling"&&reason==="Cooling / thermal throttling");
 }
-$("ingressStats").textContent=(REQUESTS_PER_SECOND*s.ingress)+" req/s";
-$("ingressLabel").textContent=Math.round(effectiveIngress())+" req/s";
+$("ingressStats").textContent="Capacity "+Math.round(ingressCapacity())+" req/s • demand "+incomingDemand()+" req/s • dropped "+s.droppedRequests;
+$("ingressLabel").textContent=Math.round(incomingDemand())+"/"+Math.round(ingressCapacity())+" req/s";$("ingressDropsLabel").textContent="DROPPED "+Math.round(ingressDroppedRate())+"/s • "+s.droppedRequests.toLocaleString()+" total";
 $("ramStats").textContent=(selectedHardware().ram>0?4*selectedHardware().ram+4:0)+" GB • Board "+(selectedBoard+1)+" • "+boardRamRate(selectedBoard)+" req/s";
 $("thermalStats").textContent="Rack "+(selectedRack+1)+" • "+selectedUtility().heat.toFixed(0)+"°C • cooling L"+selectedUtility().cooling+(thermalFactor()<1?" THROTTLED":"");
 $("gpuStats").textContent="Board "+(selectedBoard+1)+" • "+selectedHardware().gpu+" GPU • "+s.gpuCompleted+" jobs done";
@@ -910,7 +912,7 @@ $("openStaff").onclick=()=>showOperations("staff");$("openReports").onclick=()=>
 $("manageTab").onclick=()=>{$("manageView").hidden=false;$("reportView").hidden=true;};
 $("reportTab").onclick=()=>{$("manageView").hidden=true;$("reportView").hidden=false;renderManagement();};
 $("newEmpire").onclick=()=>{$("reset").onclick();};
-function executeReset(){selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{contractOffers:[],activeContract:null,gpuSources:[],sourcePulse:[0,0,0],sourceCooldown:[0,0,0],autoMix:[50,35,15],autoTick:0,workloadPreset:"Balanced",customMix:[50,35,15],hybridQueue:[],hybridArrival:0,researchUnlocks:{},credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();replenishOffers();gameOverAcknowledged=false;$("gameOverOverlay").hidden=true;$("managementPanel").hidden=true;managementRefreshAt=-1;schematicRefresh=-1;$("welcome").hidden=true;save();render();}
+function executeReset(){selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{droppedRequests:0,droppedFraction:0,contractOffers:[],activeContract:null,gpuSources:[],sourcePulse:[0,0,0],sourceCooldown:[0,0,0],autoMix:[50,35,15],autoTick:0,workloadPreset:"Balanced",customMix:[50,35,15],hybridQueue:[],hybridArrival:0,researchUnlocks:{},credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();replenishOffers();gameOverAcknowledged=false;$("gameOverOverlay").hidden=true;$("managementPanel").hidden=true;managementRefreshAt=-1;schematicRefresh=-1;$("welcome").hidden=true;save();render();}
 $("reset").onclick=()=>{$("resetPhrase").value="";$("resetConfirm").disabled=true;$("resetStatus").textContent="";$("resetModal").hidden=false;$("resetPhrase").focus();};
 $("resetPhrase").addEventListener("input",()=>{$("resetConfirm").disabled=$("resetPhrase").value!=="RESET";});
 $("resetCancel").onclick=()=>{$("resetModal").hidden=true;};
