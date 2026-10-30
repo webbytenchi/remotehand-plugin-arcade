@@ -623,8 +623,16 @@ for(let rack=0;rack<s.racks;rack++){
  const rackGpuIndices=Array.from({length:gpuTotal()},(_,i)=>i).filter(i=>rackForBoard(gpuOwner(i))===rack);
  const gpuUtil=rackGpuIndices.length?rackGpuIndices.filter(i=>!!s.gpuActive[i]).length/rackGpuIndices.length:0;
  const fans=s.rackHardware[rack].cooling;
- const coolingRelief=42*(1-Math.exp(-Math.max(0,fans-1)/3));
- const target=Math.max(25,Math.min(110,30+45*cpuUtil+33*gpuUtil-coolingRelief+(s.eventActive&&s.eventType==="thermal"&&rack===s.eventRack?22:0)));
+ // Cooling removes a fraction of heat above ambient; it must never erase idle/power heat.
+ const ambient=25;
+ const draw=rackDemand(rack);
+ const fanPower=fans>0?8+fans*4:0;
+ const equipmentPower=Math.max(0,draw-fanPower);
+ const generatedHeat=8+equipmentPower*.09+32*cpuUtil+24*gpuUtil;
+ const effectiveFans=Math.max(0,fans)*healthRate(s.maintenance?.racks[rack]?.cooling??100);
+ const coolingMultiplier=1/(1+0.17*effectiveFans);
+ const thermalFault=s.eventActive&&s.eventType==="thermal"&&rack===s.eventRack;
+ const target=Math.max(ambient,Math.min(110,ambient+generatedHeat*coolingMultiplier+(thermalFault?22:0)));
  s.rackHardware[rack].heat=Math.max(25,Math.min(110,s.rackHardware[rack].heat+(target-s.rackHardware[rack].heat)*Math.min(1,dt*.27)));
 }
 s.heat=selectedUtility().heat;
