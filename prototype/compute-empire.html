@@ -62,6 +62,7 @@ svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-ra
 const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg",KEY="compute-empire-prototype-v1";
 const MAX_OFFLINE_SECONDS=24*60*60, REQUESTS_PER_SECOND=6, TOKENS_PER_REQUEST=5, CREDITS_PER_REQUEST=.5;
 let selectedBoard=0;
+let navigationSignature="";
 const s={credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0};
 function valid(v,fall,max){return typeof v==="number"&&Number.isFinite(v)&&v>=0?Math.min(v,max):fall;}
 function offlineResume(x){
@@ -250,21 +251,34 @@ if(p){
 }
 const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
 $("runStatus").textContent=s.paused?"⏸ PAUSED — select Resume to restart processing":"● RUNNING • "+s.active.filter(Boolean).length+" cores busy • RAM "+ramRate()+" dispatch/s";
-const tabs=$("boardTabs");
-if(tabs){
- tabs.replaceChildren();
- const overview=document.createElement("span");overview.className="metric";overview.textContent="RACK "+(Math.floor(selectedBoard/2)+1)+" / "+s.racks+" • Board "+(selectedBoard+1)+" active view";tabs.append(overview);
- for(let b=0;b<s.boards;b++){const btn=document.createElement("button");btn.textContent="BOARD "+(b+1)+(b===selectedBoard?" • VIEWING":"");btn.type="button";btn.onclick=()=>{selectedBoard=b;render();};tabs.append(btn);}
-}
-const topology=$("rackTopology");
-if(topology){
- topology.replaceChildren();
- for(let rack=0;rack<s.racks;rack++){
-  const group=document.createElement("div");group.className="metric";group.append(document.createTextNode("RACK "+(rack+1)+"  "));
-  for(let b=rack*2;b<Math.min(s.boards,rack*2+2);b++){
-   const btn=document.createElement("button");btn.type="button";btn.textContent="BOARD "+(b+1)+" • "+Math.max(0,Math.min(8,s.cores-b*8))+"/8 cores";btn.style.margin="4px";btn.onclick=()=>{selectedBoard=b;render();};group.append(btn);
+const signature=[selectedBoard,s.boards,s.racks,s.cores].join(":");
+if(signature!==navigationSignature){
+ navigationSignature=signature;
+ const tabs=$("boardTabs");
+ if(tabs){
+  tabs.replaceChildren();
+  const overview=document.createElement("span");overview.className="metric";
+  overview.textContent="RACK "+(Math.floor(selectedBoard/2)+1)+" / "+s.racks+" • Board "+(selectedBoard+1)+" active view";
+  tabs.append(overview);
+  for(let b=0;b<s.boards;b++){
+   const btn=document.createElement("button");btn.textContent="BOARD "+(b+1)+(b===selectedBoard?" • VIEWING":"");
+   btn.type="button";btn.setAttribute("aria-pressed",String(b===selectedBoard));
+   btn.onclick=()=>{selectedBoard=b;render();};tabs.append(btn);
   }
-  topology.append(group);
+ }
+ const topology=$("rackTopology");
+ if(topology){
+  topology.replaceChildren();
+  for(let rack=0;rack<s.racks;rack++){
+   const group=document.createElement("div");group.className="metric";group.append(document.createTextNode("RACK "+(rack+1)+"  "));
+   for(let b=rack*2;b<Math.min(s.boards,rack*2+2);b++){
+    const btn=document.createElement("button");btn.type="button";
+    btn.textContent="BOARD "+(b+1)+" • "+Math.max(0,Math.min(8,s.cores-b*8))+"/8 cores";
+    btn.style.margin="4px";btn.setAttribute("aria-pressed",String(b===selectedBoard));
+    btn.onclick=()=>{selectedBoard=b;render();};group.append(btn);
+   }
+   topology.append(group);
+  }
  }
 }
 }
