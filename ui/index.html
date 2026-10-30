@@ -326,6 +326,7 @@ select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px
     home: document.getElementById("homeView"),
     snake: document.getElementById("snakeView"),
     minesweeper: document.getElementById("minesweeperView"),
+    "compute-empire": document.getElementById("computeEmpireView"),
     scores: document.getElementById("scoresView")
   };
   const viewTitle = document.getElementById("viewTitle");
@@ -334,6 +335,7 @@ select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px
   const gameCatalog = [
     { id: "snake", connectivity: "offline", available: true },
     { id: "minesweeper", connectivity: "offline", available: true },
+    { id: "compute-empire", connectivity: "offline", available: true },
     { id: "blocks", connectivity: "offline", available: false },
     { id: "ping-pong", connectivity: "offline", available: false },
     { id: "terminal-rogue", connectivity: "offline", available: false },
@@ -1287,6 +1289,8 @@ select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px
     } else if (game === "minesweeper") {
       showView("minesweeper", "Minesweeper");
       resetMines();
+    } else if (game === "compute-empire") {
+      showView("compute-empire", "Compute Empire");
     }
   });
 
