@@ -8,7 +8,7 @@ svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-ra
 <header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
 <main>
 <div id="welcome" class="panel" hidden role="status" aria-live="polite" style="border-color:#36bc8d"><strong style="color:#66efb5">Welcome back, Operator!</strong><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div>
-<div class="buttons" style="margin:9px 0" id="boardTabs"></div><div id="runStatus" role="status" style="color:#77dfb4;margin:6px 0">Simulation starting…</div>
+<div class="buttons" style="margin:9px 0" id="boardTabs"></div><div id="rackDetail" class="panel" style="margin:8px 0"></div><div id="runStatus" role="status" style="color:#77dfb4;margin:6px 0">Simulation starting…</div>
 <svg id="rig" viewBox="0 0 1000 390" role="img" aria-label="Requests flow from ingress to individual CPU cores and then to billing">
 <defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#1b3844" stroke-width=".7" fill="none"/></pattern></defs><rect width="1000" height="390" fill="url(#grid)"/>
 <path d="M125 174H300M700 174H840" stroke="#2794b7" stroke-width="3" stroke-dasharray="9 7"/>
@@ -62,6 +62,7 @@ svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-ra
 const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg",KEY="compute-empire-prototype-v1";
 const MAX_OFFLINE_SECONDS=24*60*60, REQUESTS_PER_SECOND=6, TOKENS_PER_REQUEST=5, CREDITS_PER_REQUEST=.5;
 let selectedBoard=0;
+let selectedRack=0;
 let navigationSignature="";
 const s={credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0};
 function valid(v,fall,max){return typeof v==="number"&&Number.isFinite(v)&&v>=0?Math.min(v,max):fall;}
@@ -233,6 +234,7 @@ $("ramLabel").textContent="RAM "+(4*s.ram+4)+" GB";
 $("heatLabel").textContent="THERMAL "+s.heat.toFixed(0)+"°C"+(thermalFactor()<1?" • THROTTLED":"");
 $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
 // Render core tiles first. Navigation errors must never blank the live rig.
+selectedRack=Math.max(0,Math.min(selectedRack,s.racks-1));
 selectedBoard=Math.max(0,Math.min(selectedBoard,s.boards-1));
 const g=$("cores"),p=$("particles");
 if(g){
@@ -251,34 +253,43 @@ if(p){
 }
 const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
 $("runStatus").textContent=s.paused?"⏸ PAUSED — select Resume to restart processing":"● RUNNING • "+s.active.filter(Boolean).length+" cores busy • RAM "+ramRate()+" dispatch/s";
-const signature=[selectedBoard,s.boards,s.racks,s.cores].join(":");
+const signature=[selectedRack,selectedBoard,s.boards,s.racks,s.cores,Math.floor(s.credits/10)].join(":");
 if(signature!==navigationSignature){
  navigationSignature=signature;
- const tabs=$("boardTabs");
- if(tabs){
-  tabs.replaceChildren();
-  const overview=document.createElement("span");overview.className="metric";
-  overview.textContent="RACK "+(Math.floor(selectedBoard/2)+1)+" / "+s.racks+" • Board "+(selectedBoard+1)+" active view";
-  tabs.append(overview);
-  for(let b=0;b<s.boards;b++){
-   const btn=document.createElement("button");btn.textContent="BOARD "+(b+1)+(b===selectedBoard?" • VIEWING":"");
-   btn.type="button";btn.setAttribute("aria-pressed",String(b===selectedBoard));
-   btn.onclick=()=>{selectedBoard=b;render();};tabs.append(btn);
-  }
+ const rackStart=selectedRack*2,rackEnd=Math.min(s.boards,rackStart+2);
+ const detail=$("rackDetail");
+ detail.replaceChildren();
+ const title=document.createElement("strong");title.textContent="RACK "+(selectedRack+1)+" — "+(rackEnd-rackStart)+"/2 motherboards installed";detail.append(title);
+ const actions=document.createElement("div");actions.className="buttons";actions.style.marginTop="9px";
+ for(let b=rackStart;b<rackEnd;b++){
+   const btn=document.createElement("button");btn.type="button";btn.textContent="View Board "+(b+1)+" • "+Math.max(0,Math.min(8,s.cores-b*8))+"/8 cores";
+   btn.onclick=()=>{selectedBoard=b;selectedRack=Math.floor(b/2);navigationSignature="";render();};actions.append(btn);
  }
- const topology=$("rackTopology");
- if(topology){
-  topology.replaceChildren();
-  for(let rack=0;rack<s.racks;rack++){
-   const group=document.createElement("div");group.className="metric";group.append(document.createTextNode("RACK "+(rack+1)+"  "));
-   for(let b=rack*2;b<Math.min(s.boards,rack*2+2);b++){
-    const btn=document.createElement("button");btn.type="button";
-    btn.textContent="BOARD "+(b+1)+" • "+Math.max(0,Math.min(8,s.cores-b*8))+"/8 cores";
-    btn.style.margin="4px";btn.setAttribute("aria-pressed",String(b===selectedBoard));
-    btn.onclick=()=>{selectedBoard=b;render();};group.append(btn);
-   }
-   topology.append(group);
-  }
+ if(rackEnd-rackStart<2){
+   const info=document.createElement("span");info.textContent="EMPTY SLOT • ";
+   actions.append(info);
+   const install=document.createElement("button");install.type="button";
+   const cost=price(600,s.boards-1);
+   const sequential=s.boards===rackEnd && rackEnd===rackStart+(rackEnd-rackStart);
+   install.textContent="Install next motherboard • $"+cost.toLocaleString();
+   install.disabled=!sequential||s.boards>=8||s.credits<cost;
+   install.onclick=()=>{if(!install.disabled&&s.boards<s.racks*2){buy(cost,()=>s.boards++);selectedBoard=s.boards-1;selectedRack=Math.floor(selectedBoard/2);navigationSignature="";render();}};
+   actions.append(install);
+   if(!sequential){const note=document.createElement("span");note.textContent="Fill earlier rack slots first";actions.append(note);}
+ }
+ detail.append(actions);
+ const tabs=$("boardTabs");tabs.replaceChildren();
+ const overview=document.createElement("span");overview.className="metric";
+ overview.textContent="RACK "+(selectedRack+1)+" / "+s.racks+" • "+(selectedBoard>=rackStart&&selectedBoard<rackEnd?"Board "+(selectedBoard+1)+" selected":"Select a board");
+ tabs.append(overview);
+ for(let b=rackStart;b<rackEnd;b++){
+  const btn=document.createElement("button");btn.type="button";btn.textContent="BOARD "+(b+1)+(b===selectedBoard?" • VIEWING":"");
+  btn.setAttribute("aria-pressed",String(b===selectedBoard));btn.onclick=()=>{selectedBoard=b;navigationSignature="";render();};tabs.append(btn);
+ }
+ const topology=$("rackTopology");topology.replaceChildren();
+ for(let rack=0;rack<s.racks;rack++){
+  const btn=document.createElement("button");btn.type="button";btn.textContent="RACK "+(rack+1)+" • "+Math.max(0,Math.min(2,s.boards-rack*2))+"/2 boards"+(rack===selectedRack?" • SELECTED":"");
+  btn.setAttribute("aria-pressed",String(rack===selectedRack));btn.onclick=()=>{selectedRack=rack;navigationSignature="";render();};topology.append(btn);
  }
 }
 }
@@ -294,7 +305,7 @@ $("coreBuy").onclick=()=>{let c=costCore();if(s.cores<Math.min(32,s.boards*8)&&s
 $("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c){s.credits-=c;s.clock++;save();render();}};
 $("pause").onclick=()=>{s.paused=!s.paused;last=performance.now();render();};
 $("welcomeDismiss").onclick=()=>{$("welcome").hidden=true;};
-$("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;selectedBoard=0;Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});$("welcome").hidden=true;save();render();};
+$("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});$("welcome").hidden=true;save();render();};
 // Browser tab changes must never silently pause or repeatedly reload a live save.
 document.addEventListener("visibilitychange",()=>{last=performance.now();if(document.hidden)save();});
 window.addEventListener("pagehide",save);
