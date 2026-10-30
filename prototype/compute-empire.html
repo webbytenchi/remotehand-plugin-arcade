@@ -76,6 +76,10 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <rect id="cpu" x="345" y="72" width="336" height="257" rx="12" fill="#0e2a35" stroke="#40d9be" stroke-width="3"/>
 <text x="513" y="99" text-anchor="middle" fill="#a9f2e1" font-size="17">CPU / CORE SCHEDULER</text>
 <g id="cores"></g><g id="particles"></g>
+<g id="ingressSources" aria-label="Request origins: web, desktop, mobile">
+<g id="originWeb"><rect x="22" y="261" width="34" height="36" rx="6" fill="#0b2c3d" stroke="#317e99"/><circle cx="39" cy="278" r="10" fill="none" stroke="#77cce0" stroke-width="1.5"/><path d="M29 278H49M39 268Q31 278 39 288M39 268Q47 278 39 288" stroke="#77cce0" fill="none"/><title>Internet / Web — source 0</title></g>
+<g id="originDesktop"><rect x="67" y="261" width="34" height="36" rx="6" fill="#0b2c3d" stroke="#317e99"/><rect x="74" y="269" width="20" height="14" rx="2" stroke="#77cce0" fill="none" stroke-width="1.5"/><path d="M84 283V287M77 288H91" stroke="#77cce0" fill="none"/><title>Laptop / Desktop — source 1</title></g>
+<g id="originMobile"><rect x="112" y="261" width="34" height="36" rx="6" fill="#0b2c3d" stroke="#317e99"/><rect x="122" y="267" width="14" height="23" rx="3" stroke="#77cce0" fill="none" stroke-width="1.5"/><circle cx="129" cy="286" r="1" fill="#77cce0"/><title>Mobile — source 2</title></g></g>
 <rect id="ingressNode" x="18" y="121" width="129" height="112" rx="9" fill="#102f43" stroke="#3ac4e4" stroke-width="2"/>
 <text x="82" y="145" text-anchor="middle" fill="#90e9f9">INGRESS</text>
 <text id="ingressLabel" x="82" y="180" text-anchor="middle" fill="#65e8fa" font-size="17">6 req/s</text>
@@ -236,7 +240,7 @@ const compactCores=()=>coreCapacity()>8;
 const corePosition=slot=>({x:362+(slot%4)*78,y:compactCores()?112+Math.floor(slot/4)*49:118+Math.floor(slot/4)*102});
 const ownedOn=b=>s.coreBoards.filter(v=>v===b).length;
 const boardIn=slot=>s.boardSlots.indexOf(slot);
-const s={autoMix:[50,35,15],autoTick:0,customMix:[50,35,15],hybridQueue:[],hybridArrival:0,workloadPreset:"Balanced",researchUnlocks:null,credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0,boardFractions:[0],maintenance:null};
+const s={sourcePulse:[0,0,0],autoMix:[50,35,15],autoTick:0,customMix:[50,35,15],hybridQueue:[],hybridArrival:0,workloadPreset:"Balanced",researchUnlocks:null,credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0,boardFractions:[0],maintenance:null};
 const selectedHardware=()=>s.boardHardware[selectedBoard];
 const selectedUtility=()=>s.rackHardware[selectedRack];
 const rackForBoard=b=>Math.floor(s.boardSlots[b]/2);
@@ -595,11 +599,14 @@ if(!Number.isFinite(s.ramFraction))s.ramFraction=0;
 if(!Number.isFinite(s.dispatchCursor))s.dispatchCursor=0;
 optimizeWorkloadMix(dt);
 const arrivals=effectiveIngress(),mix=workloadMix();
+if(!Array.isArray(s.sourcePulse))s.sourcePulse=[0,0,0];
+s.sourcePulse=s.sourcePulse.map(v=>Math.max(0,v-dt));
+const newSource=()=>{const sourceType=Math.floor(Math.random()*3);s.sourcePulse[sourceType]=0.45;return {id:++s.nextId,sourceType};};
 const gpuArrivals=arrivals*mix[1]/100,hybridArrivals=arrivals*mix[2]/100;
 s.arrival+=arrivals*mix[0]/100*dt;
-while(s.arrival>=1){s.arrival--;if(s.queue.length<10000){s.queue.push(++s.nextId);if(s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particle(147,177,174,177,"#50cbff");}}
-s.gpuArrival+=gpuArrivals*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue.length<5000)s.gpuQueue.push(++s.nextId);}
-s.hybridArrival+=hybridArrivals*dt;while(s.hybridArrival>=1){s.hybridArrival--;if(s.hybridQueue.length<5000)s.hybridQueue.push(++s.nextId);}
+while(s.arrival>=1){s.arrival--;if(s.queue.length<10000){s.queue.push(newSource());if(s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particle(147,177,174,177,"#50cbff");}}
+s.gpuArrival+=gpuArrivals*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue.length<5000)s.gpuQueue.push(newSource());}
+s.hybridArrival+=hybridArrivals*dt;while(s.hybridArrival>=1){s.hybridArrival--;if(s.hybridQueue.length<5000)s.hybridQueue.push(newSource());}
 for(let rack=0;rack<s.racks;rack++){
  const coreIndices=s.coreBoards.map((b,i)=>rackForBoard(b)===rack?i:-1).filter(i=>i>=0);
  const cpuUtil=coreIndices.length?coreIndices.filter(i=>!!s.active[i]).length/coreIndices.length:0;
@@ -615,7 +622,7 @@ let dispatchBudget=Math.floor(ramRate()*dt+s.ramFraction);const permits=s.boardH
 s.ramFraction=(ramRate()*dt+s.ramFraction)%1;
 for(let i=0;i<s.cores;i++){
  const job=s.active[i];
- if(job){const b=coreBoard(i),rack=rackForBoard(b),factor=rackPowerFactor(rack)*rackThermalFactor(rack)*healthRate(s.maintenance.cores[i]);if(factor<=0)continue;job.remaining-=dt*factor;if(job.remaining<=0){if(job.hybrid){if(s.gpuQueue.length<5000)s.gpuQueue.push({id:job.id,hybrid:true});}else{s.completed++;s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);}s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[389+(coreSlot(i)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(i)/4)*(compactCores()?49:102)],[694,250],[710,250],[710,85],[923,85],[923,119]],"#57e5a4");}}
+ if(job){const b=coreBoard(i),rack=rackForBoard(b),factor=rackPowerFactor(rack)*rackThermalFactor(rack)*healthRate(s.maintenance.cores[i]);if(factor<=0)continue;job.remaining-=dt*factor;if(job.remaining<=0){if(job.hybrid){if(s.gpuQueue.length<5000)s.gpuQueue.push({id:job.id,hybrid:true,sourceType:job.sourceType});}else{s.completed++;s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);}s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[389+(coreSlot(i)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(i)/4)*(compactCores()?49:102)],[694,250],[710,250],[710,85],[923,85],[923,119]],"#57e5a4");}}
 }
 // Distribute RAM permits fairly: sparse budgets must not always favor Core 1.
 while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
@@ -625,12 +632,13 @@ while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
    if(!s.active[i]&&permits[coreBoard(i)]>0&&Number.isFinite(boardDuration(coreBoard(i)))){chosen=i;break;}
  }
  if(chosen<0)break;
- const hybrid=s.hybridQueue.length>0&&(!s.queue.length||s.dispatchCursor%3===0);const queued=hybrid?s.hybridQueue.shift():s.queue.shift();s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*(hybrid?1.5:1)*rackPowerFactor(rackForBoard(coreBoard(chosen)))*rackThermalFactor(rackForBoard(coreBoard(chosen))),rateFactor:1,hybrid,id:typeof queued==="object"?queued.id:queued};
+ const hybrid=s.hybridQueue.length>0&&(!s.queue.length||s.dispatchCursor%3===0);const queued=hybrid?s.hybridQueue.shift():s.queue.shift();s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*(hybrid?1.5:1)*rackPowerFactor(rackForBoard(coreBoard(chosen)))*rackThermalFactor(rackForBoard(coreBoard(chosen))),rateFactor:1,hybrid,id:typeof queued==="object"?queued.id:queued,sourceType:typeof queued==="object"?queued.sourceType:0};
  if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(chosen)===selectedBoard)particle(322,177,389+(coreSlot(chosen)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(chosen)/4)*(compactCores()?49:102),"#50cbff");
  permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
 for(let i=0;i<gpuTotal();i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;s.credits+=0.75;if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[948,382],[988,382],[988,92],[965,92],[965,119]],"#a998ff");}}
 if(!s.gpuActive[i]&&s.gpuQueue.length&&gpuOperational(i)){s.gpuQueue.shift();s.gpuActive[i]=gpuJobSeconds()/Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu));if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[147,177],[163,177],[163,397],[793,397],[812,381]],"#b49fff");}}
+for(let source=0;source<3;source++){const el=$("origin"+["Web","Desktop","Mobile"][source]);if(el){el.setAttribute("opacity",s.sourcePulse[source]>0?"1":".62");const rect=el.children[0];if(rect){rect.setAttribute("stroke",s.sourcePulse[source]>0?"#65ffc9":"#317e99");rect.setAttribute("fill",s.sourcePulse[source]>0?"#145f57":"#0b2c3d");}}}
 for(const p of s.particles)p.t+=dt/.5;s.particles=s.particles.filter(p=>p.t<1);
 s.eventCooldown+=dt;
 if(!s.eventActive&&s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventActive=true;s.eventType=["thermal","network","psu"][Math.floor(Math.random()*3)];s.eventRack=Math.floor(Math.random()*s.racks);recordEvent("Incident detected: "+s.eventType+" in Rack "+(s.eventRack+1));}
@@ -864,7 +872,7 @@ $("openStaff").onclick=()=>showOperations("staff");$("openReports").onclick=()=>
 $("manageTab").onclick=()=>{$("manageView").hidden=false;$("reportView").hidden=true;};
 $("reportTab").onclick=()=>{$("manageView").hidden=true;$("reportView").hidden=false;renderManagement();};
 $("newEmpire").onclick=()=>{$("reset").onclick();};
-function executeReset(){selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{autoMix:[50,35,15],autoTick:0,workloadPreset:"Balanced",customMix:[50,35,15],hybridQueue:[],hybridArrival:0,researchUnlocks:{},credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();gameOverAcknowledged=false;$("gameOverOverlay").hidden=true;$("managementPanel").hidden=true;managementRefreshAt=-1;schematicRefresh=-1;$("welcome").hidden=true;save();render();}
+function executeReset(){selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{sourcePulse:[0,0,0],autoMix:[50,35,15],autoTick:0,workloadPreset:"Balanced",customMix:[50,35,15],hybridQueue:[],hybridArrival:0,researchUnlocks:{},credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();gameOverAcknowledged=false;$("gameOverOverlay").hidden=true;$("managementPanel").hidden=true;managementRefreshAt=-1;schematicRefresh=-1;$("welcome").hidden=true;save();render();}
 $("reset").onclick=()=>{$("resetPhrase").value="";$("resetConfirm").disabled=true;$("resetStatus").textContent="";$("resetModal").hidden=false;$("resetPhrase").focus();};
 $("resetPhrase").addEventListener("input",()=>{$("resetConfirm").disabled=$("resetPhrase").value!=="RESET";});
 $("resetCancel").onclick=()=>{$("resetModal").hidden=true;};
