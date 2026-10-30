@@ -265,6 +265,12 @@ function svgHealth(group,x,y,width,health,label,repair=null){
  const cb=()=>{const fee=Math.ceil((100-h)*repair.purchase/100);if(s.credits>=fee&&confirm("Repair "+repair.name+" for $"+fee+"?"))repairPart(repair);};
  hit.addEventListener("click",cb);hit.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();cb();}});group.append(hit);}
 }
+function purchaseCoreSlot(board,slot){
+ if(s.maintenance.bankrupt||s.cores>=32||ownedOn(board)>=8||s.coreBoards.some((v,i)=>v===board&&coreSlot(i)===slot))return;
+ const cost=costCore();if(s.credits<cost||rackForBoard(board)!==selectedRack)return;
+ s.credits-=cost;s.coreBoards.push(board);s.coreSlots.push(slot);s.cores++;s.active.push(null);s.maintenance.cores.push(100);
+ recordEvent("Installed CPU core "+(slot+1)+" on Board "+(board+1)+" ($"+cost+")");schematicRefresh=-1;navigationSignature="";save();render();
+}
 function renderHardwareControls(){
  const g=$("hardwareControls");if(!g)return;g.replaceChildren();const b=selectedBoard,r=selectedRack,active=rackForBoard(b)===r,parts=managedParts();
  const part=(type,index,key)=>parts.find(v=>v.type===type&&v.index===index&&v.part===key);
@@ -276,7 +282,8 @@ function renderHardwareControls(){
  if(active){
   for(let slot=0;slot<8;slot++){
    const i=s.coreBoards.findIndex((v,j)=>v===b&&coreSlot(j)===slot),x=362+(slot%4)*78,y=118+Math.floor(slot/4)*102,owned=i>=0;
-   action(x+46,y+4,owned,owned?part("core",i,"cpu"):null,"coreBuy",(owned?"Sell":"Install")+" CPU core "+(slot+1));
+   if(owned)action(x+46,y+4,true,part("core",i,"cpu"),"coreBuy","Sell CPU core "+(slot+1));
+   else svgAction(g,x+46,y+4,"+",()=>purchaseCoreSlot(b,slot),s.maintenance.bankrupt||s.cores>=32||ownedOn(b)>=8||s.credits<costCore(),"Install CPU core "+(slot+1));
    if(owned)svgHealth(g,x+7,y+78,55,s.maintenance.cores[i],"CPU",part("core",i,"cpu"));
   }
   const ram=part("board",b,"ram");action(278,125,!!ram,ram,"ramBuy","Install or sell RAM");if(ram)svgHealth(g,181,220,112,s.maintenance.boards[b].ram,"RAM",ram);
