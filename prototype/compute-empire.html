@@ -342,7 +342,7 @@ if(signature!==navigationSignature){
    const thumb=document.createElement("span");thumb.className="mini-board";for(let cell=0;cell<9;cell++)thumb.append(document.createElement("i"));
    const info=document.createElement("span");info.className="board-meta";
    const name=document.createElement("strong");name.textContent="BOARD "+(b+1);info.append(name);
-   const meta=document.createElement("span");meta.textContent=ownedOn(b)+"/8 CPU cores • "+(b===selectedBoard?"Viewing":"Ready");info.append(meta);
+   const meta=document.createElement("span");meta.textContent=ownedOn(b)+"/8 CPU cores";info.append(meta);
    btn.append(thumb,info);btn.setAttribute("aria-pressed",String(b===selectedBoard));
    btn.onclick=()=>{selectedBoard=b;selectedRack=Math.floor(s.boardSlots[b]/2);navigationSignature="";render();};actions.append(btn);
  }
