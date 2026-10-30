@@ -64,3 +64,12 @@ The format follows Keep a Changelog and Semantic Versioning.
 - Windows manual acceptance confirmed Arcade installation/enabling, launcher rendering, Snake play, Minesweeper play, per-game high-score saving, sound controls, and chord interaction.
 - The plugin was exercised inside RemoteHand docked panels during v0.1.0 development.
 - Windows package builds completed through `scripts/build-windows.ps1` during acceptance testing.
+
+
+## Unreleased — Compute Empire Arcade integration
+
+- Add Compute Empire as a playable third offline game on the Arcade launcher.
+- Embed the accepted MVP in its own view, retaining its full simulation and browser-local save model.
+- Update launcher catalog count from two offline games to three.
+- Preserve Snake and Minesweeper game logic, scores and controls.
+- Pending acceptance in the actual RemoteHand host and packaging; no version bump or release yet.
