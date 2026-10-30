@@ -22,14 +22,29 @@ svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-ra
 #ceMotionNotice{font-size:11px;color:#84b5c4;padding-top:8px}
 @media(max-width:860px){.workbench{grid-template-columns:1fr}.rack-sidebar{order:1}.rig-workspace{order:2}#rackTopology{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}}
 @media(prefers-reduced-motion:reduce){#fanBlades{animation:none!important}}
-#fanBlades{transform-origin:809px 191px;animation:fan-spin 1.6s linear infinite}
+#fanBlades{transform-box:view-box;transform-origin:809px 191px;animation:fan-spin 1.6s linear infinite}
 #fanBlades.failed{animation-play-state:paused;stroke:#ef805b}
 @keyframes fan-spin{to{transform:rotate(360deg)}}
+
+/* v0.3 dashboard styling toward approved reference */
+body{background:#030d15;color:#bfeaf0}main{max-width:1740px}
+header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:clamp(23px,2.5vw,34px);letter-spacing:3px;text-shadow:0 0 12px #127c94}
+.metric{background:#092432;box-shadow:inset 0 0 12px #062e40}.metric b{color:#60f7a9}
+.workbench{grid-template-columns:minmax(250px,290px) minmax(0,1fr);gap:10px}
+.rack-sidebar,.rig-workspace{background:linear-gradient(145deg,#071b29,#04131e);border-color:#24768b;box-shadow:inset 0 0 18px #061d32}
+.rack-sidebar h2,.rig-workspace h2{color:#53e2ed;border-bottom:1px solid #225e72;padding-bottom:9px;font-size:16px}
+#rackDetail,#rackOverview{background:#061a29;border-color:#276781}
+#rackDetail button,#rackTopology button{background:#0b293b;border-color:#336e8c}
+#rackDetail button[aria-pressed=true],#rackTopology button[aria-pressed=true]{background:#0a443b;border:2px solid #38e8a8;box-shadow:0 0 10px #1c9c73}
+#rig{max-height:none;border-color:#32859a;box-shadow:0 0 14px #0b384f}
+.expansion section,.subsystem,.panel{background:linear-gradient(180deg,#102330,#081b27);border-color:#2c6178}
+.expansion h3{color:#6eeaf1}.expansion button:not(:disabled),.subsystem button:not(:disabled),.below button:not(:disabled){border-color:#4298ab}
+#fanBlades{transform-box:view-box;transform-origin:809px 191px}
 </style></head><body>
 <header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
 <main>
 <div id="welcome" class="panel" hidden role="status" aria-live="polite" style="border-color:#36bc8d"><strong style="color:#66efb5">Welcome back, Operator!</strong><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div>
-<div class="workbench"><aside class="rack-sidebar"><h2>DATA CENTER / RACKS</h2><div class="buttons" style="margin:9px 0" id="boardTabs"></div><div id="rackDetail" class="panel" style="margin:8px 0"></div><div class="panel" id="rackOverview"><strong style="color:#63dee7">RACK TOPOLOGY</strong><div id="rackTopology" class="buttons" style="margin-top:9px"></div></div></aside><section class="rig-workspace"><h2>LIVE BOARD DIAGRAM</h2><div id="runStatus" role="status" style="color:#77dfb4;margin:6px 0">Simulation starting…</div>
+<div class="workbench"><aside class="rack-sidebar"><h2>DATA CENTER / RACKS</h2><div id="rackDetail" class="panel" style="margin:8px 0"></div><div class="panel" id="rackOverview"><strong style="color:#63dee7">RACK TOPOLOGY</strong><div id="rackTopology" class="buttons" style="margin-top:9px"></div></div></aside><section class="rig-workspace"><h2>LIVE BOARD DIAGRAM</h2><div id="runStatus" role="status" style="color:#77dfb4;margin:6px 0">Simulation starting…</div>
 <svg id="rig" viewBox="0 0 1000 480" role="img" aria-label="Selected board schematic: ingress, queued requests, RAM dispatch, CPU cores, GPU lane, cooling fan, power and billing">
 <defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" stroke="#15384a" stroke-width=".8" fill="none"/></pattern></defs>
 <rect width="1000" height="480" fill="#061620"/><rect width="1000" height="480" fill="url(#grid)"/>
@@ -41,7 +56,7 @@ svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-ra
 <path d="M334 177V144H355M334 177V236H355" stroke="#37c9e7" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
 <path d="M672 190H760V181H860" stroke="#4ce3ab" stroke-width="3" fill="none" stroke-dasharray="7 5"/>
 <!-- GPU (purple) routed to GPU lane without crossing CPU tile region -->
-<path d="M147 320H752" stroke="#a794ef" stroke-width="2.5" fill="none" stroke-dasharray="7 5"/>
+<path d="M147 177H163V320H752" stroke="#a794ef" stroke-width="2.5" fill="none" stroke-dasharray="7 5"/>
 <path d="M944 360H969V181H960" stroke="#4ce3ab" stroke-width="2.5" fill="none" stroke-dasharray="7 5"/>
 <!-- Dedicated cooling/power indication outside data-flow lines -->
 <rect id="cpu" x="345" y="72" width="336" height="274" rx="12" fill="#0e2a35" stroke="#40d9be" stroke-width="3"/>
@@ -54,14 +69,14 @@ svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-ra
 <text x="239" y="145" text-anchor="middle" fill="#9ff1d0">RAM / QUEUE</text>
 <text id="ramLabel" x="239" y="180" text-anchor="middle" fill="#9ff1d0" font-size="16">RAM 8 GB</text>
 <text id="qLabel" x="239" y="210" text-anchor="middle" fill="#ffbd5a">QUEUE 0</text>
-<rect x="758" y="119" width="102" height="119" rx="9" fill="#102f36" stroke="#62adcb"/>
+<rect x="743" y="119" width="113" height="119" rx="9" fill="#102f36" stroke="#62adcb"/>
 <text x="809" y="144" text-anchor="middle" fill="#a0e6ef" font-size="13">COOLING</text>
 <g id="fanBlades" stroke="#67deed" stroke-width="5" fill="none"><circle cx="809" cy="191" r="31"/><path d="M809 162Q844 174 809 191Q777 206 809 220M780 191Q790 155 809 191Q830 224 838 191"/></g>
 <circle cx="809" cy="191" r="5" fill="#7ce9ef"/>
 <rect id="coolNode" x="740" y="254" width="121" height="51" rx="7" fill="#103142" stroke="#378baf"/>
 <text id="heatLabel" x="800" y="284" text-anchor="middle" fill="#a5e5f7" font-size="14">THERMAL 35°C</text>
-<rect x="860" y="130" width="120" height="101" rx="8" fill="#13372d" stroke="#4bd89a" stroke-width="2"/>
-<text x="920" y="157" text-anchor="middle" fill="#8ef1ba">BILLING</text><text id="bill" x="920" y="192" text-anchor="middle" fill="#6ff4aa" font-size="17">$0</text>
+<rect x="865" y="119" width="115" height="119" rx="8" fill="#13372d" stroke="#4bd89a" stroke-width="2"/>
+<text x="922" y="157" text-anchor="middle" fill="#8ef1ba">BILLING</text><text id="bill" x="922" y="192" text-anchor="middle" fill="#6ff4aa" font-size="17">$0</text>
 <rect id="gpuBox" x="752" y="320" width="205" height="114" rx="10" fill="#161e39" stroke="#aa92ea" stroke-width="2"/>
 <text x="854" y="345" text-anchor="middle" fill="#c1b2ff">GPU ACCELERATOR</text>
 <text id="gpuLabel" x="854" y="378" text-anchor="middle" fill="#bbaffb" font-size="14">0 GPU</text>
@@ -283,7 +298,7 @@ $("fanBlades").style.animationDuration=(1.8/Math.max(.5,Math.min(3,s.cooling/3))
 // Render core tiles first. Navigation errors must never blank the live rig.
 selectedRack=Math.max(0,Math.min(selectedRack,s.racks-1));
 selectedBoard=Math.max(0,Math.min(selectedBoard,s.boards-1));
-const rackHasSelectedBoard=Math.floor(selectedBoard/2)===selectedRack;
+const rackHasSelectedBoard=Math.floor(s.boardSlots[selectedBoard]/2)===selectedRack;
 $("rig").style.opacity=rackHasSelectedBoard?"1":".35";
 const g=$("cores"),p=$("particles");
 if(g){
@@ -297,7 +312,7 @@ if(g){
 }
 if(p){
  p.replaceChildren();
- for(let i=0;i<Math.min(s.queue.length,12);i++)p.append(node("circle",{cx:323-(i%8)*16,cy:178-Math.floor(i/8)*16,r:4,fill:"#ffbf49"}));
+ for(let i=0;i<Math.min(s.queue.length,12);i++)p.append(node("circle",{cx:292-(i%8)*13,cy:207-Math.floor(i/8)*14,r:4,fill:"#ffbf49"}));
  for(const a of s.particles)p.append(node("circle",{cx:a.x+(a.x2-a.x)*a.t,cy:a.y+(a.y2-a.y)*a.t,r:5,fill:a.color}));
 }
 const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
@@ -311,7 +326,7 @@ if(signature!==navigationSignature){
  const title=document.createElement("strong");title.textContent="RACK "+(selectedRack+1)+" — "+(rackBoards.length)+"/2 motherboards installed"+(rackBoards.length===0?" • EMPTY RACK": "");detail.append(title);
  const actions=document.createElement("div");actions.className="buttons";actions.style.marginTop="9px";
  for(const b of rackBoards){
-   const btn=document.createElement("button");btn.type="button";btn.textContent="View Board "+(b+1)+" • "+ownedOn(b)+"/8 cores";
+   const btn=document.createElement("button");btn.type="button";btn.textContent="BOARD "+(b+1)+" • "+ownedOn(b)+"/8 cores";btn.setAttribute("aria-pressed",String(b===selectedBoard));
    btn.onclick=()=>{selectedBoard=b;selectedRack=Math.floor(s.boardSlots[b]/2);navigationSignature="";render();};actions.append(btn);
  }
  if(emptySlot!==undefined){
@@ -327,18 +342,10 @@ if(signature!==navigationSignature){
    if(!sequential){const note=document.createElement("span");note.textContent="Fill earlier rack slots first";actions.append(note);}
  }
  detail.append(actions);
- const tabs=$("boardTabs");tabs.replaceChildren();
- const overview=document.createElement("span");overview.className="metric";
- overview.textContent="RACK "+(selectedRack+1)+" / "+s.racks+" • "+(rackBoards.includes(selectedBoard)?"Board "+(selectedBoard+1)+" selected":"Select a board");
- tabs.append(overview);
- for(const b of rackBoards){
-  const btn=document.createElement("button");btn.type="button";btn.textContent="BOARD "+(b+1)+(b===selectedBoard?" • VIEWING":"");
-  btn.setAttribute("aria-pressed",String(b===selectedBoard));btn.onclick=()=>{selectedBoard=b;navigationSignature="";render();};tabs.append(btn);
- }
  const topology=$("rackTopology");topology.replaceChildren();
  for(let rack=0;rack<s.racks;rack++){
-  const btn=document.createElement("button");btn.type="button";btn.textContent="RACK "+(rack+1)+" • "+s.boardSlots.filter(v=>Math.floor(v/2)===rack).length+"/2 boards"+(rack===selectedRack?" • SELECTED":"");
-  btn.setAttribute("aria-pressed",String(rack===selectedRack));btn.onclick=()=>{selectedRack=rack;navigationSignature="";render();};topology.append(btn);
+  const btn=document.createElement("button");btn.type="button";btn.textContent="RACK "+(rack+1)+" • "+s.boardSlots.filter(v=>Math.floor(v/2)===rack).length+"/2 boards";
+  btn.setAttribute("aria-pressed",String(rack===selectedRack));btn.onclick=()=>{selectedRack=rack;const first=s.boardSlots.findIndex(slot=>Math.floor(slot/2)===rack);if(first>=0)selectedBoard=first;navigationSignature="";render();};topology.append(btn);
  }
 }
 }
