@@ -128,7 +128,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
  <text x="874" y="365" text-anchor="middle" fill="#9bbdcb" font-size="14">GPU SLOT</text>
  <text x="874" y="392" text-anchor="middle" fill="#7295a6" font-size="12">NOT INSTALLED</text>
 </g>
-<g id="workloadWidget"><rect x="18" y="43" width="274" height="57" rx="6" fill="#0a2b3b" stroke="#307d90"/><text x="30" y="60" fill="#a1e9ee" font-size="12">INCOMING WORKLOAD MIX</text><text id="workloadMixLabel" x="30" y="76" fill="#8dd6ea" font-size="11">CPU 50% • GPU 35% • Hybrid 15%</text><rect id="workloadOpenArea" x="18" y="43" width="274" height="57" rx="6" fill="transparent" role="button" tabindex="0" aria-label="Open workload scheduling settings"/></g><g id="hardwareControls"></g>
+<g id="workloadWidget"><rect x="18" y="43" width="274" height="57" rx="6" fill="#0a2b3b" stroke="#307d90"/><text id="workloadTitleLabel" x="30" y="60" fill="#a1e9ee" font-size="12">INCOMING WORKLOAD MIX</text><text id="workloadMixLabel" x="30" y="76" fill="#8dd6ea" font-size="11">CPU 50% • GPU 35% • Hybrid 15%</text><rect id="workloadOpenArea" x="18" y="43" width="274" height="57" rx="6" fill="transparent" role="button" tabindex="0" aria-label="Open workload scheduling settings"/></g><g id="hardwareControls"></g>
 </svg><div id="flowLegend" aria-label="Flow color legend"><span><i style="background:#45d9f3"></i>CPU requests</span><span><i style="background:#aa83f6"></i>GPU work</span><span><i style="background:#ffc04d"></i>Waiting</span><span><i style="background:#54f2ab"></i>Completed</span></div><div class="diagram-actions"><button id="openStaff" type="button">⚒ Maintenance & Staff</button><button id="openReports" type="button">▤ Reports</button></div>
 </section></div>
 <div class="expansion">
@@ -557,7 +557,16 @@ const gpuOperational=i=>{const b=gpuOwner(i);return b>=0&&rackPowerFactor(rackFo
 const gpuOwner=i=>{for(let b=0,offset=0;b<s.boardHardware.length;b++){offset+=s.boardHardware[b].gpu;if(i<offset)return b;}return -1;};
 const cpuCapacity=()=>s.coreBoards.reduce((sum,b,i)=>sum+(Number.isFinite(boardDuration(b))?healthRate(s.maintenance.cores[i])/boardDuration(b):0),0);
 const boardRamRate=b=>s.boardHardware[b]?.ram>0?(4+s.boardHardware[b].ram*4)*healthRate(s.maintenance?.boards?.[b]?.ram??100):0;
-const rackDemand=r=>s.boardSlots.reduce((sum,slot,b)=>rackForBoard(b)===r?sum+7*ownedOn(b)+18*s.boardHardware[b].gpu+12:sum,0);
+const rackDemand=r=>{
+ const hardware=s.boardSlots.reduce((sum,slot,b)=>{
+  if(rackForBoard(b)!==r)return sum;
+  const board=s.boardHardware[b];if(!board)return sum;
+  const memoryGB=board.ram>0?4+board.ram*4:0;
+  return sum+12+7*ownedOn(b)+18*board.gpu+Math.ceil(memoryGB/8)*3;
+ },0);
+ const fans=s.rackHardware[r]?.cooling||0;
+ return hardware+(fans>0?8+fans*4:0);
+};
 const rackSupply=r=>(s.rackHardware[r].power>0?85+s.rackHardware[r].power*25:0)*(s.eventActive&&s.eventType==="psu"&&r===s.eventRack?.65:1);
 const rackPowerFactor=r=>rackSupply(r)>0?Math.min(1,rackSupply(r)*healthRate(s.maintenance?.racks[r]?.power??100)/Math.max(1,rackDemand(r))):0;
 const rackThermalFactor=r=>s.rackHardware[r].cooling<1?0:(s.rackHardware[r].heat>85?.45:s.rackHardware[r].heat>72?.7:1)*healthRate(s.maintenance?.racks[r]?.cooling??100);
@@ -647,7 +656,7 @@ function applyIssue(button,issue){
  if(issue.level){button.classList.add(issue.level===2?"issue-critical":"issue-warn");button.title=issue.label;button.setAttribute("aria-label",button.textContent+" — "+issue.label);}
 }
 function render(){
-if(!s.maintenance)initializeManagement();refreshSchedulingAnalytics();$("workloadMixLabel").textContent="CPU "+workloadMix()[0]+"% • GPU "+workloadMix()[1]+"% • Hybrid "+workloadMix()[2]+"%";if(!s.researchUnlocks)s.researchUnlocks={cpu:0};reconcileHardwareHealth();refreshHardwareTransaction();if(!$("researchModal").hidden){for(const row of $("researchProjects").children){const button=row.children[1];if(button&&button.dataset?.tech){const tech=button.dataset.tech,t=researchTier(tech),cost=RESEARCH_PATHS[tech].prices[t];button.disabled=cost===undefined||s.credits<cost||s.maintenance.bankrupt;}}}if(s.maintenance.bankrupt)showGameOver();
+if(!s.maintenance)initializeManagement();refreshSchedulingAnalytics();$("workloadTitleLabel").textContent="WORKLOAD MIX • L"+researchTier("scheduling")+"/3";$("workloadMixLabel").textContent="CPU "+workloadMix()[0]+"% • GPU "+workloadMix()[1]+"% • Hybrid "+workloadMix()[2]+"%";if(!s.researchUnlocks)s.researchUnlocks={cpu:0};reconcileHardwareHealth();refreshHardwareTransaction();if(!$("researchModal").hidden){for(const row of $("researchProjects").children){const button=row.children[1];if(button&&button.dataset?.tech){const tech=button.dataset.tech,t=researchTier(tech),cost=RESEARCH_PATHS[tech].prices[t];button.disabled=cost===undefined||s.credits<cost||s.maintenance.bankrupt;}}}if(s.maintenance.bankrupt)showGameOver();
 $("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(gpuTotal()/gpuJobSeconds(),gpuTotal()?Math.min(effectiveIngress()*.35,gpuTotal()*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
 $("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=selectedHardware().clock;
 const currentPower=rackPowerFactor(selectedRack),currentCooling=rackThermalFactor(selectedRack),perf=currentPower*currentCooling,installed=rackForBoard(selectedBoard)===selectedRack;
