@@ -8,6 +8,7 @@ svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-ra
 <header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
 <main>
 <div id="welcome" class="panel" hidden role="status" aria-live="polite" style="border-color:#36bc8d"><strong style="color:#66efb5">Welcome back, Operator!</strong><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div>
+<div class="buttons" style="margin:9px 0" id="boardTabs"></div>
 <svg id="rig" viewBox="0 0 1000 390" role="img" aria-label="Requests flow from ingress to individual CPU cores and then to billing">
 <defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#1b3844" stroke-width=".7" fill="none"/></pattern></defs><rect width="1000" height="390" fill="url(#grid)"/>
 <path d="M125 174H300M700 174H840" stroke="#2794b7" stroke-width="3" stroke-dasharray="9 7"/>
@@ -52,6 +53,7 @@ svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-ra
 "use strict";
 const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg",KEY="compute-empire-prototype-v1";
 const MAX_OFFLINE_SECONDS=24*60*60, REQUESTS_PER_SECOND=6, TOKENS_PER_REQUEST=5, CREDITS_PER_REQUEST=.5;
+let selectedBoard=0;
 const s={credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0};
 function valid(v,fall,max){return typeof v==="number"&&Number.isFinite(v)&&v>=0?Math.min(v,max):fall;}
 function offlineResume(x){
@@ -96,6 +98,7 @@ function load(){
       if(Number.isInteger(x.clock))s.clock=Math.max(1,Math.min(50,x.clock));
       for(const [k,min,max] of [["ingress",1,20],["ram",1,20],["cooling",1,20],["gpu",0,8]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
       for(const [k,min,max] of [["boards",1,8],["racks",1,4],["power",1,30],["research",0,20],["contract",0,100000],["incidents",0,100000]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
+      s.boards=Math.max(s.boards,Math.ceil(s.cores/8));s.racks=Math.max(s.racks,Math.ceil(s.boards/2));
       s.contractStart=valid(x.contractStart,s.completed,1e12);s.eventCooldown=valid(x.eventCooldown,0,100000);s.eventActive=Boolean(x.eventActive);
       s.heat=valid(x.heat,35,120);s.gpuCompleted=Math.floor(valid(x.gpuCompleted,0,1e12));
       // Old saves have no queue snapshot. Preserve all other progress.
@@ -145,7 +148,7 @@ let dispatchBudget=Math.floor(ramRate()*dt+s.ramFraction);
 s.ramFraction=(ramRate()*dt+s.ramFraction)%1;
 for(let i=0;i<s.cores;i++){
  const job=s.active[i];
- if(job){job.remaining-=dt;if(job.remaining<=0){s.completed++;s.credits+=CREDITS_PER_REQUEST;s.active[i]=null;particle(380+(i%4)*80,125+Math.floor(i/4)*105,840,174,"#57e5a4");}}
+ if(job){job.remaining-=dt;if(job.remaining<=0){s.completed++;s.credits+=CREDITS_PER_REQUEST;s.active[i]=null;if(Math.floor(i/8)===selectedBoard)particle(380+(i%4)*80,125+Math.floor((i%8)/4)*105,840,174,"#57e5a4");}}
 }
 // Distribute RAM permits fairly: sparse budgets must not always favor Core 1.
 while(dispatchBudget>0&&s.queue.length){
@@ -156,7 +159,7 @@ while(dispatchBudget>0&&s.queue.length){
  }
  if(chosen<0)break;
  s.queue.shift();s.active[chosen]={remaining:duration()};
- particle(280,174,380+(chosen%4)*80,125+Math.floor(chosen/4)*105,"#50cbff");
+ if(Math.floor(chosen/8)===selectedBoard)particle(280,174,380+(chosen%4)*80,125+Math.floor((chosen%8)/4)*105,"#50cbff");
  s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
 for(let i=0;i<s.gpu;i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;s.credits+=0.75;particle(850,305,970,174,"#a998ff");}}
@@ -209,7 +212,10 @@ $("gpuQueueLabel").textContent="GPU QUEUE "+s.gpuQueue.length;
 $("ramLabel").textContent="RAM "+(4*s.ram+4)+" GB";
 $("heatLabel").textContent="THERMAL "+s.heat.toFixed(0)+"°C"+(thermalFactor()<1?" • THROTTLED":"");
 $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
-const g=$("cores");g.replaceChildren();for(let i=0;i<8;i++){let x=330+(i%4)*88,y=94+Math.floor(i/4)*105,on=i<s.cores,busy=!!s.active[i];g.append(node("rect",{x,y,width:76,height:83,rx:6,fill:!on?"#111d27":busy?"#185f4b":"#19403d",stroke:!on?"#3a5360":busy?"#60ffb5":"#4ca49a","stroke-width":2}));g.append(node("text",{x:x+38,y:y+30,fill:on?"#b8ffdb":"#647c85","text-anchor":"middle","font-size":15},"CORE "+(i+1)));g.append(node("text",{x:x+38,y:y+55,fill:busy?"#61ffba":"#77989c","text-anchor":"middle","font-size":13},on?(busy?"● BUSY":"IDLE"):"LOCKED"));}
+const tabs=$("boardTabs");tabs.replaceChildren();
+for(let b=0;b<s.boards;b++){const btn=document.createElement("button");btn.textContent="BOARD "+(b+1)+(b===selectedBoard?" • VIEWING":"");btn.type="button";btn.onclick=()=>{selectedBoard=b;render();};tabs.append(btn);}
+selectedBoard=Math.min(selectedBoard,s.boards-1);
+const g=$("cores");g.replaceChildren();for(let slot=0;slot<8;slot++){let i=selectedBoard*8+slot,x=330+(slot%4)*88,y=94+Math.floor(slot/4)*105,on=i<s.cores,busy=!!s.active[i];g.append(node("rect",{x,y,width:76,height:83,rx:6,fill:!on?"#111d27":busy?"#185f4b":"#19403d",stroke:!on?"#3a5360":busy?"#60ffb5":"#4ca49a","stroke-width":2}));g.append(node("text",{x:x+38,y:y+30,fill:on?"#b8ffdb":"#647c85","text-anchor":"middle","font-size":15},"CORE "+(i+1)));g.append(node("text",{x:x+38,y:y+55,fill:busy?"#61ffba":"#77989c","text-anchor":"middle","font-size":13},on?(busy?"● BUSY":"IDLE"):"LOCKED"));}
 const p=$("particles");p.replaceChildren();for(let i=0;i<Math.min(s.queue.length,12);i++)p.append(node("circle",{cx:282-(i%8)*14,cy:174-Math.floor(i/8)*15,r:4,fill:"#ffbf49"}));for(const a of s.particles)p.append(node("circle",{cx:a.x+(a.x2-a.x)*a.t,cy:a.y+(a.y2-a.y)*a.t,r:5,fill:a.color}));}
 for(const [key,button,, ,base] of [["ingress","ingressBuy",0,0,30],["ram","ramBuy",0,0,35],["cooling","coolBuy",0,0,40],["gpu","gpuBuy",0,0,75]])$(button).onclick=()=>{const max=key==="gpu"?8:20,cost=price(base,key==="gpu"?s[key]:s[key]-1);if(s[key]<max&&s.credits>=cost){s.credits-=cost;s[key]++;save();render();}};
 function buy(cost,action){if(s.credits>=cost){s.credits-=cost;action();save();render();}}
@@ -223,7 +229,7 @@ $("coreBuy").onclick=()=>{let c=costCore();if(s.cores<Math.min(32,s.boards*8)&&s
 $("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c){s.credits-=c;s.clock++;save();render();}};
 $("pause").onclick=()=>{s.paused=!s.paused;render();};
 $("welcomeDismiss").onclick=()=>{$("welcome").hidden=true;};
-$("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,dispatchCursor:0,ramFraction:0,completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});$("welcome").hidden=true;save();render();};
+$("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;selectedBoard=0;Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,dispatchCursor:0,ramFraction:0,completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});$("welcome").hidden=true;save();render();};
 document.addEventListener("visibilitychange",()=>{last=performance.now();if(document.hidden){save();s.paused=true;}else{s.paused=false;load();}});
 let last=0;function loop(t){if(last)step(Math.min(.1,(t-last)/1000));last=t;render();requestAnimationFrame(loop);}load();requestAnimationFrame(loop);
 })();
