@@ -94,7 +94,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <rect id="gpuBox" x="792" y="326" width="165" height="134" rx="10" fill="#161e39" stroke="#aa92ea" stroke-width="2"/>
 <text x="874" y="345" text-anchor="middle" fill="#c1b2ff">GPU ACCELERATOR</text>
 <text id="gpuLabel" x="874" y="363" text-anchor="middle" fill="#bbaffb" font-size="14">0 GPU</text>
-<text id="gpuQueueLabel" x="874" y="452" text-anchor="middle" fill="#a8a3c9" font-size="13">GPU QUEUE 0</text><g id="gpuCards"></g>
+<text id="gpuQueueLabel" x="874" y="456" text-anchor="middle" fill="#a8a3c9" font-size="13">GPU QUEUE 0</text><g id="gpuCards"></g>
 <rect id="powerNode" x="18" y="380" width="174" height="69" rx="8" fill="#12362d" stroke="#48c49d" stroke-width="2"/>
 <text x="105" y="402" fill="#a5f6c9" text-anchor="middle">PSU / POWER</text><text id="powerLabel" x="105" y="429" fill="#a4edc4" text-anchor="middle">0W / 0W</text>
 <text id="contractLabel" x="348" y="390" fill="#f2c575" font-size="12">CONTRACT 1</text>
@@ -345,9 +345,9 @@ const rackHasSelectedBoard=Math.floor(s.boardSlots[selectedBoard]/2)===selectedR
 $("rig").style.opacity=rackHasSelectedBoard?"1":".35";
 const gpuCards=$("gpuCards");if(gpuCards){
  gpuCards.replaceChildren();
- const count=Math.min(s.gpu,8),gap=count>5?10:13,barHeight=count>5?7:9;
+ const count=Math.min(s.gpu,8),gap=count>5?9:12,barHeight=count>5?6:8;
  for(let k=0;k<count;k++){
-  const y=374+k*gap,busy=!!s.gpuActive[k],progress=busy?Math.max(0,Math.min(1,1-s.gpuActive[k]/gpuJobSeconds())):0;
+  const y=371+k*gap,busy=!!s.gpuActive[k],progress=busy?Math.max(0,Math.min(1,1-s.gpuActive[k]/gpuJobSeconds())):0;
   gpuCards.append(node("rect",{x:803,y,width:140,height:barHeight,rx:2,fill:"#283155",stroke:busy?"#d6a8ff":"#675a92","stroke-width":.8}));
   gpuCards.append(node("rect",{x:805,y:y+1,width:busy?Math.max(5,136*progress):0,height:barHeight-2,rx:2,fill:"#c695ff"}));
   if(busy)gpuCards.append(node("circle",{cx:805+Math.max(5,136*progress),cy:y+barHeight/2,r:2.5,fill:"#edc9ff"}));
