@@ -518,3 +518,6 @@ Papa's RemoteHand screenshot showed the independently scrollable Data Center / R
 
 ## Drag-safe modal outside dismissal — October 31, 2026
 Papa observed modal dismissal after pressing within a confirmation dialog, dragging outside, and releasing. Replaced generic backdrop click dismissal with explicit pointer-down/up verification on the SAME overlay, same pointer ID, left button, and max six-pixel movement. Drags originating inside dialogs no longer close them, while deliberate backdrop clicks still dismiss permitted overlays. Existing mandatory company setup/bankruptcy protection and keyboard shortcuts remain. Game commit 803f939, embedded Arcade copy 9eecd4f; JavaScript syntax parsed. RemoteHand pointer acceptance pending; PR #1 unmerged.
+
+## Rack scrollbar gutter only when needed — October 31, 2026
+Papa's Chrome screenshot showed a persistent blank stripe on the right side of the rack sidebar when its contents did not overflow. Root cause was CSS `scrollbar-gutter:stable` reserving space even without a scrollbar. Changed integrated `ui/compute-empire.html` sidebar to `scrollbar-gutter:auto` while preserving overflow-y:auto and themed scrollbars. Code commit 45e2838, Arcade embedded panel synced at b992ac5. JavaScript parsing passed; Windows RemoteHand visual acceptance pending. No save/gameplay changes and Draft PR #1 remains unmerged.
