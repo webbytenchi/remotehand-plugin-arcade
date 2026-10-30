@@ -53,7 +53,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 #coreGlow{pointer-events:none}
 
 .welcome-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,7,15,.78);display:grid;place-items:center;padding:16px;backdrop-filter:blur(5px)}.welcome-overlay[hidden]{display:none!important}.welcome-dialog{background:#092333;border:1px solid #42dba9;box-shadow:0 0 35px #0a766b77;max-width:530px;width:100%;padding:24px;border-radius:13px}.welcome-dialog h2{margin:0 0 14px;color:#68ffbf;font-size:20px}.welcome-dialog p{line-height:1.7;color:#c7e8ee}.welcome-dialog button{background:#175548;border-color:#50e6af}
-.rack-card{display:flex;align-items:center;gap:10px;min-height:60px;text-align:left}.rack-icon{width:35px;height:42px;border:1px solid #55c9d5;border-radius:4px;background:#0a2534;padding:4px;display:flex;flex-direction:column;gap:3px}.rack-icon i{display:block;height:6px;border:1px solid #40cdbd;background:#12504c;border-radius:1px}.rack-meta{display:flex;flex-direction:column;gap:4px}.rack-meta strong{color:#cbf7ff}.rack-meta span{font-size:11px;color:#80bacc}.expansion{grid-template-columns:repeat(4,minmax(170px,1fr))}.section-icon{display:inline-grid;place-items:center;color:#66e7ef;border:1px solid #287f93;background:#092d3b;border-radius:5px;min-width:23px;height:23px;margin-right:6px;font-size:17px;vertical-align:middle}.subsystem .section-icon{margin-bottom:5px}@media(max-width:900px){.expansion{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){.expansion{grid-template-columns:1fr}}.board-card,.rack-card{position:relative;padding-right:22px!important}.board-card.issue-warn:after,.rack-card.issue-warn:after,.board-card.issue-critical:after,.rack-card.issue-critical:after{content:"";position:absolute;right:10px;top:10px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 7px currentColor}.issue-warn:after{background:#ffae4e;color:#ffae4e}.issue-critical:after{background:#ff5264;color:#ff5264}.management{margin-top:12px}.management-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.manage-item{border:1px solid #316174;padding:8px;margin:7px 0;border-radius:7px;display:flex;justify-content:space-between;gap:8px;align-items:center}.manage-item .controls{display:flex;gap:5px;flex-wrap:wrap}.manage-item button{padding:5px 10px}.manage-item progress{width:100px;accent-color:#57d4ad}.manage-item small{display:block}.ledger-line{font-size:12px;padding:5px;border-bottom:1px solid #23495a}.finance-deficit{color:#f3ac70}.bankrupt{color:#ff7474;font-weight:bold}@media(max-width:800px){.management-grid{grid-template-columns:1fr}}</style></head><body>
+.rack-card{display:flex;align-items:center;gap:10px;min-height:60px;text-align:left}.rack-icon{width:35px;height:42px;border:1px solid #55c9d5;border-radius:4px;background:#0a2534;padding:4px;display:flex;flex-direction:column;gap:3px}.rack-icon i{display:block;height:6px;border:1px solid #40cdbd;background:#12504c;border-radius:1px}.rack-meta{display:flex;flex-direction:column;gap:4px}.rack-meta strong{color:#cbf7ff}.rack-meta span{font-size:11px;color:#80bacc}.expansion{grid-template-columns:repeat(4,minmax(170px,1fr))}.section-icon{display:inline-grid;place-items:center;color:#66e7ef;border:1px solid #287f93;background:#092d3b;border-radius:5px;min-width:23px;height:23px;margin-right:6px;font-size:17px;vertical-align:middle}.subsystem .section-icon{margin-bottom:5px}@media(max-width:900px){.expansion{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){.expansion{grid-template-columns:1fr}}.board-card,.rack-card{position:relative;padding-right:22px!important}.board-card.issue-warn:after,.rack-card.issue-warn:after,.board-card.issue-critical:after,.rack-card.issue-critical:after{content:"";position:absolute;right:10px;top:10px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 7px currentColor}.issue-warn:after{background:#ffae4e;color:#ffae4e}.issue-critical:after{background:#ff5264;color:#ff5264}.management{margin-top:12px}.management [hidden]{display:none!important}.management-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.manage-item{border:1px solid #316174;padding:8px;margin:7px 0;border-radius:7px;display:flex;justify-content:space-between;gap:8px;align-items:center}.manage-item .controls{display:flex;gap:5px;flex-wrap:wrap}.manage-item button{padding:5px 10px}.manage-item progress{width:100px;accent-color:#57d4ad}.manage-item small{display:block}.ledger-line{font-size:12px;padding:5px;border-bottom:1px solid #23495a}.finance-deficit{color:#f3ac70}.bankrupt{color:#ff7474;font-weight:bold}@media(max-width:800px){.management-grid{grid-template-columns:1fr}}</style></head><body>
 <header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
 <main>
 <div id="welcome" class="welcome-overlay" hidden><div class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeDetail"><h2 id="welcomeTitle">Welcome back, Operator!</h2><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div></div>
@@ -137,10 +137,10 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <section><h3><span class="section-icon" aria-hidden="true">⚠</span> SYSADMIN EVENTS</h3><p id="eventStats"></p><button id="eventButton">Resolve incident</button></section>
 </div>
 <section class="panel management" id="managementPanel">
-<h2>🛠 HARDWARE MAINTENANCE & STAFF</h2><p>Health degrades slowly with use. Repair individual parts, or sell for half their purchase cost. Hire technicians to resolve incidents automatically.</p>
+<h2>🛠 DATA CENTER OPERATIONS</h2><div class="buttons"><button id="manageTab" type="button">Maintenance & Staff</button><button id="reportTab" type="button">Reports</button></div><div id="manageView"><p>Health degrades slowly with use. Repair individual parts, or sell for half their purchase cost. Hire technicians to resolve incidents automatically.</p>
 <div class="management-grid"><div><h3>Selected hardware</h3><div id="componentManager"></div></div>
 <div><h3>Sysadmin recruitment</h3><div id="staffManager"></div></div></div>
-<h3>📋 Operations log</h3><div id="opsLog"></div><p id="financeStatus"></p>
+</div><div id="reportView" hidden><h3>📋 Operations & Financial Reports</h3><div id="opsLog"></div><p id="financeStatus"></p><div id="reportBreakdown"></div></div>
 <button id="newEmpire" type="button" hidden>Start New Empire</button></section>
 <div class="subsystems">
 <div class="subsystem" id="ingressPanel">INGRESS <strong id="ingressStats">6 req/s</strong><p>Controls arrival throughput and visibly queues waiting requests.</p><button id="ingressBuy"></button></div>
@@ -251,6 +251,7 @@ function renderManagement(){managementRefreshAt=s.maintenance.playSeconds;
  const log=$("opsLog");log.replaceChildren();for(const entry of m.logs.slice(-12).reverse()){const line=document.createElement("div");line.className="ledger-line";line.textContent="T+"+Math.floor(entry.at)+"s • "+entry.message;log.append(line);}
  $("financeStatus").textContent="Employees: "+m.employees.length+" • Salary $"+m.employees.reduce((n,id)=>n+staffTypes[id].salary,0).toFixed(2)+"/s • Lifetime expenses $"+m.expenses.toFixed(2)+" • Repairs/parts $"+m.parts.toFixed(2)+(m.bankrupt?" • BANKRUPT":"")+(s.credits<0?" • Loss warning — 60s grace before bankruptcy":"");
  $("financeStatus").className=s.credits<0?"finance-deficit":"";
+ $("reportBreakdown").textContent="Total expenses: $"+m.expenses.toFixed(2)+" • Salaries: $"+m.wages.toFixed(2)+" • Repairs/parts: $"+m.parts.toFixed(2)+" • Utilities: $"+Math.max(0,m.expenses-m.wages-m.parts).toFixed(2)+" • Cash: $"+s.credits.toFixed(2)+" • Logged incidents resolved: "+s.incidents;
  $("newEmpire").hidden=!m.bankrupt;
 }
 function valid(v,fall,max){return typeof v==="number"&&Number.isFinite(v)&&v>=0?Math.min(v,max):fall;}
@@ -292,7 +293,7 @@ function load(){
     if(x&&x.version===1){
       s.credits=valid(x.credits,0,1e12);
       s.completed=Math.floor(valid(x.completed,0,1e12));
-      if(Number.isInteger(x.cores))s.cores=Math.max(2,Math.min(32,x.cores));
+      if(Number.isInteger(x.cores))s.cores=Math.max(0,Math.min(32,x.cores));
       if(Number.isInteger(x.clock))s.clock=Math.max(1,Math.min(50,x.clock));
       for(const [k,min,max] of [["ingress",1,20],["ram",1,64],["cooling",1,20],["gpu",0,8]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
       for(const [k,min,max] of [["boards",1,8],["racks",1,4],["power",1,30],["research",0,20],["contract",0,100000],["incidents",0,100000]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
@@ -317,7 +318,7 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%8);
         return typeof remaining==="number"&&Number.isFinite(remaining)&&remaining>0?{remaining:Math.min(60,remaining)}:null;
       });
       s.gpuActive=Array.from({length:gpuTotal()},(_,i)=>valid(x.gpuActiveTimes?.[i],0,60));
-      s.dispatchCursor=Math.floor(valid(x.dispatchCursor,0,7))%s.cores;
+      s.dispatchCursor=Math.floor(valid(x.dispatchCursor,0,7))%Math.max(1,s.cores);
       s.ramFraction=valid(x.ramFraction,0,0.999999);s.boardFractions=Array.from({length:s.boards},(_,i)=>valid(x.boardFractions?.[i],0,.999999));
       s.arrival=valid(x.arrival,0,0.999999);
       s.gpuArrival=valid(x.gpuArrival,0,0.999999);
@@ -604,6 +605,8 @@ $("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c&&rackForBoard(selec
 $("pause").onclick=()=>{s.paused=!s.paused;last=performance.now();render();};
 $("devCredits").onclick=()=>{s.credits=Math.min(1e12,s.credits+1000000);save();render();};
 $("welcomeDismiss").onclick=()=>{$("welcome").hidden=true;};
+$("manageTab").onclick=()=>{$("manageView").hidden=false;$("reportView").hidden=true;};
+$("reportTab").onclick=()=>{$("manageView").hidden=true;$("reportView").hidden=false;renderManagement();};
 $("newEmpire").onclick=()=>{$("reset").onclick();};
 $("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();$("welcome").hidden=true;save();render();};
 // Browser tab changes must never silently pause or repeatedly reload a live save.
