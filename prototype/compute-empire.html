@@ -466,7 +466,7 @@ function renderResearchLab(){
  top.append(queue);list.append(top);
  for(const [key,tree] of Object.entries(RESEARCH_PATHS)){
   const tier=researchTier(key),jobs=[s.researchActive,...s.researchQueue].filter(j=>j?.key===key),next=jobs.length?jobs.at(-1).tier+1:tier;
-  const row=document.createElement("div");row.className="research-row",info=document.createElement("div");
+  const row=document.createElement("div"),info=document.createElement("div");row.className="research-row";
   info.textContent=tree.name+" — "+tree.levels[tier]+(next<tree.levels.length-1?" → "+tree.levels[next+1]:" • MAX");
   const btn=document.createElement("button");btn.dataset.tech=key;
   const cost=tree.prices[next];btn.textContent=cost===undefined?"MAXED":"Queue $"+cost.toLocaleString()+" • "+researchTime(researchDuration(key,next));
