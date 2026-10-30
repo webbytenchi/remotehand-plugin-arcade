@@ -137,3 +137,24 @@ Rack topology uses compact illustrated rack cards with selected highlight. GPU p
 
 ## GPU dual-column layout and RAM limit — 2026-10-30
 Eight GPU progress indicators are now arranged 2 columns x 4 rows within their accelerator box. RAM upgrade cap raised from level 20 (84 GB) to level 64 (260 GB), preserving the original formula 4 + 4 × RAM level and existing pricing/progress; other limits unchanged. Loading old saves is backward-compatible with increased RAM cap. Mocked UI check with eight GPUs and RAM level 20 produced 16 progress SVG elements, 84 GB status, enabled RAM upgrade, and no JS errors. GitHub commit 327a1e3, browser acceptance pending, no merge.
+
+## Ownership redesign decision — 2026-10-30 (design, not implemented)
+
+Papa confirmed physical resource ownership for the next milestone:
+- **Per motherboard:** CPU core slots, RAM amount/bandwidth, clock level, and GPU units/processing.
+- **Per rack:** PSU capacity and radiator/cooling level (shared across the rack's installed motherboards).
+- **Data-center-wide:** Credits, contracts, ingress, research, rack inventory, achievements, and overall billing.
+- Each rack owns **two independently selectable board slots**. A board upgrade must affect only the selected board; a PSU/cooling upgrade must affect only the selected rack.
+- Status and warning indicators should identify the affected rack or board. Rack power shortage affects only its boards. Rack cooling faults affect only its boards; unrelated racks remain operational.
+- GPU requests should be scheduled among boards with GPU capacity, and CPU requests among cores of the owning boards. Keep actual board-specific queues and routing legible.
+
+### Save migration requirements
+Current v1 save has global `ram`, `clock`, `gpu`, `power`, `cooling` and a scalar `heat`. These are **not** yet locally owned. Before enabling the new simulation, migrate atomically from a validated snapshot into explicit per-board and per-rack records, while preserving purchase value, installed cores, currency, queued work and completed counts. Do not multiply purchased upgrades merely because multiple boards or racks exist. An appropriate conservative mapping is: legacy RAM/clock/GPU to the first installed motherboard, legacy PSU/cooling to the first rack, base values on new hardware, with visible migration notice and optional allocation/reassignment later. Support old saves and retain a recoverable backup of their exact original data. Validate migration idempotence and offline processing semantics with multiple racks; avoid a release until tested.
+
+### Implementation sequencing
+1. Add versioned physical ownership model and non-destructive save migration + rollback tests.
+2. Switch simulation throughput/heat/power and request scheduling to board/rack-local calculations.
+3. Update upgrade buttons to target selected board/rack, per-system status and diagram.
+4. Test multi-rack throttling/isolation, offline earnings, and local save recovery.
+
+**Status:** architectural decision recorded only. Existing prototype behavior has NOT yet been migrated; no release or merge.
