@@ -145,6 +145,16 @@ select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px
 
     <section id="gameGrid" class="game-grid" aria-label="Games">
       <article class="game-card available">
+        <div class="card-art empire-art" aria-hidden="true"><span>▦</span><span>⚙</span><span>▤</span></div>
+        <div class="card-copy">
+          <div class="card-heading"><h3>Compute Empire</h3><span class="tag">MVP</span></div>
+          <p>Build a data center, recruit teams, research hardware, and deliver client contracts.</p>
+          <div class="best" id="empireBest">Best credits: No record yet</div>
+        </div>
+        <button class="primary play-btn" data-game="compute-empire" type="button">Play Compute Empire</button>
+      </article>
+
+      <article class="game-card available">
         <div class="card-art snake-art" aria-hidden="true"><span>●</span><span>●</span><span>●</span><span>◆</span></div>
         <div class="card-copy">
           <div class="card-heading"><h3>Snake</h3><span class="tag">v0.1.1</span></div>
@@ -162,16 +172,6 @@ select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px
           <div class="best" id="mineBest">No score yet</div>
         </div>
         <button class="primary play-btn" data-game="minesweeper" type="button">Play Minesweeper</button>
-      </article>
-
-      <article class="game-card available">
-        <div class="card-art empire-art" aria-hidden="true"><span>▦</span><span>⚙</span><span>▤</span></div>
-        <div class="card-copy">
-          <div class="card-heading"><h3>Compute Empire</h3><span class="tag">MVP</span></div>
-          <p>Build a data center, recruit teams, research hardware, and deliver client contracts.</p>
-          <div class="best">Offline management simulation · Auto-save</div>
-        </div>
-        <button class="primary play-btn" data-game="compute-empire" type="button">Play Compute Empire</button>
       </article>
 
       <article class="game-card coming">
@@ -198,11 +198,6 @@ select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px
         <button type="button" disabled>Coming later</button>
       </article>
     </section>
-  </main>
-
-    <main id="computeEmpireView" class="view empire-view" hidden>
-    <section class="game-toolbar"><div><strong>Compute Empire</strong><span>Offline data-center management · progress saved in this Arcade panel</span></div></section>
-    <iframe id="computeEmpireFrame" title="Compute Empire game" loading="lazy" src="compute-empire.html" referrerpolicy="no-referrer"></iframe>
   </main>
 
   <main id="snakeView" class="view game-view" hidden>
@@ -326,7 +321,6 @@ select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px
     home: document.getElementById("homeView"),
     snake: document.getElementById("snakeView"),
     minesweeper: document.getElementById("minesweeperView"),
-    "compute-empire": document.getElementById("computeEmpireView"),
     scores: document.getElementById("scoresView")
   };
   const viewTitle = document.getElementById("viewTitle");
@@ -642,6 +636,14 @@ select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px
     data.scores.sort((a, b) => b.scoreValue - a.scoreValue || String(a.achievedAt).localeCompare(String(b.achievedAt)));
     data.scores = data.scores.slice(0, 10);
     await setSnakeScores(data);
+    try {
+      const best = JSON.parse(localStorage.getItem("compute-empire-best-credits-v1") || "null");
+      document.getElementById("empireBest").textContent = best && Number.isFinite(best.credits)
+        ? "Best credits: $" + best.credits.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) + (best.companyName ? " • " + best.companyName : "")
+        : "Best credits: No record yet";
+    } catch (error) {
+      document.getElementById("empireBest").textContent = "Best credits: No record yet";
+    }
     await refreshHomeBests();
   }
 
@@ -1290,7 +1292,7 @@ select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px
       showView("minesweeper", "Minesweeper");
       resetMines();
     } else if (game === "compute-empire") {
-      showView("compute-empire", "Compute Empire");
+      window.location.assign("compute-empire.html");
     }
   });
 
