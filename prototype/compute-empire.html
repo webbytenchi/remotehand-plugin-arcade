@@ -421,7 +421,7 @@ if(signature!==navigationSignature){
  }
 }
 }
-for(const [key,button,, ,base] of [["ingress","ingressBuy",0,0,30],["ram","ramBuy",0,0,35],["cooling","coolBuy",0,0,40],["gpu","gpuBuy",0,0,75]])$(button).onclick=()=>{const max=key==="gpu"?8:20,cost=price(base,key==="gpu"?s[key]:s[key]-1);if(s[key]<max&&s.credits>=cost){s.credits-=cost;s[key]++;save();render();}};
+for(const [key,button,, ,base] of [["ingress","ingressBuy",0,0,30],["ram","ramBuy",0,0,35],["cooling","coolBuy",0,0,40],["gpu","gpuBuy",0,0,75]])$(button).onclick=()=>{const max=key==="gpu"?8:key==="ram"?64:20,cost=price(base,key==="gpu"?s[key]:s[key]-1);if(s[key]<max&&s.credits>=cost){s.credits-=cost;s[key]++;save();render();}};
 function buy(cost,action){if(s.credits>=cost){s.credits-=cost;action();save();render();}}
 $("buyBoard").onclick=()=>{if(s.boards<Math.min(8,s.racks*2)){const slot=[selectedRack*2,selectedRack*2+1].find(v=>boardIn(v)<0);if(slot!==undefined)buy(price(600,s.boards-1),()=>{s.boardSlots.push(slot);s.boards++;selectedBoard=s.boards-1;});}};
 $("buyRack").onclick=()=>{if(s.racks<4)buy(price(3000,s.racks-1),()=>{s.racks++;selectedRack=s.racks-1;navigationSignature="";});};
