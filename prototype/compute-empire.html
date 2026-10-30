@@ -622,7 +622,7 @@ let dispatchBudget=Math.floor(ramRate()*dt+s.ramFraction);const permits=s.boardH
 s.ramFraction=(ramRate()*dt+s.ramFraction)%1;
 for(let i=0;i<s.cores;i++){
  const job=s.active[i];
- if(job){const b=coreBoard(i),rack=rackForBoard(b),factor=rackPowerFactor(rack)*rackThermalFactor(rack)*healthRate(s.maintenance.cores[i]);if(factor<=0)continue;job.remaining-=dt*factor;if(job.remaining<=0){if(job.hybrid){if(s.gpuQueue.length<5000)s.gpuQueue.push({id:job.id,hybrid:true,sourceType:job.sourceType});}else{s.completed++;s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);}s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[389+(coreSlot(i)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(i)/4)*(compactCores()?49:102)],[694,250],[710,250],[710,85],[923,85],[923,119]],"#57e5a4");}}
+ if(job){const b=coreBoard(i),rack=rackForBoard(b),factor=rackPowerFactor(rack)*rackThermalFactor(rack)*healthRate(s.maintenance.cores[i]);if(factor<=0)continue;job.remaining-=dt*factor;if(job.remaining<=0){if(job.hybrid){if(s.gpuQueue.length<5000)s.gpuQueue.push({id:job.id,hybrid:true,sourceType:job.sourceType});}else{s.completed++;audioPlay("processing");s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);}s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[389+(coreSlot(i)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(i)/4)*(compactCores()?49:102)],[694,250],[710,250],[710,85],[923,85],[923,119]],"#57e5a4");}}
 }
 // Distribute RAM permits fairly: sparse budgets must not always favor Core 1.
 while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
@@ -880,7 +880,7 @@ $("resetConfirm").onclick=()=>{if($("resetPhrase").value!=="RESET")return;$("res
 // Browser tab changes must never silently pause or repeatedly reload a live save.
 // Generated Web Audio effects; never require downloaded assets.
 const AUDIO_KEY="compute-empire-audio-v1";
-let audioContext=null,audioBus=null,ambientOsc=null,ambientGain=null,audioAmbientElapsed=0, lastAudioClick=0;
+let audioContext=null,audioBus=null,ambientOsc=null,ambientGain=null,audioAmbientElapsed=0, lastAudioClick=0,lastProcessingSound=0;
 const audioSettings={enabled:false,volume:.35,effects:true,ambient:true};
 try{const cfg=JSON.parse(localStorage.getItem(AUDIO_KEY)||"null");if(cfg&&typeof cfg==="object"){audioSettings.enabled=cfg.enabled===true;audioSettings.volume=Math.max(0,Math.min(1,Number(cfg.volume)||0));audioSettings.effects=cfg.effects!==false;audioSettings.ambient=cfg.ambient!==false;}}catch{}
 function audioPersist(){try{localStorage.setItem(AUDIO_KEY,JSON.stringify(audioSettings));}catch{}}
@@ -894,6 +894,7 @@ function audioTone(freq,duration=.10,type="sine",volume=.4,delay=0,toFreq=null){
 function audioPlay(kind){
  if(!audioSettings.enabled||!audioSettings.effects)return;
  if(kind==="click"){const now=performance.now();if(now-lastAudioClick<65)return;lastAudioClick=now;audioTone(540,.045,"triangle",.18,0,380);}
+ else if(kind==="processing"){const now=performance.now();if(now-lastProcessingSound<850)return;lastProcessingSound=now;audioTone(290,.035,"sine",.06,0,440);}
  else if(kind==="upgrade"){audioTone(440,.09,"triangle",.25);audioTone(660,.13,"triangle",.25,.09);}
  else if(kind==="sell")audioTone(520,.12,"triangle",.2,0,290);
  else if(kind==="contract"){audioTone(523,.12,"sine",.4);audioTone(659,.12,"sine",.4,.12);audioTone(784,.22,"sine",.45,.24);}
