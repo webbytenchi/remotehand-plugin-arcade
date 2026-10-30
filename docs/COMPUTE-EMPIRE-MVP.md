@@ -38,3 +38,24 @@ This isolated HTML deliberately uses `localStorage` to make instant standalone t
 - Normal progress is saved every five active seconds, on upgrades and on page hide; reset requires explicit confirmation.
 - Browser `localStorage` can be deleted by browser data clearing. Durable RemoteHand plugin `storage.plugin` integration, update/reinstall lifecycle tests, and recovery from power failure are **not yet implemented or verified**. Don't promise persistence across these plugin lifecycle operations until integration testing passes.
 - Offline capacity uses the restored core count/clock speed; this is a simple economy approximation. Queue, individual in-flight packets and pending jobs intentionally restart empty. Future revisions may model bounded backlog and resource constraints.
+
+## Hardware expansion checkpoint — 2026-10-30
+Four additional modules are now represented in the standalone browser prototype, without altering the released Arcade plugin:
+- **Ingress:** upgradeable incoming request supply (6 requests/s per ingress level); the active workload feeds a bounded CPU queue.
+- **RAM:** upgradeable buffering/dispatch bandwidth; fractional dispatch budget limits how many requests are scheduled onto free CPU cores each simulated second.
+- **Thermal/Cooling:** heat follows core activity; sustained high temperature throttles core processing duration; cooling level improves heat removal.
+- **GPU:** purchase GPU slots to unlock a separate incoming GPU job stream, queue and completion/billing path; GPU processing is represented in a separate panel with purple request particles.
+- Upgrades use credits, are disabled when unaffordable, and carry prices that rise by level. Existing save key and old CPU progression remain intact; new fields default safely on old saves.
+- The welcome-back dialog now displays seconds for short absences.
+- Offline rewards remain a simplified capped-throughput approximation, not a replay of every queue or thermal transition.
+
+### Manual acceptance checklist
+1. **Preserve current save:** Before testing, note credits, cores and clock. Refresh after pulling. Do not press Reset.
+2. **Ingress:** purchase one level and verify arrival capacity and CPU queue behavior.
+3. **RAM:** upgrade to improve CPU dispatch throughput when RAM is limiting.
+4. **Thermal:** watch temperature while CPU cores are working; verify throttling when hot, then upgrade cooling and watch recovery.
+5. **GPU:** buy first GPU and observe purple particles and increasing GPU completed-job count/credits.
+6. Close and reopen; verify all new levels and existing cores, credits, and clock restore. Confirm the welcome-back panel.
+7. Pause/resume; verify work and earnings stop while paused.
+
+This is still **a standalone browser prototype**. No in-Arcade launcher integration, plugin-scoped storage, Windows packaged game, or automated browser acceptance is claimed. The feature branch and draft PR #1 remain unmerged.
