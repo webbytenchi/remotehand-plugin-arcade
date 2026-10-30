@@ -469,7 +469,7 @@ if(signature!==navigationSignature){
    const sequential=true;
    install.textContent="Install next motherboard • $"+cost.toLocaleString()+(cost<baseCost?" (PSU credit)":"");
    install.disabled=!sequential||s.boards>=8||s.credits<cost;
-   install.onclick=()=>{if(!install.disabled&&boardIn(emptySlot)<0&&s.boards<s.racks*2){buy(cost,()=>{s.boardSlots.push(emptySlot);s.boards++;s.boardHardware.push({ram:0,clock:1,gpu:0});s.boardFractions.push(0);});selectedBoard=s.boards-1;navigationSignature="";render();}};
+   install.onclick=()=>{const currentBase=price(600,s.boards-1),first=!s.boardSlots.some(slot=>Math.floor(slot/2)===selectedRack),currentCost=Math.max(0,currentBase-(first&&selectedUtility().power>0?90:0));if(!install.disabled&&boardIn(emptySlot)<0&&s.boards<s.racks*2&&s.credits>=currentCost){buy(currentCost,()=>{s.boardSlots.push(emptySlot);s.boards++;s.boardHardware.push({ram:0,clock:1,gpu:0});s.boardFractions.push(0);});selectedBoard=s.boards-1;navigationSignature="";render();}};
    actions.append(install);navRefs.install={button:install,slot:emptySlot};
    if(!sequential){const note=document.createElement("span");note.textContent="Fill earlier rack slots first";actions.append(note);}
  }
