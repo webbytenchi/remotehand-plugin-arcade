@@ -83,13 +83,13 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <text x="239" y="145" text-anchor="middle" fill="#9ff1d0">RAM / QUEUE</text>
 <text id="ramLabel" x="239" y="180" text-anchor="middle" fill="#9ff1d0" font-size="16">RAM 8 GB</text>
 <text id="qLabel" x="239" y="210" text-anchor="middle" fill="#ffbd5a">QUEUE 0</text>
-<rect id="radiatorNode" x="741" y="119" width="119" height="119" rx="9" fill="#102f36" stroke="#62adcb"/>
+<rect id="radiatorNode" x="741" y="119" width="119" height="133" rx="9" fill="#102f36" stroke="#62adcb"/>
 <text x="800" y="139" text-anchor="middle" fill="#a0e6ef" font-size="12">RADIATOR</text>
 <g id="radiatorFins" stroke="#2e6674" stroke-width="2"><path d="M754 148V225"/><path d="M765 148V225"/><path d="M776 148V225"/><path d="M787 148V225"/><path d="M798 148V225"/><path d="M809 148V225"/><path d="M820 148V225"/><path d="M831 148V225"/><path d="M842 148V225"/></g>
 <g id="fanArray"></g>
 <text id="fanCountLabel" x="800" y="233" text-anchor="middle" fill="#8de9ea" font-size="10">1 FAN</text>
-<rect id="coolNode" x="740" y="254" width="121" height="57" rx="7" fill="#103142" stroke="#378baf"/>
-<text id="heatLabel" x="800" y="277" text-anchor="middle" fill="#a5e5f7" font-size="12">THERMAL 35°C</text><text id="throttleLabel" x="800" y="297" text-anchor="middle" fill="#ffbd78" font-size="11"></text>
+<rect id="coolNode" x="740" y="266" width="121" height="57" rx="7" fill="#103142" stroke="#378baf"/>
+<text id="heatLabel" x="800" y="289" text-anchor="middle" fill="#a5e5f7" font-size="12">THERMAL 35°C</text><text id="throttleLabel" x="800" y="309" text-anchor="middle" fill="#ffbd78" font-size="11"></text>
 <rect x="865" y="119" width="115" height="119" rx="8" fill="#13372d" stroke="#4bd89a" stroke-width="2"/>
 <text x="922" y="157" text-anchor="middle" fill="#8ef1ba">BILLING</text><text id="bill" x="922" y="192" text-anchor="middle" fill="#6ff4aa" font-size="17">$0</text>
 <rect id="gpuBox" x="792" y="326" width="165" height="134" rx="10" fill="#161e39" stroke="#aa92ea" stroke-width="2"/>
@@ -356,7 +356,7 @@ function renderHardwareControls(){
   const gpu=part("board",b,"gpu");hover(802,354,145,78,tips.gpu);pair(792,326,165,gpu,"gpuBuy","GPU",tips.gpu);if(gpu)svgHealth(g,808,438,135,s.maintenance.boards[b].gpu,"GPU",gpu);
  }
  const power=part("rack",r,"power");hover(25,399,115,32,tips.power);pair(18,380,129,power,"buyPower","PSU",tips.power);if(power)svgHealth(g,26,439,112,s.maintenance.racks[r].power,"PSU",power);
- const cool=part("rack",r,"cooling");hover(747,140,106,68,tips.cooling);pair(741,119,119,cool,"coolBuy","Radiator",tips.cooling);if(cool)svgHealth(g,751,239,99,s.maintenance.racks[r].cooling,"Radiator",cool);
+ const cool=part("rack",r,"cooling");hover(747,140,106,68,tips.cooling);pair(741,119,119,cool,"coolBuy","Radiator",tips.cooling);if(cool)svgHealth(g,751,245,99,s.maintenance.racks[r].cooling,"Radiator",cool);
 }
 function showOperations(view){
  $("managementPanel").hidden=false;$("manageView").hidden=view==="reports";$("reportView").hidden=view!=="reports";renderManagement();$("closeOperations").focus();
