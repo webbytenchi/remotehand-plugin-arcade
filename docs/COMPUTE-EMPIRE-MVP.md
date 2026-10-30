@@ -29,3 +29,12 @@ The simulation is virtual and does not stress the actual host CPU. Graphics are 
 
 ## Important technical follow-up
 This isolated HTML deliberately uses `localStorage` to make instant standalone testing possible. RemoteHand's normal panel is an iframe `srcDoc`, and its reliable deployed asset is `ui/index.html` with inline CSS/JS. Do **not** assume external `ui/*.js` or a sibling HTML file is automatically loaded into the packaged plugin. At integration, move this game into the inline bundle, reuse existing `request()` serialization and add a narrowly scoped `compute.get`/`compute.set` bridge for `storage.plugin` with payload limits. Then add regression tests and verify on Windows.
+
+## Persistence and offline earnings checkpoint (2026-10-30)
+- Browser prototype retains the same `compute-empire-prototype-v1` localStorage key; existing credits, upgrades, and completed work are preserved.
+- Save includes `savedAt` timestamp. Earlier saves without timestamp restore without retroactive earnings.
+- On reopening, the game grants simulated completed requests based on the saved hardware throughput, limited by 6 incoming requests/s and a maximum of **24 hours** away. Each request yields five tokens and $0.50. No wall-clock work is performed during absence.
+- A dismissible **Welcome back, Operator!** panel summarizes away duration, jobs, tokens, and credits.
+- Normal progress is saved every five active seconds, on upgrades and on page hide; reset requires explicit confirmation.
+- Browser `localStorage` can be deleted by browser data clearing. Durable RemoteHand plugin `storage.plugin` integration, update/reinstall lifecycle tests, and recovery from power failure are **not yet implemented or verified**. Don't promise persistence across these plugin lifecycle operations until integration testing passes.
+- Offline capacity uses the restored core count/clock speed; this is a simple economy approximation. Queue, individual in-flight packets and pending jobs intentionally restart empty. Future revisions may model bounded backlog and resource constraints.
