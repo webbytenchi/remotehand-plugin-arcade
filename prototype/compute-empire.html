@@ -133,7 +133,7 @@ const coreBoard=i=>s.coreBoards[i];
 const coreSlot=i=>s.coreSlots[i];
 const ownedOn=b=>s.coreBoards.filter(v=>v===b).length;
 const boardIn=slot=>s.boardSlots.indexOf(slot);
-const s={credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0};
+const s={credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0,boardFractions:[0]};
 const selectedHardware=()=>s.boardHardware[selectedBoard];
 const selectedUtility=()=>s.rackHardware[selectedRack];
 const rackForBoard=b=>Math.floor(s.boardSlots[b]/2);
@@ -161,9 +161,9 @@ function offlineResume(x){
   // Bounded backlog: retain actual queue count without storing large job objects.
   const remainingNew=incoming-fromIncoming;
   s.queue=Array(Math.min(10000,s.queue.length+pendingActive+remainingNew)).fill(0);
-  const gpuIncoming=s.gpu?Math.floor(elapsed*Math.min(effectiveIngress()*.35,s.gpu*2.5)):0;
+  const gpuIncoming=gpuTotal()?Math.floor(elapsed*Math.min(effectiveIngress()*.35,gpuTotal()*2.5)):0;
   const gpuPrior=s.gpuQueue.length+s.gpuActive.filter(Boolean).length;
-  const gpuDone=Math.min(gpuPrior+gpuIncoming,Math.floor(elapsed*s.gpu/gpuJobSeconds()),Math.floor((1e12-s.credits)/0.75));
+  const gpuDone=Math.min(gpuPrior+gpuIncoming,Math.floor(elapsed*gpuTotal()/gpuJobSeconds()),Math.floor((1e12-s.credits)/0.75));
   s.gpuCompleted+=gpuDone;s.credits+=gpuDone*0.75;
   s.gpuQueue=Array(Math.min(5000,gpuPrior+gpuIncoming-gpuDone)).fill(0);s.gpuActive=[];
   s.eventCooldown=Math.min(s.eventNext,s.eventCooldown+elapsed);
@@ -200,9 +200,9 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%8);
         const remaining=x.activeTimes?.[i];
         return typeof remaining==="number"&&Number.isFinite(remaining)&&remaining>0?{remaining:Math.min(60,remaining)}:null;
       });
-      s.gpuActive=Array.from({length:s.gpu},(_,i)=>valid(x.gpuActiveTimes?.[i],0,60));
+      s.gpuActive=Array.from({length:gpuTotal()},(_,i)=>valid(x.gpuActiveTimes?.[i],0,60));
       s.dispatchCursor=Math.floor(valid(x.dispatchCursor,0,7))%s.cores;
-      s.ramFraction=valid(x.ramFraction,0,0.999999);
+      s.ramFraction=valid(x.ramFraction,0,0.999999);s.boardFractions=Array.from({length:s.boards},(_,i)=>valid(x.boardFractions?.[i],0,.999999));
       s.arrival=valid(x.arrival,0,0.999999);
       s.gpuArrival=valid(x.gpuArrival,0,0.999999);
       if(typeof x.savedAt==="number")offlineResume(x);
@@ -212,7 +212,7 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%8);
 }
 function save(){
   try{
-    localStorage.setItem(KEY,JSON.stringify({version:1,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,boardHardware:s.boardHardware,rackHardware:s.rackHardware,boards:s.boards,racks:s.racks,boardSlots:s.boardSlots,coreBoards:s.coreBoards,coreSlots:s.coreSlots,power:s.power,research:s.research,contract:s.contract,contractStart:s.contractStart,incidents:s.incidents,eventCooldown:s.eventCooldown,eventActive:s.eventActive,eventType:s.eventType,eventNext:s.eventNext,queueCount:s.queue.length,gpuQueueCount:s.gpuQueue.length,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:s.gpu},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
+    localStorage.setItem(KEY,JSON.stringify({version:1,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,boardHardware:s.boardHardware,rackHardware:s.rackHardware,boards:s.boards,racks:s.racks,boardSlots:s.boardSlots,coreBoards:s.coreBoards,coreSlots:s.coreSlots,power:s.power,research:s.research,contract:s.contract,contractStart:s.contractStart,incidents:s.incidents,eventCooldown:s.eventCooldown,eventActive:s.eventActive,eventType:s.eventType,eventNext:s.eventNext,queueCount:s.queue.length,gpuQueueCount:s.gpuQueue.length,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:gpuTotal()},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,boardFractions:s.boardFractions,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
   }catch(e){console.warn("Save unavailable",e);}
 }
 
@@ -244,14 +244,14 @@ if(!Array.isArray(s.active))s.active=[];
 if(!Number.isFinite(s.ramFraction))s.ramFraction=0;
 if(!Number.isFinite(s.dispatchCursor))s.dispatchCursor=0;
 const arrivals=effectiveIngress();
-const gpuArrivals=s.gpu>0?Math.min(arrivals*.35,s.gpu*2.5):0;
+const gpuArrivals=gpuTotal()>0?Math.min(arrivals*.35,gpuTotal()*2.5):0;
 s.arrival+=arrivals*dt;
 while(s.arrival>=1){s.arrival--;if(s.queue.length<10000){s.queue.push(++s.nextId);if(s.particles.length<120)particle(147,177,174,177,"#50cbff");}}
-if(s.gpu>0){s.gpuArrival+=gpuArrivals*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue.length<5000)s.gpuQueue.push(++s.nextId);}}
+if(gpuTotal()>0){s.gpuArrival+=gpuArrivals*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue.length<5000)s.gpuQueue.push(++s.nextId);}}
 const utilization=s.active.filter(Boolean).length/Math.max(1,s.cores);
 const targetHeat=Math.max(25,30+65*utilization-Math.max(0,s.cooling-1)*9+Math.max(0,1-powerFactor())*12+(s.eventActive&&s.eventType==="thermal"?22:0));
-s.heat=Math.max(25,Math.min(110,s.heat+(targetHeat-s.heat)*Math.min(1,dt*.27)));
-let dispatchBudget=Math.floor(ramRate()*dt+s.ramFraction);
+for(let rack=0;rack<s.racks;rack++){const owned=s.coreBoards.filter(b=>rackForBoard(b)===rack).length;const busy=s.active.filter((v,i)=>v&&rackForBoard(coreBoard(i))===rack).length;const target=Math.max(25,30+65*busy/Math.max(1,owned)-(s.rackHardware[rack].cooling-1)*9+(s.eventActive&&s.eventType==="thermal"&&rack===selectedRack?22:0));s.rackHardware[rack].heat=Math.max(25,Math.min(110,s.rackHardware[rack].heat+(target-s.rackHardware[rack].heat)*Math.min(1,dt*.27)));}s.heat=selectedUtility().heat;
+let dispatchBudget=Math.floor(ramRate()*dt+s.ramFraction);const permits=s.boardHardware.map((_,b)=>{const n=boardRamRate(b)*dt+(s.boardFractions[b]||0);s.boardFractions[b]=n%1;return Math.floor(n);});
 s.ramFraction=(ramRate()*dt+s.ramFraction)%1;
 for(let i=0;i<s.cores;i++){
  const job=s.active[i];
@@ -262,14 +262,14 @@ while(dispatchBudget>0&&s.queue.length){
  let chosen=-1;
  for(let offset=0;offset<s.cores;offset++){
    const i=(s.dispatchCursor+offset)%s.cores;
-   if(!s.active[i]){chosen=i;break;}
+   if(!s.active[i]&&permits[coreBoard(i)]>0){chosen=i;break;}
  }
  if(chosen<0)break;
  s.queue.shift();s.active[chosen]={remaining:boardDuration(coreBoard(chosen))};
  if(coreBoard(chosen)===selectedBoard)particle(322,177,389+(coreSlot(chosen)%4)*78,158+Math.floor(coreSlot(chosen)/4)*102,"#50cbff");
- s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
+ permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
-for(let i=0;i<s.gpu;i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;s.credits+=0.75;particleRoute([[948,382],[988,382],[988,92],[965,92],[965,119]],"#a998ff");}}
+for(let i=0;i<gpuTotal();i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;s.credits+=0.75;particleRoute([[948,382],[988,382],[988,92],[965,92],[965,119]],"#a998ff");}}
 if(!s.gpuActive[i]&&s.gpuQueue.length){s.gpuQueue.shift();s.gpuActive[i]=gpuJobSeconds();particleRoute([[147,177],[163,177],[163,369],[793,369],[812,381]],"#b49fff");}}
 for(const p of s.particles)p.t+=dt/.5;s.particles=s.particles.filter(p=>p.t<1);
 s.eventCooldown+=dt;
@@ -278,7 +278,7 @@ s.saveTime+=dt;if(s.saveTime>5){save();s.saveTime=0;}
 }
 function node(name,attrs,content){let e=document.createElementNS(NS,name);for(let [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(content!==undefined)e.textContent=content;return e;}
 function render(){
-$("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(s.gpu/gpuJobSeconds(),s.gpu?Math.min(effectiveIngress()*.35,s.gpu*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
+$("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(gpuTotal()/gpuJobSeconds(),gpuTotal()?Math.min(effectiveIngress()*.35,gpuTotal()*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
 $("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=s.clock;
 $("qLabel").textContent="QUEUE "+s.queue.length;$("cpuLabel").textContent=s.cores+" TOTAL CORES • "+(1/duration()).toFixed(2)+" REQUESTS/S/CORE";
 const capCPU=s.cores/duration(),capRAM=ramRate(),input=effectiveIngress();
@@ -411,7 +411,7 @@ if(signature!==navigationSignature){
    const sequential=true;
    install.textContent="Install next motherboard • $"+cost.toLocaleString();
    install.disabled=!sequential||s.boards>=8||s.credits<cost;
-   install.onclick=()=>{if(!install.disabled&&boardIn(emptySlot)<0&&s.boards<s.racks*2){buy(cost,()=>{s.boardSlots.push(emptySlot);s.boards++;s.boardHardware.push({ram:1,clock:1,gpu:0});});selectedBoard=s.boards-1;navigationSignature="";render();}};
+   install.onclick=()=>{if(!install.disabled&&boardIn(emptySlot)<0&&s.boards<s.racks*2){buy(cost,()=>{s.boardSlots.push(emptySlot);s.boards++;s.boardHardware.push({ram:1,clock:1,gpu:0});s.boardFractions.push(0);});selectedBoard=s.boards-1;navigationSignature="";render();}};
    actions.append(install);
    if(!sequential){const note=document.createElement("span");note.textContent="Fill earlier rack slots first";actions.append(note);}
  }
@@ -438,7 +438,7 @@ if(signature!==navigationSignature){
 }
 for(const [key,button,, ,base] of [["ingress","ingressBuy",0,0,30],["ram","ramBuy",0,0,35],["cooling","coolBuy",0,0,40],["gpu","gpuBuy",0,0,75]])$(button).onclick=()=>{const max=key==="gpu"?8:key==="ram"?64:20,cost=price(base,key==="gpu"?s[key]:s[key]-1);if(s[key]<max&&s.credits>=cost){s.credits-=cost;s[key]++;save();render();}};
 function buy(cost,action){if(s.credits>=cost){s.credits-=cost;action();save();render();}}
-$("buyBoard").onclick=()=>{if(s.boards<Math.min(8,s.racks*2)){const slot=[selectedRack*2,selectedRack*2+1].find(v=>boardIn(v)<0);if(slot!==undefined)buy(price(600,s.boards-1),()=>{s.boardSlots.push(slot);s.boards++;s.boardHardware.push({ram:1,clock:1,gpu:0});selectedBoard=s.boards-1;});}};
+$("buyBoard").onclick=()=>{if(s.boards<Math.min(8,s.racks*2)){const slot=[selectedRack*2,selectedRack*2+1].find(v=>boardIn(v)<0);if(slot!==undefined)buy(price(600,s.boards-1),()=>{s.boardSlots.push(slot);s.boards++;s.boardHardware.push({ram:1,clock:1,gpu:0});s.boardFractions.push(0);selectedBoard=s.boards-1;});}};
 $("buyRack").onclick=()=>{if(s.racks<4)buy(price(3000,s.racks-1),()=>{s.racks++;s.rackHardware.push({power:1,cooling:1,heat:35});selectedRack=s.racks-1;navigationSignature="";});};
 $("buyPower").onclick=()=>{if(s.power<30)buy(price(90,s.power-1),()=>s.power++);};
 $("buyResearch").onclick=()=>{if(s.research<20)buy(price(400,s.research),()=>s.research++);};
@@ -449,7 +449,7 @@ $("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c){s.credits-=c;s.clo
 $("pause").onclick=()=>{s.paused=!s.paused;last=performance.now();render();};
 $("devCredits").onclick=()=>{s.credits=Math.min(1e12,s.credits+1000000);save();render();};
 $("welcomeDismiss").onclick=()=>{$("welcome").hidden=true;};
-$("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});$("welcome").hidden=true;save();render();};
+$("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});$("welcome").hidden=true;save();render();};
 // Browser tab changes must never silently pause or repeatedly reload a live save.
 document.addEventListener("visibilitychange",()=>{last=performance.now();if(document.hidden)save();});
 window.addEventListener("pagehide",save);
