@@ -103,8 +103,8 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <rect id="powerNode" x="18" y="380" width="129" height="69" rx="8" fill="#12362d" stroke="#48c49d" stroke-width="2"/>
 <text x="82" y="402" fill="#a5f6c9" text-anchor="middle">PSU / POWER</text><text id="powerLabel" x="82" y="429" fill="#a4edc4" text-anchor="middle">0W / 0W</text>
 <text id="contractLabel" x="348" y="418" fill="#f2c575" font-size="12">CONTRACT 1</text><rect x="348" y="424" width="220" height="7" rx="3" fill="#254052"/><rect id="contractProgressBar" x="348" y="424" width="0" height="7" rx="3" fill="#45d7ad"/>
-<text id="researchLabel" x="348" y="444" fill="#8ccee9" font-size="12">RESEARCH ×1.00</text>
-<text id="cpuLabel" x="348" y="467" fill="#aed0dc" font-size="12">2 CORES</text><rect id="clockNode" x="411" y="334" width="204" height="38" rx="7" fill="#103244" stroke="#47bfc1" stroke-width="1.5"/><text id="boardClockLabel" x="513" y="359" text-anchor="middle" fill="#91ecdb" font-size="13">CLOCK LEVEL 1</text>
+
+<text id="cpuLabel" x="348" y="449" fill="#aed0dc" font-size="12">2 CORES</text><rect id="clockNode" x="411" y="334" width="204" height="38" rx="7" fill="#103244" stroke="#47bfc1" stroke-width="1.5"/><text id="boardClockLabel" x="513" y="359" text-anchor="middle" fill="#91ecdb" font-size="13">CLOCK LEVEL 1</text>
 <g id="incidentOverlay" visibility="hidden"><rect x="353" y="40" width="320" height="25" rx="5" fill="#703023"/><text id="incidentLabel" x="513" y="57" text-anchor="middle" fill="#ffe6b4">FAULT</text></g>
 <g id="queueDots"></g>
 <g id="emptyRackOverlay" visibility="hidden" pointer-events="none">
@@ -742,7 +742,7 @@ $("eventStats").textContent=s.eventActive?("Rack "+(s.eventRack+1)+": "+({"therm
 $("incidentOverlay").setAttribute("visibility",s.eventActive&&s.eventRack===selectedRack?"visible":"hidden");$("incidentLabel").textContent=s.eventActive&&s.eventRack===selectedRack?"⚠ "+(s.eventType==="thermal"?"FAN FAILURE":s.eventType.toUpperCase()+" FAULT"):"";
 $("powerNode").setAttribute("stroke",powerFactor()<1?"#ff8555":"#48c49d");$("powerNode").setAttribute("fill",powerFactor()<1?"#553025":"#10372f");
 $("powerLabel").textContent=Math.round(powerDemand())+"W / "+Math.round(powerSupply())+"W";
-$("researchLabel").textContent="RESEARCH ×"+researchFactor().toFixed(2);
+
 $("contractLabel").textContent=active?active.name.toUpperCase()+" • "+progress.done+"/"+progress.target+" • $"+active.reward:"NO ACTIVE CONTRACT • OPEN CONTRACTS ▤";
 $("contractProgressBar").setAttribute("width",active?220*progress.done/progress.target:0);
 $("contractProgressBar").setAttribute("fill",progress.complete?"#ffd16e":"#45d7ad");
