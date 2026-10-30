@@ -4,40 +4,76 @@
 *{box-sizing:border-box}body{margin:0;background:#060f16;color:#ddf4f7;font:14px Consolas,monospace}
 header{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid #246174}h1{font-size:21px;color:#4ee5ed;margin:0}main{max-width:1300px;margin:auto;padding:14px}.metrics{display:flex;gap:10px;flex-wrap:wrap}.metric{background:#102533;border:1px solid #2c6277;padding:8px 14px;border-radius:8px}.metric b{display:block;color:#50e6a1;font-size:19px;margin-top:4px}
 svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-radius:10px}svg text{font-family:Consolas,monospace}.panel{background:#0c202b;border:1px solid #31566a;border-radius:9px;padding:12px;margin-top:12px}.below{display:grid;grid-template-columns:1fr 1fr;gap:12px}.buttons{display:flex;gap:9px;flex-wrap:wrap}button{color:#d6f1fb;background:#15394d;border:1px solid #397e8d;border-radius:7px;padding:12px;cursor:pointer}button:hover:not(:disabled){background:#24586b}button:disabled{opacity:.45;cursor:not-allowed}.buy{flex:1;text-align:left}.buy strong{display:block;color:#55eba9;margin-top:8px}.warning{color:#f6ba61}small{color:#9cb5c4}@media(max-width:700px){.below{grid-template-columns:1fr}}
-.subsystems{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px}.subsystem{padding:10px;background:#102832;border:1px solid #336378;border-radius:8px}.subsystem strong{display:block;color:#81ebc0;font-size:15px}.subsystem button{width:100%;margin-top:8px;text-align:left}.subsystem.danger{border-color:#e7a44b}.subsystem p{min-height:30px;color:#a9c0ca;font-size:12px}@media(max-width:850px){.subsystems{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.subsystems{grid-template-columns:1fr}}.expansion{display:grid;grid-template-columns:repeat(5,minmax(165px,1fr));gap:9px;margin-top:12px}.expansion section{background:#10232e;border:1px solid #33586a;padding:10px;border-radius:8px}.expansion h3{font-size:14px;color:#68ddec;margin:0 0 8px}.expansion p{font-size:12px;color:#b4c6ce;min-height:45px}.expansion button{width:100%;font-size:12px}.alert{color:#ffc17c}.expansion strong{color:#5fe4ae}@media(max-width:1050px){.expansion{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){.expansion{grid-template-columns:1fr}}</style></head><body>
+.subsystems{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px}.subsystem{padding:10px;background:#102832;border:1px solid #336378;border-radius:8px}.subsystem strong{display:block;color:#81ebc0;font-size:15px}.subsystem button{width:100%;margin-top:8px;text-align:left}.subsystem.danger{border-color:#e7a44b}.subsystem p{min-height:30px;color:#a9c0ca;font-size:12px}@media(max-width:850px){.subsystems{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.subsystems{grid-template-columns:1fr}}.expansion{display:grid;grid-template-columns:repeat(5,minmax(165px,1fr));gap:9px;margin-top:12px}.expansion section{background:#10232e;border:1px solid #33586a;padding:10px;border-radius:8px}.expansion h3{font-size:14px;color:#68ddec;margin:0 0 8px}.expansion p{font-size:12px;color:#b4c6ce;min-height:45px}.expansion button{width:100%;font-size:12px}.alert{color:#ffc17c}.expansion strong{color:#5fe4ae}@media(max-width:1050px){.expansion{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){.expansion{grid-template-columns:1fr}}
+
+/* v0.2 visual workbench: static component geometry, explicit data lanes */
+.workbench{display:grid;grid-template-columns:minmax(220px,265px) minmax(0,1fr);gap:12px;align-items:stretch}
+.rack-sidebar,.rig-workspace{min-width:0;background:#091b26;border:1px solid #264e61;border-radius:11px;padding:12px}
+.rack-sidebar h2,.rig-workspace h2{font-size:14px;letter-spacing:1.2px;color:#65e6e8;margin:0 0 12px}
+.rack-sidebar .buttons{gap:6px}.rack-sidebar .buttons button{font-size:12px}
+#rackOverview{margin-top:12px}#rackTopology{display:grid;grid-template-columns:1fr;align-items:stretch}#rackTopology button{width:100%;text-align:left}
+#boardTabs{margin:7px 0;gap:6px}#boardTabs button{flex:1}
+#rackDetail{padding:9px}
+#rackDetail .buttons{display:grid;grid-template-columns:1fr}
+#rackDetail button{text-align:left}
+.rig-workspace #runStatus{font-size:12px!important;margin:8px 0!important}
+#rig{border:1px solid #30687b;max-height:640px}
+.rack-sidebar button[aria-pressed="true"]{border-color:#4fe5bf;background:#17463f;color:#baffd7}
+#ceMotionNotice{font-size:11px;color:#84b5c4;padding-top:8px}
+@media(max-width:860px){.workbench{grid-template-columns:1fr}.rack-sidebar{order:1}.rig-workspace{order:2}#rackTopology{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}}
+@media(prefers-reduced-motion:reduce){#fanBlades{animation:none!important}}
+#fanBlades{transform-origin:839px 137px;animation:fan-spin 1.6s linear infinite}
+#fanBlades.failed{animation-play-state:paused;stroke:#ef805b}
+@keyframes fan-spin{to{transform:rotate(360deg)}}
+</style></head><body>
 <header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
 <main>
 <div id="welcome" class="panel" hidden role="status" aria-live="polite" style="border-color:#36bc8d"><strong style="color:#66efb5">Welcome back, Operator!</strong><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div>
-<div class="buttons" style="margin:9px 0" id="boardTabs"></div><div id="rackDetail" class="panel" style="margin:8px 0"></div><div id="runStatus" role="status" style="color:#77dfb4;margin:6px 0">Simulation starting…</div>
-<svg id="rig" viewBox="0 0 1000 390" role="img" aria-label="Requests flow from ingress to individual CPU cores and then to billing">
-<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#1b3844" stroke-width=".7" fill="none"/></pattern></defs><rect width="1000" height="390" fill="url(#grid)"/>
-<path d="M125 174H300M700 174H840" stroke="#2794b7" stroke-width="3" stroke-dasharray="9 7"/>
-<rect x="16" y="130" width="109" height="90" rx="7" fill="#113247" stroke="#3badca"/><text x="70" y="160" fill="#71e6ee" text-anchor="middle">INGRESS</text><text id="ingressLabel" x="70" y="193" fill="#8fd1e4" text-anchor="middle">6 req/s</text>
-<rect id="cpu" x="300" y="38" width="400" height="294" rx="12" stroke="#efaa47" stroke-width="3" fill="#122632"/>
-<text x="500" y="65" fill="#ffd08b" text-anchor="middle" font-size="18">CPU SOCKET / REQUEST SCHEDULER</text>
+<div class="workbench"><aside class="rack-sidebar"><h2>DATA CENTER / RACKS</h2><div class="buttons" style="margin:9px 0" id="boardTabs"></div><div id="rackDetail" class="panel" style="margin:8px 0"></div><div class="panel" id="rackOverview"><strong style="color:#63dee7">RACK TOPOLOGY</strong><div id="rackTopology" class="buttons" style="margin-top:9px"></div></div></aside><section class="rig-workspace"><h2>LIVE BOARD DIAGRAM</h2><div id="runStatus" role="status" style="color:#77dfb4;margin:6px 0">Simulation starting…</div>
+<svg id="rig" viewBox="0 0 1000 480" role="img" aria-label="Selected board schematic: ingress, queued requests, RAM dispatch, CPU cores, GPU lane, cooling fan, power and billing">
+<defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" stroke="#15384a" stroke-width=".8" fill="none"/></pattern></defs>
+<rect width="1000" height="480" fill="#061620"/><rect width="1000" height="480" fill="url(#grid)"/>
+<text id="rackLabel" x="18" y="27" fill="#69dce8" font-size="14">RACKS 1 / BOARDS 1</text>
+<text id="boardLabel" x="506" y="27" fill="#7ee7bf" text-anchor="middle" font-size="14">BOARD 1 / 1</text>
+<!-- CPU (cyan): ingress -> RAM scheduler -> core input bus -> billing -->
+<path d="M147 177H174" stroke="#37c9e7" stroke-width="3" fill="none"/>
+<path d="M304 177H334" stroke="#37c9e7" stroke-width="3" fill="none"/>
+<path d="M334 177V144H355M334 177V236H355" stroke="#37c9e7" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
+<path d="M672 190H760V181H860" stroke="#4ce3ab" stroke-width="3" fill="none" stroke-dasharray="7 5"/>
+<!-- GPU (purple) routed to GPU lane without crossing CPU tile region -->
+<path d="M147 320H752" stroke="#a794ef" stroke-width="2.5" fill="none" stroke-dasharray="7 5"/>
+<path d="M944 360H969V181H960" stroke="#4ce3ab" stroke-width="2.5" fill="none" stroke-dasharray="7 5"/>
+<!-- Dedicated cooling/power indication outside data-flow lines -->
+<rect id="cpu" x="345" y="72" width="336" height="274" rx="12" fill="#0e2a35" stroke="#40d9be" stroke-width="3"/>
+<text x="513" y="99" text-anchor="middle" fill="#a9f2e1" font-size="17">CPU / CORE SCHEDULER</text>
 <g id="cores"></g><g id="particles"></g>
-<text id="boardLabel" x="500" y="87" text-anchor="middle" fill="#8aeed3" font-size="12">BOARD 1 / 1</text>
-<rect id="powerNode" x="8" y="277" width="148" height="55" rx="6" fill="#10372f" stroke="#48c49d" stroke-width="2"/>
-<text x="82" y="296" fill="#8ef5c9" text-anchor="middle" font-size="13">PSU / POWER</text><text id="powerLabel" x="82" y="319" fill="#8ef5c9" text-anchor="middle" font-size="13">0W / 0W</text>
-<text id="researchLabel" x="500" y="377" text-anchor="middle" fill="#8bcbe5" font-size="13">RESEARCH ×1.00</text>
-<text id="contractLabel" x="840" y="248" text-anchor="middle" fill="#f0c76a" font-size="12">CONTRACT 1</text>
-<text id="rackLabel" x="170" y="35" fill="#7bc6e4" font-size="14">RACKS 1 / BOARDS 1</text>
-<g id="incidentOverlay" visibility="hidden"><rect x="304" y="7" width="393" height="25" rx="4" fill="#7a301e" opacity=".9"/><text id="incidentLabel" x="500" y="24" fill="#fff1b6" text-anchor="middle" font-size="15">FAULT</text></g>
-<rect id="gpuBox" x="717" y="258" width="268" height="100" rx="8" stroke="#6f7ba2" fill="#10202b"/>
-<text x="851" y="282" fill="#9ed7ff" text-anchor="middle">GPU ACCELERATOR</text><text x="851" y="309" fill="#9ed7ff" text-anchor="middle" id="gpuLabel">LOCKED • 0 CARDS</text>
-<text x="851" y="337" fill="#a6baca" text-anchor="middle" id="gpuQueueLabel">GPU QUEUE 0</text>
-<path d="M125 174V305H717" stroke="#7183be" stroke-width="2" stroke-dasharray="6 6" fill="none"/>
-<path d="M985 305H995V174H984" stroke="#56dfab" stroke-width="2" stroke-dasharray="6 6" fill="none"/>
-<text x="205" y="293" fill="#98a9dc" text-anchor="middle">GPU JOBS</text>
-<rect id="ramNode" x="145" y="225" width="136" height="44" rx="6" stroke="#58b7a7" fill="#10352f"/>
-<text x="213" y="252" fill="#a2eed2" text-anchor="middle" id="ramLabel">RAM 8 GB</text>
-<rect id="coolNode" x="306" y="7" width="389" height="24" rx="5" stroke="#3f859f" fill="#09242e"/>
-<text id="heatLabel" x="500" y="24" text-anchor="middle" fill="#93e5f0">THERMAL 35°C</text>
-<rect x="840" y="130" width="144" height="90" rx="7" fill="#143629" stroke="#39cf8b"/><text x="912" y="160" fill="#75ecae" text-anchor="middle">BILLING</text><text x="912" y="193" fill="#75ecae" text-anchor="middle" id="bill">$0.00</text>
-<text x="208" y="145" fill="#ffb958" text-anchor="middle" id="qLabel">QUEUE 0</text>
-<text x="500" y="357" fill="#9bc3ca" text-anchor="middle" id="cpuLabel">2 cores</text>
+<rect x="18" y="121" width="129" height="112" rx="9" fill="#102f43" stroke="#3ac4e4" stroke-width="2"/>
+<text x="82" y="145" text-anchor="middle" fill="#90e9f9">INGRESS</text>
+<text id="ingressLabel" x="82" y="180" text-anchor="middle" fill="#65e8fa" font-size="17">6 req/s</text>
+<rect id="ramNode" x="174" y="121" width="130" height="112" rx="9" fill="#123d35" stroke="#4ad5a8" stroke-width="2"/>
+<text x="239" y="145" text-anchor="middle" fill="#9ff1d0">RAM / QUEUE</text>
+<text id="ramLabel" x="239" y="180" text-anchor="middle" fill="#9ff1d0" font-size="16">RAM 8 GB</text>
+<text id="qLabel" x="239" y="210" text-anchor="middle" fill="#ffbd5a">QUEUE 0</text>
+<rect x="758" y="119" width="102" height="119" rx="9" fill="#102f36" stroke="#62adcb"/>
+<text x="809" y="144" text-anchor="middle" fill="#a0e6ef" font-size="13">COOLING</text>
+<g id="fanBlades" stroke="#67deed" stroke-width="5" fill="none"><circle cx="809" cy="191" r="31"/><path d="M809 162Q844 174 809 191Q777 206 809 220M780 191Q790 155 809 191Q830 224 838 191"/></g>
+<circle cx="809" cy="191" r="5" fill="#7ce9ef"/>
+<rect id="coolNode" x="740" y="254" width="121" height="51" rx="7" fill="#103142" stroke="#378baf"/>
+<text id="heatLabel" x="800" y="284" text-anchor="middle" fill="#a5e5f7" font-size="14">THERMAL 35°C</text>
+<rect x="860" y="130" width="120" height="101" rx="8" fill="#13372d" stroke="#4bd89a" stroke-width="2"/>
+<text x="920" y="157" text-anchor="middle" fill="#8ef1ba">BILLING</text><text id="bill" x="920" y="192" text-anchor="middle" fill="#6ff4aa" font-size="17">$0</text>
+<rect id="gpuBox" x="752" y="320" width="205" height="114" rx="10" fill="#161e39" stroke="#aa92ea" stroke-width="2"/>
+<text x="854" y="345" text-anchor="middle" fill="#c1b2ff">GPU ACCELERATOR</text>
+<text id="gpuLabel" x="854" y="378" text-anchor="middle" fill="#bbaffb" font-size="14">0 GPU</text>
+<text id="gpuQueueLabel" x="854" y="407" text-anchor="middle" fill="#a8a3c9" font-size="13">GPU QUEUE 0</text>
+<rect id="powerNode" x="18" y="380" width="174" height="69" rx="8" fill="#12362d" stroke="#48c49d" stroke-width="2"/>
+<text x="105" y="402" fill="#a5f6c9" text-anchor="middle">PSU / POWER</text><text id="powerLabel" x="105" y="429" fill="#a4edc4" text-anchor="middle">0W / 0W</text>
+<text id="contractLabel" x="348" y="390" fill="#f2c575" font-size="12">CONTRACT 1</text>
+<text id="researchLabel" x="348" y="413" fill="#8ccee9" font-size="12">RESEARCH ×1.00</text>
+<text id="cpuLabel" x="348" y="437" fill="#aed0dc" font-size="12">2 CORES</text>
+<g id="incidentOverlay" visibility="hidden"><rect x="353" y="40" width="320" height="25" rx="5" fill="#703023"/><text id="incidentLabel" x="513" y="57" text-anchor="middle" fill="#ffe6b4">FAULT</text></g>
 </svg>
-<div class="panel" id="rackOverview"><strong style="color:#63dee7">RACK TOPOLOGY — select a motherboard</strong><div id="rackTopology" class="buttons" style="margin-top:9px"></div></div>
+</section></div>
 <div class="expansion">
 <section><h3>BOARDS & RACKS</h3><p id="scaleStats"></p><button id="buyBoard"></button><button id="buyRack" style="margin-top:6px"></button></section>
 <section><h3>CLIENT CONTRACTS</h3><p id="contractStats"></p><button id="claimContract">Claim contract</button></section>
@@ -172,7 +208,7 @@ let dispatchBudget=Math.floor(ramRate()*dt+s.ramFraction);
 s.ramFraction=(ramRate()*dt+s.ramFraction)%1;
 for(let i=0;i<s.cores;i++){
  const job=s.active[i];
- if(job){job.remaining-=dt;if(job.remaining<=0){s.completed++;s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);s.active[i]=null;if(coreBoard(i)===selectedBoard)particle(380+(coreSlot(i)%4)*80,125+Math.floor(coreSlot(i)/4)*105,840,174,"#57e5a4");}}
+ if(job){job.remaining-=dt;if(job.remaining<=0){s.completed++;s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);s.active[i]=null;if(coreBoard(i)===selectedBoard)particle(389+(coreSlot(i)%4)*78,158+Math.floor(coreSlot(i)/4)*102,868,181,"#57e5a4");}}
 }
 // Distribute RAM permits fairly: sparse budgets must not always favor Core 1.
 while(dispatchBudget>0&&s.queue.length){
@@ -183,11 +219,11 @@ while(dispatchBudget>0&&s.queue.length){
  }
  if(chosen<0)break;
  s.queue.shift();s.active[chosen]={remaining:duration()};
- if(coreBoard(chosen)===selectedBoard)particle(280,174,380+(coreSlot(chosen)%4)*80,125+Math.floor(coreSlot(chosen)/4)*105,"#50cbff");
+ if(coreBoard(chosen)===selectedBoard)particle(322,177,389+(coreSlot(chosen)%4)*78,158+Math.floor(coreSlot(chosen)/4)*102,"#50cbff");
  s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
-for(let i=0;i<s.gpu;i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;s.credits+=0.75;particle(850,305,970,174,"#a998ff");}}
-if(!s.gpuActive[i]&&s.gpuQueue.length){s.gpuQueue.shift();s.gpuActive[i]=.65;particle(170,305,820,305,"#b49fff");}}
+for(let i=0;i<s.gpu;i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;s.credits+=0.75;particle(867,378,972,181,"#a998ff");}}
+if(!s.gpuActive[i]&&s.gpuQueue.length){s.gpuQueue.shift();s.gpuActive[i]=.65;particle(170,320,804,362,"#b49fff");}}
 for(const p of s.particles)p.t+=dt/.5;s.particles=s.particles.filter(p=>p.t<1);
 s.eventCooldown+=dt;
 if(!s.eventActive&&s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventActive=true;s.eventType=["thermal","network","psu"][Math.floor(Math.random()*3)];}
@@ -242,6 +278,8 @@ $("gpuQueueLabel").textContent="GPU QUEUE "+s.gpuQueue.length;
 $("ramLabel").textContent="RAM "+(4*s.ram+4)+" GB";
 $("heatLabel").textContent="THERMAL "+s.heat.toFixed(0)+"°C"+(thermalFactor()<1?" • THROTTLED":"");
 $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
+$("fanBlades").classList.toggle("failed",s.eventActive&&s.eventType==="thermal");
+$("fanBlades").style.animationDuration=(1.8/Math.max(.5,Math.min(3,s.cooling/3))).toFixed(2)+"s";
 // Render core tiles first. Navigation errors must never blank the live rig.
 selectedRack=Math.max(0,Math.min(selectedRack,s.racks-1));
 selectedBoard=Math.max(0,Math.min(selectedBoard,s.boards-1));
@@ -251,15 +289,15 @@ const g=$("cores"),p=$("particles");
 if(g){
  g.replaceChildren();
  for(let slot=0;slot<8;slot++){
-  const i=s.coreBoards.findIndex((v,j)=>v===selectedBoard&&coreSlot(j)===slot),x=330+(slot%4)*88,y=105+Math.floor(slot/4)*105,on=i>=0,busy=on&&!!s.active[i];
-  g.append(node("rect",{x,y,width:76,height:83,rx:6,fill:!on?"#111d27":busy?"#185f4b":"#19403d",stroke:!on?"#3a5360":busy?"#60ffb5":"#4ca49a","stroke-width":2}));
-  g.append(node("text",{x:x+38,y:y+30,fill:on?"#b8ffdb":"#647c85","text-anchor":"middle","font-size":15},"CORE "+(selectedBoard*8+slot+1)));
-  g.append(node("text",{x:x+38,y:y+55,fill:busy?"#61ffba":"#77989c","text-anchor":"middle","font-size":13},on?(busy?"● BUSY":"IDLE"):"LOCKED"));
+  const i=s.coreBoards.findIndex((v,j)=>v===selectedBoard&&coreSlot(j)===slot),x=362+(slot%4)*78,y=118+Math.floor(slot/4)*102,on=i>=0,busy=on&&!!s.active[i];
+  g.append(node("rect",{x,y,width:69,height:88,rx:6,fill:!on?"#111d27":busy?"#185f4b":"#19403d",stroke:!on?"#3a5360":busy?"#60ffb5":"#4ca49a","stroke-width":2}));
+  g.append(node("text",{x:x+34,y:y+30,fill:on?"#b8ffdb":"#647c85","text-anchor":"middle","font-size":15},"CORE "+(selectedBoard*8+slot+1)));
+  g.append(node("text",{x:x+38,y:y+61,fill:busy?"#61ffba":"#77989c","text-anchor":"middle","font-size":13},on?(busy?"● BUSY":"IDLE"):"LOCKED"));
  }
 }
 if(p){
  p.replaceChildren();
- for(let i=0;i<Math.min(s.queue.length,12);i++)p.append(node("circle",{cx:282-(i%8)*14,cy:174-Math.floor(i/8)*15,r:4,fill:"#ffbf49"}));
+ for(let i=0;i<Math.min(s.queue.length,12);i++)p.append(node("circle",{cx:323-(i%8)*16,cy:178-Math.floor(i/8)*16,r:4,fill:"#ffbf49"}));
  for(const a of s.particles)p.append(node("circle",{cx:a.x+(a.x2-a.x)*a.t,cy:a.y+(a.y2-a.y)*a.t,r:5,fill:a.color}));
 }
 const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
