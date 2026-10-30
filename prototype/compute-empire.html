@@ -62,9 +62,9 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <text id="rackLabel" x="18" y="27" fill="#69dce8" font-size="14">RACKS 1 / BOARDS 1</text>
 <text id="boardLabel" x="506" y="27" fill="#7ee7bf" text-anchor="middle" font-size="14">BOARD 1 / 1</text>
 <!-- CPU (cyan): ingress -> RAM scheduler -> core input bus -> billing -->
-<path d="M147 177H174" stroke="#37c9e7" stroke-width="3" fill="none"/>
-<path d="M304 177H334" stroke="#37c9e7" stroke-width="3" fill="none"/>
-<path d="M334 177V144H355M334 177V236H355" stroke="#37c9e7" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
+<path d="M147 177H174" stroke="#37c9e7" stroke-width="2.5" stroke-dasharray="5 7" stroke-linecap="round" fill="none"/>
+<path d="M304 177H345" stroke="#37c9e7" stroke-width="2.5" stroke-dasharray="5 7" stroke-linecap="round" fill="none"/>
+
 <path d="M681 250H710V85H923V119" stroke="#4ce3ab" stroke-width="3" fill="none" stroke-dasharray="7 5"/>
 <!-- GPU (purple) routed to GPU lane without crossing CPU tile region -->
 <path d="M147 177H163V369H792" stroke="#a794ef" stroke-width="2.5" fill="none" stroke-dasharray="7 5"/>
@@ -85,8 +85,8 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <g id="radiatorFins" stroke="#2e6674" stroke-width="2"><path d="M754 148V225"/><path d="M765 148V225"/><path d="M776 148V225"/><path d="M787 148V225"/><path d="M798 148V225"/><path d="M809 148V225"/><path d="M820 148V225"/><path d="M831 148V225"/><path d="M842 148V225"/></g>
 <g id="fanArray"></g>
 <text id="fanCountLabel" x="800" y="233" text-anchor="middle" fill="#8de9ea" font-size="10">1 FAN</text>
-<rect id="coolNode" x="740" y="254" width="121" height="51" rx="7" fill="#103142" stroke="#378baf"/>
-<text id="heatLabel" x="800" y="284" text-anchor="middle" fill="#a5e5f7" font-size="14">THERMAL 35°C</text>
+<rect id="coolNode" x="740" y="254" width="121" height="57" rx="7" fill="#103142" stroke="#378baf"/>
+<text id="heatLabel" x="800" y="277" text-anchor="middle" fill="#a5e5f7" font-size="12">THERMAL 35°C</text><text id="throttleLabel" x="800" y="297" text-anchor="middle" fill="#ffbd78" font-size="11"></text>
 <rect x="865" y="119" width="115" height="119" rx="8" fill="#13372d" stroke="#4bd89a" stroke-width="2"/>
 <text x="922" y="157" text-anchor="middle" fill="#8ef1ba">BILLING</text><text id="bill" x="922" y="192" text-anchor="middle" fill="#6ff4aa" font-size="17">$0</text>
 <rect id="gpuBox" x="792" y="326" width="165" height="134" rx="10" fill="#161e39" stroke="#aa92ea" stroke-width="2"/>
@@ -304,7 +304,7 @@ $("gpuStats").textContent=s.gpu+" GPU • "+s.gpuCompleted+" jobs done";
 $("gpuLabel").textContent=s.gpu?s.gpu+" GPU(S) • "+s.gpuActive.filter(Boolean).length+" BUSY":"LOCKED • 0 CARDS";
 $("gpuQueueLabel").textContent="GPU QUEUE "+s.gpuQueue.length;
 $("ramLabel").textContent="RAM "+(4*s.ram+4)+" GB";
-$("heatLabel").textContent="THERMAL "+s.heat.toFixed(0)+"°C"+(thermalFactor()<1?" • THROTTLED":"");
+$("heatLabel").textContent="THERMAL "+s.heat.toFixed(0)+"°C";$("throttleLabel").textContent=thermalFactor()<1?"THROTTLED":"";
 $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
 const fans=$("fanArray");
 const fanCount=Math.min(9,Math.max(1,s.cooling));
