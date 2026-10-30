@@ -1,11 +1,11 @@
 # Compute Empire — Core Prototype
 
-Status: playable isolated MVP on `emma/compute-empire-core-prototype`. This is an **original game concept** inspired by the general idle hardware-management genre, not a recreation of another game's assets/UI.
+Status: accepted standalone MVP and playable Arcade development integration on `emma/compute-empire-core-prototype`; actual installed RemoteHand acceptance pending. This is an **original game concept** inspired by the general idle hardware-management genre, not a recreation of another game's assets/UI.
 
 ## Play now
 Open `prototype/compute-empire.html` in a desktop browser. No server, build, network, or dependencies are required. Progress is stored in browser localStorage under `compute-empire-prototype-v1` (temporary prototype persistence, **not** yet the RemoteHand `storage.plugin` bridge).
 
-This is a **standalone acceptance prototype**, not yet registered as an Arcade home game. Existing Snake/Minesweeper and the Rust plugin are unchanged. The follow-up integration step should inline the game assets into `ui/index.html` and implement storage access via the existing serialized Plugin API v1 request bridge.
+This is the **isolated standalone prototype**; Compute Empire is now also registered as a playable Arcade game, with separate integrated source and embedded host panel copy. The standalone file is not registered as an Arcade home game. Existing Snake/Minesweeper and the Rust plugin are unchanged. The follow-up integration step should inline the game assets into `ui/index.html` and implement storage access via the existing serialized Plugin API v1 request bridge.
 
 ## First playable loop
 - Six requests arrive each second. The scheduler dispatches FIFO to the first idle core.
@@ -521,3 +521,11 @@ Papa observed modal dismissal after pressing within a confirmation dialog, dragg
 
 ## Rack scrollbar gutter only when needed — October 31, 2026
 Papa's Chrome screenshot showed a persistent blank stripe on the right side of the rack sidebar when its contents did not overflow. Root cause was CSS `scrollbar-gutter:stable` reserving space even without a scrollbar. Changed integrated `ui/compute-empire.html` sidebar to `scrollbar-gutter:auto` while preserving overflow-y:auto and themed scrollbars. Code commit 45e2838, Arcade embedded panel synced at b992ac5. JavaScript parsing passed; Windows RemoteHand visual acceptance pending. No save/gameplay changes and Draft PR #1 remains unmerged.
+
+
+## Development acceptance and actual-install test handoff — October 31, 2026
+**Current status:** Compute Empire MVP accepted as playable in the development workflow and integrated into RemoteHand Arcade as the first available card (three offline games total). The user confirmed the latest conditional scrollbar-gutter fix **looks good** and chose to conduct the next test personally in the actual RemoteHand installation. This is **not** a claim of production deployment or full regression acceptance. Keep Draft PR #1 unmerged and release/tag unchanged until explicit go-ahead.
+
+**Test checklist for actual installation:** make a rollback backup of the installed Arcade plugin and check Snake/Minesweeper high scores; open Compute Empire from the first catalog card; create or resume a company; test research queues, sales/contracts, sysadmin incidents, hardware purchases, responsive header, rack sidebar equal height and internal scrolling, no scrollbar gutter when the list fits, modal Enter/Escape/outside-click vs drag behavior; return to Arcade; restart RemoteHand and confirm save persistence; check Snake and Minesweeper again. Do not reset valuable local game state just for testing. Scores are local browser-origin Best credits, not an Arcade-wide leaderboard. A standalone file URL may have a different localStorage origin than the actual plugin panel.
+
+**Packaging/integration constraint:** RemoteHand's PluginPanel renders the declared entry through iframe `srcDoc`, sandbox and CSP; nesting another iframe was blocked and relative navigation caused recursive host shells. The current launcher embeds the Compute Empire HTML and swaps the authorized panel document in place. `ui/compute-empire.html` is the integrated editable source and the embedded string in `ui/index.html` must be synchronized after changes. No RemoteHand core change, security-policy relaxation or production install was performed. The isolated `prototype/compute-empire.html` remains separate. All recent code changes passed JavaScript syntax checks; exact real-host interaction requires the user's next test.
