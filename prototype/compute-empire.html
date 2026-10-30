@@ -267,8 +267,8 @@ $("powerStats").textContent=powerDemand()+"W demand / "+powerSupply()+"W supply 
 $("buyPower").textContent="PSU upgrade • $"+powerCost.toLocaleString();$("buyPower").disabled=s.credits<powerCost||s.power>=30;
 $("researchStats").textContent="Algorithm L"+s.research+" • ×"+researchFactor().toFixed(2)+" processing efficiency";
 $("buyResearch").textContent="Research • $"+researchCost.toLocaleString();$("buyResearch").disabled=s.credits<researchCost||s.research>=20;
-$("eventStats").textContent=s.eventActive?({"thermal":"⚠ FAN FAILURE — hotter CPU","network":"⚠ ROUTER FAULT — reduced ingress","psu":"⚠ PSU BROWNOUT — reduced power"}[s.eventType]):"Systems nominal • incidents occur unpredictably";
-$("incidentOverlay").setAttribute("visibility",s.eventActive?"visible":"hidden");$("incidentLabel").textContent=s.eventActive?"⚠ "+s.eventType.toUpperCase()+" FAULT":"";
+$("eventStats").textContent=s.eventActive?({"thermal":"⚠ FAN FAILURE — fan stopped; heat may rise","network":"⚠ ROUTER FAULT — reduced ingress","psu":"⚠ PSU BROWNOUT — reduced power"}[s.eventType]):"Systems nominal • incidents occur unpredictably";
+$("incidentOverlay").setAttribute("visibility",s.eventActive?"visible":"hidden");$("incidentLabel").textContent=s.eventActive?"⚠ "+(s.eventType==="thermal"?"FAN FAILURE":s.eventType.toUpperCase()+" FAULT"):"";
 $("powerNode").setAttribute("stroke",powerFactor()<1?"#ff8555":"#48c49d");$("powerNode").setAttribute("fill",powerFactor()<1?"#553025":"#10372f");
 $("powerLabel").textContent=Math.round(powerDemand())+"W / "+Math.round(powerSupply())+"W";
 $("researchLabel").textContent="RESEARCH ×"+researchFactor().toFixed(2);
