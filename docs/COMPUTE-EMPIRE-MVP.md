@@ -222,3 +222,6 @@ After Chrome screenshot review, user reported hardware control buttons overlappi
 - Retained color-coded health indicators, on-bar repair and existing browser storage compatibility.
 
 Validation: JavaScript syntax compilation passed. A simulated browser DOM/frame test showed all four installed component upgrade buttons enabled and verified RAM 1→2, GPU 1→2, PSU 1→2, radiator 1→2 with no JavaScript errors. Visual placement and actual mouse hover require Chrome acceptance. Commits 789bc18 and 60ee7fb. Draft branch remains unmerged.
+
+## Diagram toolbar placement and human-readable event timestamps — 2026-10-30
+Moved Maintenance & Staff / Reports modal buttons from the top of the schematic to beneath the flow legend at the bottom, retaining the existing modal handlers. Operations log entries now record an ISO wall-clock timestamp when an event occurs, and Reports formats those timestamps in the player's browser-local date/time using `toLocaleString()`. Existing entries from older saves without a wall-clock timestamp keep a truthful `T+...s (elapsed)` label rather than inventing historical event dates. Same storage key; legacy saves remain compatible. Static placement verification and JavaScript syntax compilation passed. Commit 15689c6; browser acceptance pending, no merge/release.
