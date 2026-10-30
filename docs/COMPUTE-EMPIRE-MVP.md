@@ -158,3 +158,12 @@ Current v1 save has global `ram`, `clock`, `gpu`, `power`, `cooling` and a scala
 4. Test multi-rack throttling/isolation, offline earnings, and local save recovery.
 
 **Status:** architectural decision recorded only. Existing prototype behavior has NOT yet been migrated; no release or merge.
+
+## Local hardware ownership implementation — 2026-10-30
+Implemented on `emma/compute-empire-core-prototype` without merging:
+- Persistent `boardHardware[]` arrays with per-board RAM level, clock level and GPU count; `rackHardware[]` with PSU, cooling and temperature. Upgrade buttons now target selected motherboard or rack; board-targeting upgrades are disabled when a rack without its selected board is active.
+- Original save key remains `compute-empire-prototype-v1`; older saves migrate once by transferring the purchased global RAM/clock/GPU to Board 1 and PSU/cooling to Rack 1, giving baseline hardware to other units. The exact pre-migration JSON is copied to `compute-empire-prototype-v1-backup-v1` in localStorage where available. Existing core placement and credits, global queued jobs and completed counters are preserved.
+- Per-board RAM dispatch permits and CPU timing, rack-local PSU limits, temperature/cooling and randomized rack-local PSU/fan incidents are modeled. GPU processors are assigned to boards; selected board shows only its units and activity. Shared data-center CPU/GPU queues are retained in this iteration. Aggregated CPU and GPU capacity governs projected income and offline estimates; offline processing remains approximate rather than per-board event replay.
+- Newly purchased board/rack units initialize with basic RAM/clock/GPU and PSU/cooling; legacy GPU upgrades are not multiplied across all boards.
+- Mocked browser-DOM/frame regression tested upgrading RAM, clock and GPU on Board 2 and PSU/cooling on Rack 2, with old-format save: other board/rack levels were unchanged and no JS errors occurred. **Actual Windows Chrome acceptance and offline consistency checks remain pending.** Do not merge, tag or publish until verified.
+- Commits ad0e4bc, c427cd8, e6b77e9, d79afec, 141fcf5, 25718b1.
