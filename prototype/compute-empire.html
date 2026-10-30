@@ -251,6 +251,7 @@ let managementRefreshAt=-1;
 let schematicRefresh=-1;
 function svgAction(group,x,y,symbol,callback,disabled=false,description=""){
  const g=node("g",{"class":"hardware-control",tabindex:disabled?"-1":"0",role:"button","aria-label":description||symbol,opacity:disabled?.38:1});
+ g.append(node("title",{},description||symbol));
  g.append(node("rect",{x,y,width:20,height:20,rx:4,fill:"#0c3448",stroke:"#5be0ef","stroke-width":1.3}));
  g.append(node("text",{x:x+10,y:y+15,"text-anchor":"middle","font-size":18,fill:"#b8f9ff"},symbol));
  if(!disabled){g.addEventListener("click",callback);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();callback();}});}
