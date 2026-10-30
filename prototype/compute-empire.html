@@ -40,6 +40,17 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 .expansion section,.subsystem,.panel{background:linear-gradient(180deg,#102330,#081b27);border-color:#2c6178}
 .expansion h3{color:#6eeaf1}.expansion button:not(:disabled),.subsystem button:not(:disabled),.below button:not(:disabled){border-color:#4298ab}
 #fanBlades{transform-box:view-box;transform-origin:809px 191px}
+
+/* v0.4 visual details */
+#rackDetail .buttons{gap:8px}#rackDetail button.board-card{display:grid;grid-template-columns:42px 1fr;gap:10px;align-items:center;min-height:72px;padding:8px;text-align:left;background:#0b2635;border:1px solid #347086}
+#rackDetail button.board-card[aria-pressed=true]{border:2px solid #55e5bc;background:#123f3a;box-shadow:0 0 13px #116b57}
+.board-card .mini-board{display:grid;grid-template-columns:repeat(3,8px);grid-auto-rows:8px;gap:3px;padding:5px;border:1px solid #458aa1;border-radius:3px;width:max-content;background:#092335}
+.board-card .mini-board i{display:block;background:#226d66;border:1px solid #48cfac;border-radius:2px}
+.board-card .board-meta{font-size:12px;line-height:1.6}.board-card .board-meta strong{display:block;font-size:13px;color:#c8faff}
+#flowLegend{display:flex;flex-wrap:wrap;gap:14px;padding:9px 3px;font-size:11px;color:#a9d5e1}
+#flowLegend span{display:inline-flex;align-items:center;gap:6px}#flowLegend i{width:20px;height:5px;border-radius:8px;display:inline-block}
+#gpuCards text{font-family:Consolas,monospace}
+#coreGlow{pointer-events:none}
 </style></head><body>
 <header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
 <main>
@@ -80,14 +91,14 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <rect id="gpuBox" x="752" y="320" width="205" height="114" rx="10" fill="#161e39" stroke="#aa92ea" stroke-width="2"/>
 <text x="854" y="345" text-anchor="middle" fill="#c1b2ff">GPU ACCELERATOR</text>
 <text id="gpuLabel" x="854" y="378" text-anchor="middle" fill="#bbaffb" font-size="14">0 GPU</text>
-<text id="gpuQueueLabel" x="854" y="407" text-anchor="middle" fill="#a8a3c9" font-size="13">GPU QUEUE 0</text>
+<text id="gpuQueueLabel" x="854" y="407" text-anchor="middle" fill="#a8a3c9" font-size="13">GPU QUEUE 0</text><g id="gpuCards"></g>
 <rect id="powerNode" x="18" y="380" width="174" height="69" rx="8" fill="#12362d" stroke="#48c49d" stroke-width="2"/>
 <text x="105" y="402" fill="#a5f6c9" text-anchor="middle">PSU / POWER</text><text id="powerLabel" x="105" y="429" fill="#a4edc4" text-anchor="middle">0W / 0W</text>
 <text id="contractLabel" x="348" y="390" fill="#f2c575" font-size="12">CONTRACT 1</text>
 <text id="researchLabel" x="348" y="413" fill="#8ccee9" font-size="12">RESEARCH ×1.00</text>
 <text id="cpuLabel" x="348" y="437" fill="#aed0dc" font-size="12">2 CORES</text>
 <g id="incidentOverlay" visibility="hidden"><rect x="353" y="40" width="320" height="25" rx="5" fill="#703023"/><text id="incidentLabel" x="513" y="57" text-anchor="middle" fill="#ffe6b4">FAULT</text></g>
-</svg>
+</svg><div id="flowLegend" aria-label="Flow color legend"><span><i style="background:#45d9f3"></i>CPU requests</span><span><i style="background:#aa83f6"></i>GPU work</span><span><i style="background:#ffc04d"></i>Waiting</span><span><i style="background:#54f2ab"></i>Completed</span></div>
 </section></div>
 <div class="expansion">
 <section><h3>BOARDS & RACKS</h3><p id="scaleStats"></p><button id="buyBoard"></button><button id="buyRack" style="margin-top:6px"></button></section>
@@ -300,6 +311,7 @@ selectedRack=Math.max(0,Math.min(selectedRack,s.racks-1));
 selectedBoard=Math.max(0,Math.min(selectedBoard,s.boards-1));
 const rackHasSelectedBoard=Math.floor(s.boardSlots[selectedBoard]/2)===selectedRack;
 $("rig").style.opacity=rackHasSelectedBoard?"1":".35";
+const gpuCards=$("gpuCards");if(gpuCards){gpuCards.replaceChildren();for(let k=0;k<Math.min(s.gpu,5);k++){const y=349+k*12,busy=!!s.gpuActive[k];gpuCards.append(node("rect",{x:768,y,width:171,height:10,rx:2,fill:busy?"#6c46ae":"#283155",stroke:busy?"#d6a8ff":"#675a92","stroke-width":.8}));gpuCards.append(node("rect",{x:774,y:y+2,width:busy?68:27,height:6,rx:2,fill:busy?"#c695ff":"#7567ad"}));}}
 const g=$("cores"),p=$("particles");
 if(g){
  g.replaceChildren();
@@ -326,7 +338,12 @@ if(signature!==navigationSignature){
  const title=document.createElement("strong");title.textContent="RACK "+(selectedRack+1)+" — "+(rackBoards.length)+"/2 motherboards installed"+(rackBoards.length===0?" • EMPTY RACK": "");detail.append(title);
  const actions=document.createElement("div");actions.className="buttons";actions.style.marginTop="9px";
  for(const b of rackBoards){
-   const btn=document.createElement("button");btn.type="button";btn.textContent="BOARD "+(b+1)+" • "+ownedOn(b)+"/8 cores";btn.setAttribute("aria-pressed",String(b===selectedBoard));
+   const btn=document.createElement("button");btn.type="button";btn.className="board-card";
+   const thumb=document.createElement("span");thumb.className="mini-board";for(let cell=0;cell<9;cell++)thumb.append(document.createElement("i"));
+   const info=document.createElement("span");info.className="board-meta";
+   const name=document.createElement("strong");name.textContent="BOARD "+(b+1);info.append(name);
+   const meta=document.createElement("span");meta.textContent=ownedOn(b)+"/8 CPU cores • "+(b===selectedBoard?"Viewing":"Ready");info.append(meta);
+   btn.append(thumb,info);btn.setAttribute("aria-pressed",String(b===selectedBoard));
    btn.onclick=()=>{selectedBoard=b;selectedRack=Math.floor(s.boardSlots[b]/2);navigationSignature="";render();};actions.append(btn);
  }
  if(emptySlot!==undefined){
