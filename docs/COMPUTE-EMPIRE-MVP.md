@@ -265,3 +265,6 @@ Accepted user decision to use a horizontal internal bottom health strip. The rad
 
 ## Radiator/Thermal alignment polish — 2026-10-30
 Following approved visual mockup, radiator moved 28 SVG units left (x 741→713), retaining its 119-unit width. Its title, fins, fan centers, caption, hover region and +/− controls were shifted together. Radiator height increased 133→141 (bottom y=260), while internal health strip moved to x=723,y=250 to leave 5 px padding below the 5 px bar. Thermal box moved left to x=712 to align with radiator and slightly up to y=265 (from 266), including its labels, leaving more clearance above GPU. Existing hardware behavior and save storage unchanged. JavaScript syntax compilation passed; Chrome visual acceptance pending. Commit 17f7523, draft branch unmerged.
+
+## Radiator spacing adjustment — October 30, 2026
+Moved the Radiator and aligned Thermal box 12 SVG units to the right, giving the green dotted line more room beside the Radiator. Fan positions, fins, labels, health strip, control buttons, and hover region were moved together. No gameplay or save changes. JavaScript syntax checked. Chrome visual acceptance pending. Commit d920ced; no merge or release.
