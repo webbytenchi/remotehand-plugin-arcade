@@ -48,14 +48,34 @@ const MAX_OFFLINE_SECONDS=24*60*60, REQUESTS_PER_SECOND=6, TOKENS_PER_REQUEST=5,
 const s={credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0};
 function valid(v,fall,max){return typeof v==="number"&&Number.isFinite(v)&&v>=0?Math.min(v,max):fall;}
 function offlineResume(x){
-  const savedAt=valid(x.savedAt,Date.now(),Date.now());
-  const elapsed=Math.min(MAX_OFFLINE_SECONDS,Math.max(0,Math.floor((Date.now()-savedAt)/1000)));
+  const elapsed=Math.min(MAX_OFFLINE_SECONDS,Math.max(0,Math.floor((Date.now()-valid(x.savedAt,Date.now(),Date.now()))/1000)));
   if(!elapsed)return;
-  // Virtual requests only. Bounded by ingress and installed per-core throughput.
-  const possible=Math.floor(elapsed*Math.min(REQUESTS_PER_SECOND*s.ingress,ramRate(),s.cores/duration()*thermalFactor()) + elapsed*Math.min(s.gpu*1.5, s.gpu?2*s.ingress:0));
-  const earned=Math.min(possible,Math.floor((1e12-s.completed)),Math.floor((1e12-s.credits)/CREDITS_PER_REQUEST));
-  s.completed+=earned;s.credits+=earned*CREDITS_PER_REQUEST;
-  $("welcomeDetail").textContent="Away "+Math.floor(elapsed/3600)+"h "+Math.floor(elapsed%3600/60)+"m "+elapsed%60+"s. Processed "+earned.toLocaleString()+" requests ("+(earned*TOKENS_PER_REQUEST).toLocaleString()+" tokens) and earned $"+(earned*CREDITS_PER_REQUEST).toFixed(2)+". Offline earnings capped at 24 hours.";
+  // Resume the saved pending workload first; process later arrivals within the same
+  // capped window. Do not count already-running jobs twice.
+  const cpuRate=Math.max(0,Math.min(ramRate(),s.cores/duration()));
+  const ingressRate=REQUESTS_PER_SECOND*s.ingress;
+  const priorQueue=s.queue.length;
+  const priorActive=s.active.filter(Boolean).length;
+  const incoming=Math.floor(elapsed*ingressRate);
+  const available=priorQueue+priorActive+incoming;
+  const processed=Math.max(0,Math.min(available,Math.floor(elapsed*cpuRate),Math.floor((1e12-s.credits)/CREDITS_PER_REQUEST)));
+  const fromActive=Math.min(priorActive,processed);
+  const fromQueue=Math.min(priorQueue,processed-fromActive);
+  const fromIncoming=processed-fromActive-fromQueue;
+  s.completed+=processed;s.credits+=processed*CREDITS_PER_REQUEST;
+  s.queue.splice(0,fromQueue);
+  s.active=[];
+  // Unprocessed prior in-flight work becomes pending (not lost).
+  const pendingActive=priorActive-fromActive;
+  // Bounded backlog: retain actual queue count without storing large job objects.
+  const remainingNew=incoming-fromIncoming;
+  s.queue=Array(Math.min(10000,s.queue.length+pendingActive+remainingNew)).fill(0);
+  const gpuIncoming=s.gpu?Math.floor(elapsed*Math.min(2*s.ingress,4)):0;
+  const gpuPrior=s.gpuQueue.length+s.gpuActive.filter(Boolean).length;
+  const gpuDone=Math.min(gpuPrior+gpuIncoming,Math.floor(elapsed*s.gpu/0.65),Math.floor((1e12-s.credits)/0.75));
+  s.gpuCompleted+=gpuDone;s.credits+=gpuDone*0.75;
+  s.gpuQueue=Array(Math.min(5000,gpuPrior+gpuIncoming-gpuDone)).fill(0);s.gpuActive=[];
+  $("welcomeDetail").textContent="Away "+Math.floor(elapsed/3600)+"h "+Math.floor(elapsed%3600/60)+"m "+elapsed%60+"s. Processed "+processed.toLocaleString()+" CPU requests and "+gpuDone.toLocaleString()+" GPU jobs, earned $"+(processed*CREDITS_PER_REQUEST+gpuDone*.75).toFixed(2)+". Pending CPU queue: "+s.queue.length.toLocaleString()+". Offline processing capped at 24 hours.";
   $("welcome").hidden=false;
 }
 function load(){
@@ -68,7 +88,18 @@ function load(){
       if(Number.isInteger(x.clock))s.clock=Math.max(1,Math.min(50,x.clock));
       for(const [k,min,max] of [["ingress",1,20],["ram",1,20],["cooling",1,20],["gpu",0,8]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
       s.heat=valid(x.heat,35,120);s.gpuCompleted=Math.floor(valid(x.gpuCompleted,0,1e12));
-      // Older prototype saves had no timestamp. Never credit unknown away time.
+      // Old saves have no queue snapshot. Preserve all other progress.
+      s.queue=Array(Math.floor(valid(x.queueCount,0,10000))).fill(0);
+      s.gpuQueue=Array(Math.floor(valid(x.gpuQueueCount,0,5000))).fill(0);
+      s.active=Array.from({length:s.cores},(_,i)=>{
+        const remaining=x.activeTimes?.[i];
+        return typeof remaining==="number"&&Number.isFinite(remaining)&&remaining>0?{remaining:Math.min(60,remaining)}:null;
+      });
+      s.gpuActive=Array.from({length:s.gpu},(_,i)=>valid(x.gpuActiveTimes?.[i],0,60));
+      s.dispatchCursor=Math.floor(valid(x.dispatchCursor,0,7))%s.cores;
+      s.ramFraction=valid(x.ramFraction,0,0.999999);
+      s.arrival=valid(x.arrival,0,0.999999);
+      s.gpuArrival=valid(x.gpuArrival,0,0.999999);
       if(typeof x.savedAt==="number")offlineResume(x);
       save();
     }
@@ -76,7 +107,7 @@ function load(){
 }
 function save(){
   try{
-    localStorage.setItem(KEY,JSON.stringify({version:1,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,savedAt:Date.now()}));
+    localStorage.setItem(KEY,JSON.stringify({version:1,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,queueCount:s.queue.length,gpuQueueCount:s.gpuQueue.length,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:s.gpu},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
   }catch(e){console.warn("Save unavailable",e);}
 }
 
