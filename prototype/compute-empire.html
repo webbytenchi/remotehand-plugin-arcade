@@ -82,7 +82,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <g id="originMobile"><rect x="112" y="261" width="34" height="36" rx="6" fill="#0b2c3d" stroke="#317e99"/><rect x="122" y="267" width="14" height="23" rx="3" stroke="#77cce0" fill="none" stroke-width="1.5"/><circle cx="129" cy="286" r="1" fill="#77cce0"/><title>Mobile — source 2</title></g></g>
 <rect id="ingressNode" x="18" y="121" width="129" height="112" rx="9" fill="#102f43" stroke="#3ac4e4" stroke-width="2"/>
 <text x="82" y="145" text-anchor="middle" fill="#90e9f9">INGRESS</text>
-<text id="ingressLabel" x="82" y="177" text-anchor="middle" fill="#65e8fa" font-size="15">10/46 req/s</text><text id="ingressDropsLabel" x="82" y="201" text-anchor="middle" fill="#ffb765" font-size="10">DROPPED 0/s</text>
+<text id="ingressLabel" x="82" y="177" text-anchor="middle" fill="#65e8fa" font-size="15">10/46 req/s</text><text id="ingressDropsLabel" x="82" y="199" text-anchor="middle" fill="#ffb765" font-size="10">DROPPED 0/s</text><text id="ingressDropTotal" x="82" y="215" text-anchor="middle" fill="#ffb765" font-size="10">TOTAL 0</text>
 <rect id="ramNode" x="174" y="121" width="130" height="112" rx="9" fill="#123d35" stroke="#4ad5a8" stroke-width="2"/>
 <text x="239" y="145" text-anchor="middle" fill="#9ff1d0">RAM / QUEUE</text>
 <text id="ramLabel" x="239" y="180" text-anchor="middle" fill="#9ff1d0" font-size="16">RAM 8 GB</text>
@@ -531,7 +531,7 @@ s.boardSlots=Array.isArray(bs)&&bs.length===s.boards&&new Set(bs).size===bs.leng
 const good=Array.isArray(cb)&&Array.isArray(cs)&&cb.length===s.cores&&cs.length===s.cores&&cb.every((v,i)=>Number.isInteger(v)&&v>=0&&v<s.boards&&Number.isInteger(cs[i])&&cs[i]>=0&&cs[i]<16)&&new Set(cb.map((v,i)=>v+":"+cs[i])).size===s.cores;
 s.coreBoards=good?cb.slice():Array.from({length:s.cores},(_,i)=>Math.floor(i/8));
 s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
-      s.contractStart=valid(x.contractStart,s.completed,1e12);s.contractOffers=Array.isArray(x.contractOffers)?x.contractOffers.filter(validOffer).slice(0,3):[];s.activeContract=validOffer(x.activeContract)?x.activeContract:null;s.droppedRequests=Math.floor(valid(x.droppedRequests,0,1e12));s.eventCooldown=valid(x.eventCooldown,0,100000);s.eventActive=Boolean(x.eventActive);s.eventRack=Math.min(s.racks-1,Math.floor(valid(x.eventRack,0,7)));s.eventType=["thermal","network","psu"].includes(x.eventType)?x.eventType:"thermal";s.eventNext=valid(x.eventNext,45+Math.random()*140,300);
+      s.contractStart=valid(x.contractStart,s.completed,1e12);s.contractOffers=Array.isArray(x.contractOffers)?x.contractOffers.filter(validOffer).slice(0,3).map(normalizeOffer):[];s.activeContract=validOffer(x.activeContract)?normalizeOffer(x.activeContract):null;s.droppedRequests=Math.floor(valid(x.droppedRequests,0,1e12));s.eventCooldown=valid(x.eventCooldown,0,100000);s.eventActive=Boolean(x.eventActive);s.eventRack=Math.min(s.racks-1,Math.floor(valid(x.eventRack,0,7)));s.eventType=["thermal","network","psu"].includes(x.eventType)?x.eventType:"thermal";s.eventNext=valid(x.eventNext,45+Math.random()*140,300);
       s.heat=valid(x.heat,35,120);
       const legacy=!Array.isArray(x.boardHardware)||!Array.isArray(x.rackHardware);
       if(legacy)try{if(!localStorage.getItem(KEY+"-backup-v1"))localStorage.setItem(KEY+"-backup-v1",JSON.stringify(x));}catch(e){console.warn("Backup unavailable",e);}
@@ -590,20 +590,33 @@ const powerSupply=()=>rackSupply(selectedRack);
 const powerFactor=()=>rackPowerFactor(selectedRack);
 const gpuJobSeconds=()=>.32/Math.max(1,researchFactor());
 const ingressCapacity=()=>REQUESTS_PER_SECOND*s.ingress+4;
-const incomingDemand=()=>10+(s.activeContract?[18,55,115][s.activeContract.tier||0]:0);
+const contractDemand=c=>c?.reqPerSecond||[18,55,115][c?.tier||0];
+const incomingDemand=()=>10+(s.activeContract?contractDemand(s.activeContract):0);
 const effectiveIngress=()=>Math.min(incomingDemand(),ingressCapacity()*(s.eventActive&&s.eventType==="network"?.5:1));
 const ingressDroppedRate=()=>Math.max(0,incomingDemand()-ingressCapacity()*(s.eventActive&&s.eventType==="network"?.5:1));
 const CONTRACT_NAMES=["Website Hosting","Desktop Analytics","Mobile Game Backend","Rendering Service","Online Store","AI Processing","Streaming Platform","Cloud Backup"];
 const SOURCE_NAMES=["Internet","Desktop","Mobile"];
 const contractBonus=()=>s.activeContract?.reward||0;
 const contractTarget=()=>s.activeContract?Math.max(1,s.activeContract.cpu+s.activeContract.gpu):1;
+function contractSla(c){return Number.isFinite(c?.maxDropPercent)?c.maxDropPercent:[15,10,5][c?.tier||0];}
+function normalizeOffer(c){if(!c)return c;c.reqPerSecond=Number.isFinite(c.reqPerSecond)?c.reqPerSecond:[18,55,115][c.tier||0];c.maxDropPercent=contractSla(c);c.received=Number.isFinite(c.received)?c.received:0;c.dropped=Number.isFinite(c.dropped)?c.dropped:0;return c;}
 function validOffer(c){return !!c&&typeof c==="object"&&typeof c.name==="string"&&Number.isInteger(c.source)&&c.source>=0&&c.source<=2&&Number.isInteger(c.cpu)&&c.cpu>=0&&c.cpu<=1000000&&Number.isInteger(c.gpu)&&c.gpu>=0&&c.gpu<=1000000&&c.cpu+c.gpu>0&&Number.isFinite(c.reward)&&c.reward>0&&Number.isFinite(c.cpuDone)&&c.cpuDone>=0&&Number.isFinite(c.gpuDone)&&c.gpuDone>=0;}
-function newOffer(){const tier=Math.floor(Math.random()*3),name=CONTRACT_NAMES[Math.floor(Math.random()*CONTRACT_NAMES.length)],source=Math.floor(Math.random()*3),scale=[1,4,12][tier],gpuShare=name.includes("Rendering")||name.includes("AI")?.75:name.includes("Website")?.08:.30+Math.random()*.3,total=Math.round((100+Math.random()*250)*scale),gpu=Math.round(total*gpuShare),cpu=total-gpu, reward=Math.round((cpu*.9+gpu*2.4)*(1+tier*.22)*(source===2?1.1:1));return {id:Date.now()+"-"+Math.floor(Math.random()*1e9),name,source,cpu,gpu,cpuDone:0,gpuDone:0,reward,tier};}
+function newOffer(){const tier=Math.floor(Math.random()*3),name=CONTRACT_NAMES[Math.floor(Math.random()*CONTRACT_NAMES.length)],source=Math.floor(Math.random()*3),scale=[1,4,12][tier],gpuShare=name.includes("Rendering")||name.includes("AI")?.75:name.includes("Website")?.08:.30+Math.random()*.3,total=Math.round((100+Math.random()*250)*scale),gpu=Math.round(total*gpuShare),cpu=total-gpu, reward=Math.round((cpu*.9+gpu*2.4)*(1+tier*.22)*(source===2?1.1:1));return {id:Date.now()+"-"+Math.floor(Math.random()*1e9),name,source,cpu,gpu,cpuDone:0,gpuDone:0,reward,tier,reqPerSecond:[18,55,115][tier],maxDropPercent:[15,10,5][tier],received:0,dropped:0};}
 function replenishOffers(){while(s.contractOffers.length<3)s.contractOffers.push(newOffer());}
 function contractProgress(){const c=s.activeContract;if(!c)return {target:1,done:0,complete:false,percent:0};const target=c.cpu+c.gpu,done=Math.min(c.cpu,c.cpuDone)+Math.min(c.gpu,c.gpuDone);return {target,done,complete:done>=target,percent:Math.round(done/target*100)};}
-function acceptContract(id){if(s.activeContract||s.maintenance?.bankrupt)return;const index=s.contractOffers.findIndex(c=>String(c.id)===String(id));if(index<0)return;s.activeContract=s.contractOffers.splice(index,1)[0];replenishOffers();renderContractOffers();audioPlay("upgrade");save();render();}
+function acceptContract(id){if(s.activeContract||s.maintenance?.bankrupt)return;const index=s.contractOffers.findIndex(c=>String(c.id)===String(id));if(index<0)return;s.activeContract=normalizeOffer(s.contractOffers.splice(index,1)[0]);s.activeContract.received=0;s.activeContract.dropped=0;replenishOffers();renderContractOffers();audioPlay("upgrade");save();render();}
+function contractTraffic(dt){
+ const c=s.activeContract;if(!c)return;
+ const demand=incomingDemand(),contractRate=contractDemand(c),drop=ingressDroppedRate();
+ // Under shared ingress capacity, apportion discarded traffic by its share of incoming demand.
+ c.received+=contractRate*dt;c.dropped+=drop*contractRate/demand*dt;
+ if(c.received>=100&&c.dropped/c.received*100>contractSla(c)){
+  recordEvent("FAILED "+c.name+" SLA: "+(100*c.dropped/c.received).toFixed(1)+"% drops > "+contractSla(c)+"% allowed; no reward");
+  audioPlay("contractFail");s.activeContract=null;replenishOffers();save();
+ }
+}
 function countContractJob(type,source){const c=s.activeContract;if(!c||source!==c.source)return;if(type==="cpu"&&c.cpuDone<c.cpu)c.cpuDone++;if(type==="gpu"&&c.gpuDone<c.gpu)c.gpuDone++;if(c.cpuDone>=c.cpu&&c.gpuDone>=c.gpu){s.credits+=c.reward;s.contract++;recordEvent("Completed "+c.name+" contract ($"+c.reward+" paid automatically)");audioPlay("contract");s.activeContract=null;replenishOffers();save();}}
-function renderContractOffers(){const list=$("contractOffers");list.replaceChildren();for(const c of s.contractOffers){const row=document.createElement("div");row.className="contract-offer";const info=document.createElement("p");info.textContent=c.name+" • "+["EASY","MEDIUM","HARD"][c.tier] +" • "+SOURCE_NAMES[c.source]+" • CPU "+c.cpu+" / GPU "+c.gpu+" • Reward $"+c.reward;const button=document.createElement("button");button.textContent="Accept contract";button.disabled=!!s.activeContract||s.maintenance.bankrupt;button.onclick=()=>acceptContract(c.id);row.append(info,button);list.append(row);}}
+function renderContractOffers(){const list=$("contractOffers");list.replaceChildren();for(const c of s.contractOffers){const row=document.createElement("div");row.className="contract-offer";const info=document.createElement("p");info.textContent=c.name+" • "+["EASY","MEDIUM","HARD"][c.tier]+" • "+SOURCE_NAMES[c.source]+" • CPU "+c.cpu+" / GPU "+c.gpu+" • "+contractDemand(c)+" contract req/s (+10 background = "+(contractDemand(c)+10)+" total) • Max drops "+contractSla(c)+"% • Your capacity "+ingressCapacity()+" req/s"+(contractDemand(c)+10>ingressCapacity()?" ⚠ CAPACITY RISK":"")+" • Reward $"+c.reward;const button=document.createElement("button");button.textContent="Accept contract";button.disabled=!!s.activeContract||s.maintenance.bankrupt;button.onclick=()=>acceptContract(c.id);row.append(info,button);list.append(row);}}
 
 const researchFactor=()=>1+s.research*.08;
 const ramRate=()=>s.boardHardware.reduce((sum,_,i)=>sum+boardRamRate(i),0);
@@ -620,7 +633,7 @@ if(!Array.isArray(s.active))s.active=[];
 if(!Number.isFinite(s.ramFraction))s.ramFraction=0;
 if(!Number.isFinite(s.dispatchCursor))s.dispatchCursor=0;
 optimizeWorkloadMix(dt);
-const arrivals=effectiveIngress(),mix=workloadMix();s.droppedFraction+=ingressDroppedRate()*dt;const newlyDropped=Math.floor(s.droppedFraction);s.droppedFraction-=newlyDropped;s.droppedRequests+=newlyDropped;
+const arrivals=effectiveIngress(),mix=workloadMix();s.droppedFraction+=ingressDroppedRate()*dt;const newlyDropped=Math.floor(s.droppedFraction);s.droppedFraction-=newlyDropped;s.droppedRequests+=newlyDropped;contractTraffic(dt);
 if(!Array.isArray(s.sourcePulse))s.sourcePulse=[0,0,0];
 s.sourcePulse=s.sourcePulse.map(v=>Math.max(0,v-dt));if(!Array.isArray(s.sourceCooldown))s.sourceCooldown=[0,0,0];s.sourceCooldown=s.sourceCooldown.map(v=>Math.max(0,v-dt));
 const newSource=()=>{const sourceType=s.activeContract&&Math.random()<.70?s.activeContract.source:Math.floor(Math.random()*3);if(s.sourceCooldown[sourceType]<=0){s.sourcePulse[sourceType]=0.35;s.sourceCooldown[sourceType]=1.0+Math.random()*.5;}return {id:++s.nextId,sourceType};};
@@ -728,7 +741,7 @@ $("coreBuy").disabled=Math.floor(s.boardSlots[selectedBoard]/2)!==selectedRack||
 const powerCost=price(90,Math.max(0,selectedUtility().power-1)),researchCost=price(400,s.research);
 const progress=contractProgress();
 const active=s.activeContract;
-$("contractStats").textContent=active?active.name+" • "+SOURCE_NAMES[active.source]+" • CPU "+active.cpuDone+"/"+active.cpu+" • GPU "+active.gpuDone+"/"+active.gpu:"No active contract. Accept an offer to start immediately.";
+$("contractStats").textContent=active?active.name+" • "+SOURCE_NAMES[active.source]+" • CPU "+active.cpuDone+"/"+active.cpu+" • GPU "+active.gpuDone+"/"+active.gpu+" • Drops "+Math.floor(active.dropped)+"/"+Math.floor(active.received)+" ("+(active.received?100*active.dropped/active.received:0).toFixed(1)+"% / max "+contractSla(active)+"%)":"No active contract. Accept an offer to start immediately.";
 $("contractReward").textContent=active?"Reward $"+active.reward+" paid automatically on completion":"Select from three randomly generated contracts.";
 $("contractProgressFill").style.width=progress.percent+"%";
 $("contractProgressTrack").setAttribute("aria-valuenow",progress.percent);
@@ -759,7 +772,7 @@ $(button).disabled=s.credits<cost||target[key]>=(key==="gpu"?8:key==="ram"?64:20
 $(panel).classList.toggle("danger",reason.toLowerCase().includes(key)||key==="cooling"&&reason==="Cooling / thermal throttling");
 }
 $("ingressStats").textContent="Capacity "+Math.round(ingressCapacity())+" req/s • demand "+incomingDemand()+" req/s • dropped "+s.droppedRequests;
-$("ingressLabel").textContent=Math.round(incomingDemand())+"/"+Math.round(ingressCapacity())+" req/s";$("ingressDropsLabel").textContent="DROPPED "+Math.round(ingressDroppedRate())+"/s • "+s.droppedRequests.toLocaleString()+" total";
+$("ingressLabel").textContent=Math.round(incomingDemand())+"/"+Math.round(ingressCapacity())+" req/s";$("ingressDropsLabel").textContent="DROPPED "+Math.round(ingressDroppedRate())+"/s";$("ingressDropTotal").textContent="TOTAL "+s.droppedRequests.toLocaleString();
 $("ramStats").textContent=(selectedHardware().ram>0?4*selectedHardware().ram+4:0)+" GB • Board "+(selectedBoard+1)+" • "+boardRamRate(selectedBoard)+" req/s";
 $("thermalStats").textContent="Rack "+(selectedRack+1)+" • "+selectedUtility().heat.toFixed(0)+"°C • cooling L"+selectedUtility().cooling+(thermalFactor()<1?" THROTTLED":"");
 $("gpuStats").textContent="Board "+(selectedBoard+1)+" • "+selectedHardware().gpu+" GPU • "+s.gpuCompleted+" jobs done";
@@ -938,6 +951,7 @@ function audioPlay(kind){
  else if(kind==="upgrade"){audioTone(440,.09,"triangle",.25);audioTone(660,.13,"triangle",.25,.09);}
  else if(kind==="sell")audioTone(520,.12,"triangle",.2,0,290);
  else if(kind==="contract"){audioTone(523,.12,"sine",.4);audioTone(659,.12,"sine",.4,.12);audioTone(784,.22,"sine",.45,.24);}
+ else if(kind==="contractFail"){audioTone(520,.16,"square",.30);audioTone(310,.25,"sawtooth",.28,.18,180);}
  else if(kind==="contractReady"){audioTone(659,.12,"sine",.38);audioTone(880,.18,"sine",.40,.13);}
  else if(kind==="research"){audioTone(392,.11,"triangle",.3);audioTone(587,.12,"triangle",.3,.12);audioTone(880,.2,"sine",.3,.25);}
  else if(kind==="alarm"){audioTone(330,.13,"square",.19);audioTone(260,.14,"square",.19,.18);}
