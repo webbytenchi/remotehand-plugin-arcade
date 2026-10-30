@@ -195,7 +195,7 @@ function saveFinalRound(){
 }
 function showGameOver(){
  const m=s.maintenance;if(!m?.bankrupt)return;
- if(!m.roundSaved)saveFinalRound();
+ if(!m.roundSaved){saveFinalRound();save();}
  const v=m.roundReport||{};const summary=$("gameOverSummary");summary.replaceChildren();
  for(const [key,value] of [["Time survived",Math.floor((v.duration||0)/60)+"m "+((v.duration||0)%60)+"s"],["Final credits","$"+Number(v.cash||0).toFixed(2)],["Hardware",(v.racks||0)+" racks • "+(v.boards||0)+" boards • "+(v.cores||0)+" CPU cores • "+(v.gpus||0)+" GPUs"],["Jobs processed",v.processed||0],["Contracts completed",v.contracts||0],["Incidents resolved",v.incidents||0],["Operating expenses","$"+Number(v.expenses||0).toFixed(2)],["Employee salaries","$"+Number(v.wages||0).toFixed(2)]]){const line=document.createElement("div");line.className="ledger-line";line.textContent=key+": "+value;summary.append(line);}
  $("gameOverOverlay").hidden=false;
@@ -308,7 +308,7 @@ function load(){
   try{
     const x=JSON.parse(localStorage.getItem(KEY)||"null");
     if(x&&x.version===1){
-      s.credits=valid(x.credits,0,1e12);
+      s.credits=typeof x.credits==="number"&&Number.isFinite(x.credits)?Math.max(-1e12,Math.min(x.credits,1e12)):0;
       s.completed=Math.floor(valid(x.completed,0,1e12));
       if(Number.isInteger(x.cores))s.cores=Math.max(0,Math.min(32,x.cores));
       if(Number.isInteger(x.clock))s.clock=Math.max(1,Math.min(50,x.clock));
