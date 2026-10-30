@@ -1192,15 +1192,17 @@ const arcadeDismiss=(modal)=>{
  if(modal.id==="gameOverOverlay"||modal.id==="companySetup")return;
  modal.hidden=true;
 };
-document.addEventListener("keydown",event=>{
+window.addEventListener("keydown",event=>{
  const open=[...document.querySelectorAll(".gameover-overlay:not([hidden]),#managementPanel:not([hidden])")];
  const modal=open.at(-1);if(!modal)return;
  if(event.key==="Escape"){if(["gameOverOverlay","companySetup"].includes(modal.id))return;event.preventDefault();arcadeDismiss(modal);return;}
  if(event.key!=="Enter"||event.isComposing||event.repeat||event.target.closest("textarea,[contenteditable=true]"))return;
  const confirmIds={hardwareTransactionModal:"hardwareTransactionConfirm",dropResetModal:"dropResetConfirm",resetModal:"resetConfirm"};
  const id=confirmIds[modal.id];if(!id)return;
- if(event.target.closest("button")&&event.target.id!==id)return;
- event.preventDefault();$(id)?.click();
+ // Enter confirms regardless of which modal button currently owns focus.
+ // This avoids the previous guard that silently ignored Enter on Cancel.
+ event.preventDefault();event.stopImmediatePropagation();
+ const confirm=$(id);if(confirm&&!confirm.disabled)confirm.click();
 },true);
 document.addEventListener("pointerdown",event=>{const panel=$("managementPanel");if(!panel.hidden&&!panel.contains(event.target)&&!event.target.closest(".gameover-overlay:not([hidden])")){event.preventDefault();event.stopPropagation();arcadeDismiss(panel);}},true);
 document.addEventListener("click",event=>{
