@@ -279,24 +279,24 @@ s.saveTime+=dt;if(s.saveTime>5){save();s.saveTime=0;}
 function node(name,attrs,content){let e=document.createElementNS(NS,name);for(let [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(content!==undefined)e.textContent=content;return e;}
 function render(){
 $("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(gpuTotal()/gpuJobSeconds(),gpuTotal()?Math.min(effectiveIngress()*.35,gpuTotal()*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
-$("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=s.clock;
+$("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=selectedHardware().clock;
 $("qLabel").textContent="QUEUE "+s.queue.length;$("cpuLabel").textContent=s.cores+" TOTAL CORES • "+(1/duration()).toFixed(2)+" REQUESTS/S/CORE";
 const capCPU=s.cores/duration(),capRAM=ramRate(),input=effectiveIngress();
 const limiting=Math.min(capCPU,capRAM,input);
 let reason=limiting===capRAM?"RAM bandwidth":limiting===capCPU?"CPU capacity":"Ingress";
-if(s.heat>72&&capCPU<=capRAM)reason="Cooling / thermal throttling";
+if(selectedUtility().heat>72&&capCPU<=capRAM)reason="Cooling / thermal throttling";
 if(powerFactor()<.99)reason="Power";
 let bottleneck=s.queue.length>3||limiting<input;$("cpu").setAttribute("stroke",bottleneck?"#f6a84f":"#45e6a2");$("hint").textContent=bottleneck?"⚠ "+reason+" bottleneck. Inspect the highlighted subsystem and upgrade when affordable.":"✓ Active pipeline keeping up. More ingress can provide additional workloads and income.";
-let cc=costCore(),ck=costClock();$("coreBuy").innerHTML="ADD CORE ("+s.cores+" → "+(s.cores+1)+")<strong>$"+cc+"</strong>";$("clockBuy").innerHTML="CLOCK LEVEL ("+s.clock+" → "+(s.clock+1)+")<strong>$"+ck+"</strong>";
+let cc=costCore(),ck=costClock();$("coreBuy").innerHTML="ADD CORE ("+s.cores+" → "+(s.cores+1)+")<strong>$"+cc+"</strong>";$("clockBuy").innerHTML="CLOCK LEVEL ("+selectedHardware().clock+" → "+(selectedHardware().clock+1)+")<strong>$"+ck+"</strong>";
 $("coreBuy").disabled=Math.floor(s.boardSlots[selectedBoard]/2)!==selectedRack||ownedOn(selectedBoard)>=8||s.cores>=32||s.credits<cc;$("clockBuy").disabled=s.credits<ck;$("pause").textContent=s.paused?"Resume":"Pause";
-const boardCost=price(600,s.boards-1),rackCost=price(3000,s.racks-1),powerCost=price(90,s.power-1),researchCost=price(400,s.research);
+const boardCost=price(600,s.boards-1),rackCost=price(3000,s.racks-1),powerCost=price(90,selectedUtility().power-1),researchCost=price(400,s.research);
 $("scaleStats").textContent=s.boards+" board(s) / "+s.racks+" rack(s) • max cores "+Math.min(32,s.boards*8)+"; more capacity also raises RAM bandwidth.";
 $("buyBoard").textContent="Add board • $"+boardCost.toLocaleString();$("buyBoard").disabled=s.credits<boardCost||s.boards>=s.racks*2||s.boards>=8;
 $("buyRack").textContent="Add rack • $"+rackCost.toLocaleString();$("buyRack").disabled=s.credits<rackCost||s.racks>=4;
 $("contractStats").textContent="Contract "+(s.contract+1)+" • "+Math.min(contractTarget(),Math.max(0,s.completed-s.contractStart))+"/"+contractTarget()+" CPU jobs • reward $"+contractBonus();
 $("claimContract").disabled=s.completed-s.contractStart<contractTarget();
 $("powerStats").textContent=powerDemand()+"W demand / "+powerSupply()+"W supply • "+Math.round(powerFactor()*100)+"% performance";
-$("buyPower").textContent="PSU upgrade • $"+powerCost.toLocaleString();$("buyPower").disabled=s.credits<powerCost||s.power>=30;
+$("buyPower").textContent="PSU upgrade • $"+powerCost.toLocaleString();$("buyPower").disabled=s.credits<powerCost||selectedUtility().power>=30;
 $("researchStats").textContent="Algorithm L"+s.research+" • ×"+researchFactor().toFixed(2)+" processing efficiency";
 $("buyResearch").textContent="Research • $"+researchCost.toLocaleString();$("buyResearch").disabled=s.credits<researchCost||s.research>=20;
 $("eventStats").textContent=s.eventActive?({"thermal":"⚠ FAN FAILURE — fan stopped; heat may rise","network":"⚠ ROUTER FAULT — reduced ingress","psu":"⚠ PSU BROWNOUT — reduced power"}[s.eventType]):"Systems nominal • incidents occur unpredictably";
@@ -310,23 +310,23 @@ $("eventButton").disabled=!s.eventActive||s.credits<75;
 $("coreBuy").disabled=Math.floor(s.boardSlots[selectedBoard]/2)!==selectedRack||ownedOn(selectedBoard)>=8||s.cores>=32||s.credits<cc;
 const configs=[["ingress","ingressBuy","ingressStats","ingressPanel",30,4,"req/s"],["ram","ramBuy","ramStats","ramPanel",35,4,"GB"],["cooling","coolBuy","thermalStats","thermalPanel",40,1,"cooling"],["gpu","gpuBuy","gpuStats","gpuPanel",75,1,"GPU"]];
 for(const [key,button,stat,panel,base,step,unit] of configs){
-const cost=price(base,key==="gpu"?s[key]:s[key]-1);
+const target=key==="ram"||key==="gpu"?selectedHardware():key==="cooling"?selectedUtility():s;const cost=price(base,key==="gpu"?target[key]:target[key]-1);
 $(button).textContent="UPGRADE "+key.toUpperCase()+" • $"+cost.toLocaleString();
-$(button).disabled=s.credits<cost||s[key]>=(key==="gpu"?8:key==="ram"?64:20);
+$(button).disabled=s.credits<cost||target[key]>=(key==="gpu"?8:key==="ram"?64:20);
 $(panel).classList.toggle("danger",reason.toLowerCase().includes(key)||key==="cooling"&&reason==="Cooling / thermal throttling");
 }
 $("ingressStats").textContent=(REQUESTS_PER_SECOND*s.ingress)+" req/s";
 $("ingressLabel").textContent=Math.round(effectiveIngress())+" req/s";
-$("ramStats").textContent=(4*s.ram+4)+" GB • "+ramRate()+" req/s";
-$("thermalStats").textContent=s.heat.toFixed(0)+"°C • cooling L"+s.cooling+(thermalFactor()<1?" THROTTLED":"");
-$("gpuStats").textContent=s.gpu+" GPU • "+s.gpuCompleted+" jobs done";
-$("gpuLabel").textContent=s.gpu?s.gpu+" GPU(S) • "+s.gpuActive.filter(Boolean).length+" BUSY":"LOCKED • 0 CARDS";
+$("ramStats").textContent=(4*selectedHardware().ram+4)+" GB • "+boardRamRate(selectedBoard)+" req/s";
+$("thermalStats").textContent=selectedUtility().heat.toFixed(0)+"°C • cooling L"+selectedUtility().cooling+(thermalFactor()<1?" THROTTLED":"");
+$("gpuStats").textContent=selectedHardware().gpu+" GPU • "+s.gpuCompleted+" jobs done";
+$("gpuLabel").textContent=selectedHardware().gpu?selectedHardware().gpu+" GPU(S) • "+s.gpuActive.filter(Boolean).length+" BUSY":"LOCKED • 0 CARDS";
 $("gpuQueueLabel").textContent="GPU QUEUE "+s.gpuQueue.length;
-$("ramLabel").textContent="RAM "+(4*s.ram+4)+" GB";
-$("heatLabel").textContent="THERMAL "+s.heat.toFixed(0)+"°C";$("throttleLabel").textContent=thermalFactor()<1?"THROTTLED":"";
+$("ramLabel").textContent="RAM "+(4*selectedHardware().ram+4)+" GB";
+$("heatLabel").textContent="THERMAL "+selectedUtility().heat.toFixed(0)+"°C";$("throttleLabel").textContent=thermalFactor()<1?"THROTTLED":"";
 $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
 const fans=$("fanArray");
-const fanCount=Math.min(9,Math.max(1,s.cooling));
+const fanCount=Math.min(9,Math.max(1,selectedUtility().cooling));
 const fault=s.eventActive&&s.eventType==="thermal";
 const fanSignature=fanCount+":"+fault;
 if(fans.dataset.layout!==fanSignature){
@@ -350,9 +350,9 @@ if(fans.dataset.layout!==fanSignature){
  }
  fans.dataset.layout=fanSignature;
 }
-const fanDuration=(1.8/Math.max(.5,Math.min(3,s.cooling/3))).toFixed(2)+"s";
+const fanDuration=(1.8/Math.max(.5,Math.min(3,selectedUtility().cooling/3))).toFixed(2)+"s";
 for(const group of fans.children)group.style.animationDuration=fanDuration;
-$("fanCountLabel").textContent=fanCount+" FAN"+(fanCount===1?"":"S")+" • LV "+s.cooling;
+$("fanCountLabel").textContent=fanCount+" FAN"+(fanCount===1?"":"S")+" • LV "+selectedUtility().cooling;
 // Render core tiles first. Navigation errors must never blank the live rig.
 selectedRack=Math.max(0,Math.min(selectedRack,s.racks-1));
 selectedBoard=Math.max(0,Math.min(selectedBoard,s.boards-1));
@@ -360,7 +360,7 @@ const rackHasSelectedBoard=Math.floor(s.boardSlots[selectedBoard]/2)===selectedR
 $("rig").style.opacity=rackHasSelectedBoard?"1":".35";
 const gpuCards=$("gpuCards");if(gpuCards){
  gpuCards.replaceChildren();
- const count=Math.min(s.gpu,8),columns=2,cellWidth=66,cellHeight=15;
+ const count=Math.min(selectedHardware().gpu,8),columns=2,cellWidth=66,cellHeight=15;
  for(let k=0;k<count;k++){
   const x=803+(k%columns)*70,y=370+Math.floor(k/columns)*18;
   const busy=!!s.gpuActive[k],progress=busy?Math.max(0,Math.min(1,1-s.gpuActive[k]/gpuJobSeconds())):0;
@@ -436,16 +436,16 @@ if(signature!==navigationSignature){
  }
 }
 }
-for(const [key,button,, ,base] of [["ingress","ingressBuy",0,0,30],["ram","ramBuy",0,0,35],["cooling","coolBuy",0,0,40],["gpu","gpuBuy",0,0,75]])$(button).onclick=()=>{const max=key==="gpu"?8:key==="ram"?64:20,cost=price(base,key==="gpu"?s[key]:s[key]-1);if(s[key]<max&&s.credits>=cost){s.credits-=cost;s[key]++;save();render();}};
+for(const [key,button,, ,base] of [["ingress","ingressBuy",0,0,30],["ram","ramBuy",0,0,35],["cooling","coolBuy",0,0,40],["gpu","gpuBuy",0,0,75]])$(button).onclick=()=>{const target=key==="ram"||key==="gpu"?selectedHardware():key==="cooling"?selectedUtility():s;const max=key==="gpu"?8:key==="ram"?64:20,cost=price(base,key==="gpu"?target[key]:target[key]-1);if(target[key]<max&&s.credits>=cost){s.credits-=cost;target[key]++;if(key==="gpu")s.gpuActive.length=gpuTotal();save();render();}};
 function buy(cost,action){if(s.credits>=cost){s.credits-=cost;action();save();render();}}
 $("buyBoard").onclick=()=>{if(s.boards<Math.min(8,s.racks*2)){const slot=[selectedRack*2,selectedRack*2+1].find(v=>boardIn(v)<0);if(slot!==undefined)buy(price(600,s.boards-1),()=>{s.boardSlots.push(slot);s.boards++;s.boardHardware.push({ram:1,clock:1,gpu:0});s.boardFractions.push(0);selectedBoard=s.boards-1;});}};
 $("buyRack").onclick=()=>{if(s.racks<4)buy(price(3000,s.racks-1),()=>{s.racks++;s.rackHardware.push({power:1,cooling:1,heat:35});selectedRack=s.racks-1;navigationSignature="";});};
-$("buyPower").onclick=()=>{if(s.power<30)buy(price(90,s.power-1),()=>s.power++);};
+$("buyPower").onclick=()=>{if(s.power<30)buy(price(90,selectedUtility().power-1),()=>selectedUtility().power++);};
 $("buyResearch").onclick=()=>{if(s.research<20)buy(price(400,s.research),()=>s.research++);};
 $("claimContract").onclick=()=>{if(s.completed-s.contractStart>=contractTarget()){s.credits+=contractBonus();s.contract++;s.contractStart=s.completed;save();render();}};
 $("eventButton").onclick=()=>{if(s.eventActive)buy(75,()=>{s.eventActive=false;s.eventCooldown=0;s.eventNext=45+Math.random()*140;s.eventType="";s.incidents++;});};
 $("coreBuy").onclick=()=>{let c=costCore();if(Math.floor(s.boardSlots[selectedBoard]/2)===selectedRack&&s.cores<32&&ownedOn(selectedBoard)<8&&s.credits>=c){const slot=Array.from({length:8},(_,i)=>i).find(v=>!s.coreBoards.some((b,i)=>b===selectedBoard&&coreSlot(i)===v));if(slot!==undefined){s.credits-=c;s.coreBoards.push(selectedBoard);s.coreSlots.push(slot);s.cores++;save();render();}}};
-$("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c){s.credits-=c;s.clock++;save();render();}};
+$("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c){s.credits-=c;selectedHardware().clock++;save();render();}};
 $("pause").onclick=()=>{s.paused=!s.paused;last=performance.now();render();};
 $("devCredits").onclick=()=>{s.credits=Math.min(1e12,s.credits+1000000);save();render();};
 $("welcomeDismiss").onclick=()=>{$("welcome").hidden=true;};
