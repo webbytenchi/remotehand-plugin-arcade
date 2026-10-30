@@ -156,7 +156,7 @@ function offlineResume(x){
   // Bounded backlog: retain actual queue count without storing large job objects.
   const remainingNew=incoming-fromIncoming;
   s.queue=Array(Math.min(10000,s.queue.length+pendingActive+remainingNew)).fill(0);
-  const gpuIncoming=s.gpu?Math.floor(elapsed*Math.min(2*s.ingress,4)):0;
+  const gpuIncoming=s.gpu?Math.floor(elapsed*Math.min(effectiveIngress()*.35,s.gpu*2.5)):0;
   const gpuPrior=s.gpuQueue.length+s.gpuActive.filter(Boolean).length;
   const gpuDone=Math.min(gpuPrior+gpuIncoming,Math.floor(elapsed*s.gpu/0.65),Math.floor((1e12-s.credits)/0.75));
   s.gpuCompleted+=gpuDone;s.credits+=gpuDone*0.75;
@@ -226,9 +226,10 @@ if(!Array.isArray(s.active))s.active=[];
 if(!Number.isFinite(s.ramFraction))s.ramFraction=0;
 if(!Number.isFinite(s.dispatchCursor))s.dispatchCursor=0;
 const arrivals=effectiveIngress();
+const gpuArrivals=s.gpu>0?Math.min(arrivals*.35,s.gpu*2.5):0;
 s.arrival+=arrivals*dt;
-while(s.arrival>=1){s.arrival--;if(s.queue.length<10000)s.queue.push(++s.nextId);}
-if(s.gpu>0){s.gpuArrival+=Math.min(2*s.ingress,4)*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue.length<5000)s.gpuQueue.push(++s.nextId);}}
+while(s.arrival>=1){s.arrival--;if(s.queue.length<10000){s.queue.push(++s.nextId);if(s.particles.length<120)particle(147,177,174,177,"#50cbff");}}
+if(s.gpu>0){s.gpuArrival+=gpuArrivals*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue.length<5000)s.gpuQueue.push(++s.nextId);}}
 const utilization=s.active.filter(Boolean).length/Math.max(1,s.cores);
 const targetHeat=Math.max(25,30+65*utilization-Math.max(0,s.cooling-1)*9+Math.max(0,1-powerFactor())*12+(s.eventActive&&s.eventType==="thermal"?22:0));
 s.heat=Math.max(25,Math.min(110,s.heat+(targetHeat-s.heat)*Math.min(1,dt*.27)));
@@ -259,7 +260,7 @@ s.saveTime+=dt;if(s.saveTime>5){save();s.saveTime=0;}
 }
 function node(name,attrs,content){let e=document.createElementNS(NS,name);for(let [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(content!==undefined)e.textContent=content;return e;}
 function render(){
-$("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(s.gpu*1.5,s.gpu?2*s.ingress:0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
+$("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(s.gpu/0.65,s.gpu?Math.min(effectiveIngress()*.35,s.gpu*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
 $("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=s.clock;
 $("qLabel").textContent="QUEUE "+s.queue.length;$("cpuLabel").textContent=s.cores+" TOTAL CORES • "+(1/duration()).toFixed(2)+" REQUESTS/S/CORE";
 const capCPU=s.cores/duration(),capRAM=ramRate(),input=effectiveIngress();
@@ -392,12 +393,20 @@ if(signature!==navigationSignature){
   const btn=document.createElement("button");btn.type="button";btn.textContent="RACK "+(rack+1)+" • "+s.boardSlots.filter(v=>Math.floor(v/2)===rack).length+"/2 boards";
   btn.setAttribute("aria-pressed",String(rack===selectedRack));btn.onclick=()=>{selectedRack=rack;const first=s.boardSlots.findIndex(slot=>Math.floor(slot/2)===rack);if(first>=0)selectedBoard=first;navigationSignature="";render();};topology.append(btn);
  }
+ if(s.racks<4){
+ const add=document.createElement("button");add.type="button";
+ const cost=price(3000,s.racks-1);
+ add.textContent="+ INSTALL NEXT RACK • $"+cost.toLocaleString();
+ add.disabled=s.credits<cost;
+ add.onclick=()=>{if(s.racks<4&&s.credits>=cost){s.credits-=cost;s.racks++;selectedRack=s.racks-1;navigationSignature="";save();render();}};
+ topology.append(add);
+ }
 }
 }
 for(const [key,button,, ,base] of [["ingress","ingressBuy",0,0,30],["ram","ramBuy",0,0,35],["cooling","coolBuy",0,0,40],["gpu","gpuBuy",0,0,75]])$(button).onclick=()=>{const max=key==="gpu"?8:20,cost=price(base,key==="gpu"?s[key]:s[key]-1);if(s[key]<max&&s.credits>=cost){s.credits-=cost;s[key]++;save();render();}};
 function buy(cost,action){if(s.credits>=cost){s.credits-=cost;action();save();render();}}
 $("buyBoard").onclick=()=>{if(s.boards<Math.min(8,s.racks*2)){const slot=[selectedRack*2,selectedRack*2+1].find(v=>boardIn(v)<0);if(slot!==undefined)buy(price(600,s.boards-1),()=>{s.boardSlots.push(slot);s.boards++;selectedBoard=s.boards-1;});}};
-$("buyRack").onclick=()=>{if(s.racks<4)buy(price(3000,s.racks-1),()=>s.racks++);};
+$("buyRack").onclick=()=>{if(s.racks<4)buy(price(3000,s.racks-1),()=>{s.racks++;selectedRack=s.racks-1;navigationSignature="";});};
 $("buyPower").onclick=()=>{if(s.power<30)buy(price(90,s.power-1),()=>s.power++);};
 $("buyResearch").onclick=()=>{if(s.research<20)buy(price(400,s.research),()=>s.research++);};
 $("claimContract").onclick=()=>{if(s.completed-s.contractStart>=contractTarget()){s.credits+=contractBonus();s.contract++;s.contractStart=s.completed;save();render();}};
