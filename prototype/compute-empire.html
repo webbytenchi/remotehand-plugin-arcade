@@ -58,7 +58,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <main>
 <div id="welcome" class="welcome-overlay" hidden><div class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeDetail"><h2 id="welcomeTitle">Welcome back, Operator!</h2><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div></div>
 <div class="workbench"><aside class="rack-sidebar"><h2>DATA CENTER / RACKS</h2><div id="rackDetail" class="panel" style="margin:8px 0"></div><div class="panel" id="rackOverview"><strong style="color:#63dee7">RACK TOPOLOGY</strong><div id="rackTopology" class="buttons" style="margin-top:9px"></div></div></aside><section class="rig-workspace"><h2>LIVE BOARD DIAGRAM</h2><div id="runStatus" role="status" style="color:#77dfb4;margin:6px 0">Simulation starting…</div>
-<div class="diagram-actions"><button id="openStaff" type="button">⚒ Maintenance & Staff</button><button id="openReports" type="button">▤ Reports</button></div><svg id="rig" viewBox="0 0 1000 480" role="img" aria-label="Selected board schematic: ingress, queued requests, RAM dispatch, CPU cores, GPU lane, cooling fan, power and billing">
+<svg id="rig" viewBox="0 0 1000 480" role="img" aria-label="Selected board schematic: ingress, queued requests, RAM dispatch, CPU cores, GPU lane, cooling fan, power and billing">
 <defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" stroke="#15384a" stroke-width=".8" fill="none"/></pattern></defs>
 <rect width="1000" height="480" fill="#061620"/><rect width="1000" height="480" fill="url(#grid)"/>
 <text id="rackLabel" x="18" y="27" fill="#69dce8" font-size="14">RACKS 1 / BOARDS 1</text>
@@ -129,7 +129,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
  <text x="874" y="392" text-anchor="middle" fill="#7295a6" font-size="12">NOT INSTALLED</text>
 </g>
 <g id="hardwareControls"></g>
-</svg><div id="flowLegend" aria-label="Flow color legend"><span><i style="background:#45d9f3"></i>CPU requests</span><span><i style="background:#aa83f6"></i>GPU work</span><span><i style="background:#ffc04d"></i>Waiting</span><span><i style="background:#54f2ab"></i>Completed</span></div>
+</svg><div id="flowLegend" aria-label="Flow color legend"><span><i style="background:#45d9f3"></i>CPU requests</span><span><i style="background:#aa83f6"></i>GPU work</span><span><i style="background:#ffc04d"></i>Waiting</span><span><i style="background:#54f2ab"></i>Completed</span></div><div class="diagram-actions"><button id="openStaff" type="button">⚒ Maintenance & Staff</button><button id="openReports" type="button">▤ Reports</button></div>
 </section></div>
 <div class="expansion">
 <section><h3><span class="section-icon" aria-hidden="true">▤</span> CLIENT CONTRACTS</h3><p id="contractStats"></p><button id="claimContract">Claim contract</button></section>
@@ -204,7 +204,7 @@ function showGameOver(){if(gameOverAcknowledged)return;
 }
 const staffTypes={junior:{name:"Junior",salary:.35,response:55},engineer:{name:"Engineer",salary:1.1,response:20},expert:{name:"Expert",salary:2.7,response:5}};
 const healthRate=v=>v>=70?1:v>=40?.85+(v-40)*.005:v>=10?.25+(v-10)*.02:v>0?.1:0;
-function recordEvent(message){const m=s.maintenance;if(!m)return;m.logs.push({at:Math.floor(m.playSeconds),message});if(m.logs.length>100)m.logs.shift();}
+function recordEvent(message){const m=s.maintenance;if(!m)return;m.logs.push({at:Math.floor(m.playSeconds),timestamp:new Date().toISOString(),message});if(m.logs.length>100)m.logs.shift();}
 function spendCredits(amount,kind){if(s.credits<amount||s.maintenance.bankrupt)return false;s.credits-=amount;s.maintenance.expenses+=amount;if(kind==="parts")s.maintenance.parts+=amount;return true;}
 function ownHealth(category,index,part){const m=s.maintenance;return category==="core"?m.cores[index]:category==="board"?m.boards[index][part]:m.racks[index][part];}
 function setHealth(category,index,part,value){const m=s.maintenance,v=Math.max(0,Math.min(100,value));if(category==="core")m.cores[index]=v;else if(category==="board")m.boards[index][part]=v;else m.racks[index][part]=v;}
@@ -320,7 +320,7 @@ function renderManagement(){managementRefreshAt=s.maintenance.playSeconds;
  }
  const fire=document.createElement("button");fire.textContent="Fire latest employee";fire.disabled=!m.employees.length;
  fire.onclick=()=>{const id=m.employees.pop();recordEvent("Dismissed "+staffTypes[id].name);save();renderManagement();};list.append(fire);
- const log=$("opsLog");log.replaceChildren();for(const entry of m.logs.slice(-12).reverse()){const line=document.createElement("div");line.className="ledger-line";line.textContent="T+"+Math.floor(entry.at)+"s • "+entry.message;log.append(line);}
+ const log=$("opsLog");log.replaceChildren();for(const entry of m.logs.slice(-12).reverse()){const line=document.createElement("div");line.className="ledger-line";line.textContent=(entry.timestamp&&!Number.isNaN(Date.parse(entry.timestamp))?new Date(entry.timestamp).toLocaleString(): "T+"+Math.floor(entry.at)+"s (elapsed)")+" • "+entry.message;log.append(line);}
  $("financeStatus").textContent="Employees: "+m.employees.length+" • Salary $"+m.employees.reduce((n,id)=>n+staffTypes[id].salary,0).toFixed(2)+"/s • Lifetime expenses $"+m.expenses.toFixed(2)+" • Repairs/parts $"+m.parts.toFixed(2)+(m.bankrupt?" • BANKRUPT":"")+(s.credits<0?" • Loss warning — 60s grace before bankruptcy":"");
  $("financeStatus").className=s.credits<0?"finance-deficit":"";
  $("reportBreakdown").textContent="Total expenses: $"+m.expenses.toFixed(2)+" • Salaries: $"+m.wages.toFixed(2)+" • Repairs/parts: $"+m.parts.toFixed(2)+" • Utilities: $"+Math.max(0,m.expenses-m.wages-m.parts).toFixed(2)+" • Cash: $"+s.credits.toFixed(2)+" • Logged incidents resolved: "+s.incidents;
