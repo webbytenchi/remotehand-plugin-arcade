@@ -128,7 +128,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
  <text x="874" y="365" text-anchor="middle" fill="#9bbdcb" font-size="14">GPU SLOT</text>
  <text x="874" y="392" text-anchor="middle" fill="#7295a6" font-size="12">NOT INSTALLED</text>
 </g>
-<g id="workloadWidget"><rect x="18" y="23" width="274" height="57" rx="6" fill="#0a2b3b" stroke="#307d90"/><text x="30" y="40" fill="#a1e9ee" font-size="12">INCOMING WORKLOAD MIX</text><text id="workloadMixLabel" x="30" y="56" fill="#8dd6ea" font-size="11">CPU 50% • GPU 35% • Hybrid 15%</text><rect id="workloadOpenArea" x="18" y="23" width="274" height="57" rx="6" fill="transparent" role="button" tabindex="0" aria-label="Open workload scheduling settings"/></g><g id="hardwareControls"></g>
+<g id="workloadWidget"><rect x="18" y="55" width="274" height="57" rx="6" fill="#0a2b3b" stroke="#307d90"/><text x="30" y="72" fill="#a1e9ee" font-size="12">INCOMING WORKLOAD MIX</text><text id="workloadMixLabel" x="30" y="88" fill="#8dd6ea" font-size="11">CPU 50% • GPU 35% • Hybrid 15%</text><rect id="workloadOpenArea" x="18" y="55" width="274" height="57" rx="6" fill="transparent" role="button" tabindex="0" aria-label="Open workload scheduling settings"/></g><g id="hardwareControls"></g>
 </svg><div id="flowLegend" aria-label="Flow color legend"><span><i style="background:#45d9f3"></i>CPU requests</span><span><i style="background:#aa83f6"></i>GPU work</span><span><i style="background:#ffc04d"></i>Waiting</span><span><i style="background:#54f2ab"></i>Completed</span></div><div class="diagram-actions"><button id="openStaff" type="button">⚒ Maintenance & Staff</button><button id="openReports" type="button">▤ Reports</button></div>
 </section></div>
 <div class="expansion">
@@ -144,7 +144,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <div><h3>Sysadmin recruitment</h3><div id="staffManager"></div></div></div>
 </div><div id="reportView" hidden><h3>📋 Operations & Financial Reports</h3><div id="opsLog"></div><p id="financeStatus"></p><div id="reportBreakdown"></div><h3>Previous Rounds</h3><div id="roundHistory"></div></div>
 <button id="newEmpire" type="button" hidden>Start New Empire</button></section>
-<div id="workloadModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="workloadTitle"><button id="workloadClose" type="button" style="float:right">✕</button><h2 id="workloadTitle">WORKLOAD SCHEDULING</h2><p>Scheduling research unlocked. Configure your planned workload mix here.</p><div id="workloadOptions"></div><p id="workloadPreview"></p><p class="warning">Preview only — CPU/GPU/Hybrid routing is not yet connected to the simulation.</p></div></div><div id="researchModal" class="gameover-overlay" hidden><div class="gameover-dialog research-dialog" role="dialog" aria-modal="true" aria-labelledby="researchTitle"><button id="researchClose" type="button" style="float:right">✕</button><h2 id="researchTitle">⚗ RESEARCH LAB</h2><p>Research unlocks higher capacity; hardware must still be purchased separately.</p><div id="researchProjects"></div></div></div><div id="resetModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="resetTitle"><h2 id="resetTitle">Reset Compute Empire?</h2><p>This permanently clears your current empire and progress. Previous round scores are retained.</p><label for="resetPhrase">Type RESET to confirm</label><input id="resetPhrase" type="text" autocomplete="off" spellcheck="false" placeholder="RESET"/><p id="resetStatus" role="status"></p><div class="buttons"><button id="resetCancel" type="button">Cancel</button><button id="resetConfirm" type="button" disabled>Reset empire</button></div></div></div><div id="hardwareTransactionModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="hardwareTransactionTitle"><h2 id="hardwareTransactionTitle">Hardware transaction</h2><p id="hardwareTransactionDetails"></p><p id="hardwareTransactionAmount"></p><p id="hardwareTransactionWarning" role="status" aria-live="polite"></p><div class="buttons"><button id="hardwareTransactionCancel" type="button">Cancel</button><button id="hardwareTransactionConfirm" type="button">Confirm</button></div></div></div>
+<div id="workloadModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="workloadTitle"><button id="workloadClose" type="button" style="float:right">✕</button><h2 id="workloadTitle">WORKLOAD SCHEDULING</h2><p>Scheduling research unlocked. Configure your planned workload mix here.</p><div id="workloadOptions"></div><p id="workloadPreview"></p><p id="workloadModeHelp">Mix affects new arrivals only. Hybrid jobs use CPU preparation followed by GPU execution.</p></div></div><div id="researchModal" class="gameover-overlay" hidden><div class="gameover-dialog research-dialog" role="dialog" aria-modal="true" aria-labelledby="researchTitle"><button id="researchClose" type="button" style="float:right">✕</button><h2 id="researchTitle">⚗ RESEARCH LAB</h2><p>Research unlocks higher capacity; hardware must still be purchased separately.</p><div id="researchProjects"></div></div></div><div id="resetModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="resetTitle"><h2 id="resetTitle">Reset Compute Empire?</h2><p>This permanently clears your current empire and progress. Previous round scores are retained.</p><label for="resetPhrase">Type RESET to confirm</label><input id="resetPhrase" type="text" autocomplete="off" spellcheck="false" placeholder="RESET"/><p id="resetStatus" role="status"></p><div class="buttons"><button id="resetCancel" type="button">Cancel</button><button id="resetConfirm" type="button" disabled>Reset empire</button></div></div></div><div id="hardwareTransactionModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="hardwareTransactionTitle"><h2 id="hardwareTransactionTitle">Hardware transaction</h2><p id="hardwareTransactionDetails"></p><p id="hardwareTransactionAmount"></p><p id="hardwareTransactionWarning" role="status" aria-live="polite"></p><div class="buttons"><button id="hardwareTransactionCancel" type="button">Cancel</button><button id="hardwareTransactionConfirm" type="button">Confirm</button></div></div></div>
 <div id="gameOverOverlay" class="gameover-overlay" hidden><div class="gameover-dialog" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle"><h2 id="gameOverTitle">⚠ GAME OVER — BANKRUPTCY</h2><p>Your data-center empire ran out of operating capital.</p><div id="gameOverSummary"></div><button id="gameOverReports" type="button">Review reports</button> <button id="gameOverRestart" type="button">Start New Empire</button></div></div>
 <div class="subsystems"><div id="hiddenUpgradeControls" hidden>
 </div>
@@ -166,13 +166,19 @@ let navigationSignature="";const navRefs={boards:[],racks:[],install:null,addRac
 const coreBoard=i=>s.coreBoards[i];
 const coreSlot=i=>s.coreSlots[i];
 const WORKLOAD_PRESETS={Balanced:[50,35,15],"CPU Focus":[80,15,5],"GPU Focus":[20,70,10],"Hybrid Focus":[25,25,50]};
-function workloadMix(){return WORKLOAD_PRESETS[s.workloadPreset]||WORKLOAD_PRESETS.Balanced;}
+function workloadMix(){return s.workloadPreset==="Custom"&&Array.isArray(s.customMix)&&s.customMix.length===3?s.customMix:WORKLOAD_PRESETS[s.workloadPreset]||WORKLOAD_PRESETS.Balanced;}
 function renderWorkloadSettings(){
  const box=$("workloadOptions");box.replaceChildren();
  for(const [key,mix] of Object.entries(WORKLOAD_PRESETS)){
   const btn=document.createElement("button");btn.textContent=key+" — "+mix.join(" / ");btn.disabled=s.workloadPreset===key;btn.onclick=()=>{s.workloadPreset=key;save();renderWorkloadSettings();render();};box.append(btn);
  }
- if(researchTier("scheduling")>=2){const label=document.createElement("p");label.textContent="Custom mix slider is reserved for the upcoming unified scheduler.";box.append(label);}
+ if(researchTier("scheduling")>=2){
+  const title=document.createElement("p");title.textContent="Custom workload mix — move the two boundaries (total always 100%).";box.append(title);
+  const makeSlider=(name,value)=>{const wrap=document.createElement("label"),input=document.createElement("input");wrap.textContent=name+" ";input.type="range";input.min="0";input.max="100";input.step="1";input.value=value;input.setAttribute("aria-label",name);wrap.append(input);box.append(wrap);return input;};
+  const mix=workloadMix(),cpu=makeSlider("CPU / GPU boundary",mix[0]),gpu=makeSlider("GPU / Hybrid boundary",mix[0]+mix[1]);
+  const apply=()=>{const a=Number(cpu.value),b=Number(gpu.value);if(a>b)gpu.value=a;if(b<a)cpu.value=b;const x=Number(cpu.value),y=Number(gpu.value);s.customMix=[x,y-x,100-y];s.workloadPreset="Custom";save();$("workloadPreview").textContent="Selected: Custom • CPU "+x+"% / GPU "+(y-x)+"% / Hybrid "+(100-y)+"%";$("workloadMixLabel").textContent="CPU "+x+"% • GPU "+(y-x)+"% • Hybrid "+(100-y)+"%";};
+  cpu.addEventListener("input",apply);gpu.addEventListener("input",apply);
+ }
  $("workloadPreview").textContent="Selected: "+s.workloadPreset+" • CPU/GPU/Hybrid "+workloadMix().join("% / ")+"%";
 }
 const RESEARCH_PATHS={
@@ -193,7 +199,7 @@ const compactCores=()=>coreCapacity()>8;
 const corePosition=slot=>({x:362+(slot%4)*78,y:compactCores()?112+Math.floor(slot/4)*49:118+Math.floor(slot/4)*102});
 const ownedOn=b=>s.coreBoards.filter(v=>v===b).length;
 const boardIn=slot=>s.boardSlots.indexOf(slot);
-const s={workloadPreset:"Balanced",researchUnlocks:null,credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0,boardFractions:[0],maintenance:null};
+const s={customMix:[50,35,15],hybridQueue:[],hybridArrival:0,workloadPreset:"Balanced",researchUnlocks:null,credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0,boardFractions:[0],maintenance:null};
 const selectedHardware=()=>s.boardHardware[selectedBoard];
 const selectedUtility=()=>s.rackHardware[selectedRack];
 const rackForBoard=b=>Math.floor(s.boardSlots[b]/2);
@@ -449,7 +455,7 @@ function offlineResume(x){
   // Bounded backlog: retain actual queue count without storing large job objects.
   const remainingNew=incoming-fromIncoming;
   s.queue=Array(Math.min(10000,s.queue.length+pendingActive+remainingNew)).fill(0);
-  const gpuIncoming=gpuTotal()?Math.floor(elapsed*Math.min(effectiveIngress()*.35,gpuTotal()*2.5)):0;
+  const gpuIncoming=Math.floor(elapsed*effectiveIngress()*workloadMix()[1]/100);
   const gpuPrior=s.gpuQueue.length+s.gpuActive.filter(Boolean).length;
   const gpuDone=Math.min(gpuPrior+gpuIncoming,Math.floor(elapsed*s.boardHardware.reduce((n,b,i)=>n+(rackPowerFactor(rackForBoard(i))>0&&rackThermalFactor(rackForBoard(i))>0?b.gpu:0),0)/gpuJobSeconds()),Math.floor((1e12-s.credits)/0.75));
   s.gpuCompleted+=gpuDone;s.credits+=gpuDone*0.75;
@@ -493,7 +499,7 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
       s.ramFraction=valid(x.ramFraction,0,0.999999);s.boardFractions=Array.from({length:s.boards},(_,i)=>valid(x.boardFractions?.[i],0,.999999));
       s.arrival=valid(x.arrival,0,0.999999);
       s.gpuArrival=valid(x.gpuArrival,0,0.999999);
-      s.workloadPreset=Object.hasOwn(WORKLOAD_PRESETS,x.workloadPreset)?x.workloadPreset:"Balanced";
+      s.workloadPreset=(x.workloadPreset==="Custom"||Object.hasOwn(WORKLOAD_PRESETS,x.workloadPreset))?x.workloadPreset:"Balanced";s.customMix=Array.isArray(x.customMix)&&x.customMix.length===3&&x.customMix.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&x.customMix.reduce((a,b)=>a+b,0)===100?x.customMix:[50,35,15];s.hybridQueue=Array.from({length:Math.min(10000,Math.max(0,Math.floor(x.hybridQueueCount||0)))},(_,i)=>-1-i);s.hybridArrival=Number.isFinite(x.hybridArrival)?x.hybridArrival:0;
       s.researchUnlocks=x.researchUnlocks&&typeof x.researchUnlocks==="object"?{...x.researchUnlocks}:{cpu:s.research>=2?3:s.research>=1?2:1};
       for(const key of Object.keys(RESEARCH_PATHS))if(!Number.isInteger(s.researchUnlocks[key]))s.researchUnlocks[key]=0;
       initializeManagement(x);reconcileHardwareHealth();
@@ -505,7 +511,7 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
 function save(){
  if(!s.maintenance)initializeManagement();
   try{
-    localStorage.setItem(KEY,JSON.stringify({version:1,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,maintenance:s.maintenance,researchUnlocks:s.researchUnlocks,workloadPreset:s.workloadPreset,boardHardware:s.boardHardware,rackHardware:s.rackHardware,boards:s.boards,racks:s.racks,boardSlots:s.boardSlots,coreBoards:s.coreBoards,coreSlots:s.coreSlots,power:s.power,research:s.research,contract:s.contract,contractStart:s.contractStart,incidents:s.incidents,eventCooldown:s.eventCooldown,eventActive:s.eventActive,eventType:s.eventType,eventRack:s.eventRack,eventNext:s.eventNext,queueCount:s.queue.length,gpuQueueCount:s.gpuQueue.length,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:gpuTotal()},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,boardFractions:s.boardFractions,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
+    localStorage.setItem(KEY,JSON.stringify({version:1,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,maintenance:s.maintenance,researchUnlocks:s.researchUnlocks,workloadPreset:s.workloadPreset,customMix:s.customMix,hybridQueueCount:s.hybridQueue.length,hybridArrival:s.hybridArrival,boardHardware:s.boardHardware,rackHardware:s.rackHardware,boards:s.boards,racks:s.racks,boardSlots:s.boardSlots,coreBoards:s.coreBoards,coreSlots:s.coreSlots,power:s.power,research:s.research,contract:s.contract,contractStart:s.contractStart,incidents:s.incidents,eventCooldown:s.eventCooldown,eventActive:s.eventActive,eventType:s.eventType,eventRack:s.eventRack,eventNext:s.eventNext,queueCount:s.queue.length,gpuQueueCount:s.gpuQueue.length,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:gpuTotal()},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,boardFractions:s.boardFractions,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
   }catch(e){console.warn("Save unavailable",e);}
 }
 
@@ -541,11 +547,12 @@ if(s.paused)return;
 if(!Array.isArray(s.active))s.active=[];
 if(!Number.isFinite(s.ramFraction))s.ramFraction=0;
 if(!Number.isFinite(s.dispatchCursor))s.dispatchCursor=0;
-const arrivals=effectiveIngress();
-const gpuArrivals=gpuTotal()>0?Math.min(arrivals*.35,gpuTotal()*2.5):0;
-s.arrival+=arrivals*dt;
+const arrivals=effectiveIngress(),mix=workloadMix();
+const gpuArrivals=arrivals*mix[1]/100,hybridArrivals=arrivals*mix[2]/100;
+s.arrival+=arrivals*mix[0]/100*dt;
 while(s.arrival>=1){s.arrival--;if(s.queue.length<10000){s.queue.push(++s.nextId);if(s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particle(147,177,174,177,"#50cbff");}}
-if(gpuTotal()>0){s.gpuArrival+=gpuArrivals*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue.length<5000)s.gpuQueue.push(++s.nextId);}}
+s.gpuArrival+=gpuArrivals*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue.length<5000)s.gpuQueue.push(++s.nextId);}
+s.hybridArrival+=hybridArrivals*dt;while(s.hybridArrival>=1){s.hybridArrival--;if(s.hybridQueue.length<5000)s.hybridQueue.push(++s.nextId);}
 const utilization=s.active.filter(Boolean).length/Math.max(1,s.cores);
 const targetHeat=Math.max(25,30+65*utilization-Math.max(0,selectedUtility().cooling-1)*9+Math.max(0,1-powerFactor())*12+(s.eventActive&&s.eventType==="thermal"?22:0));
 for(let rack=0;rack<s.racks;rack++){const owned=s.coreBoards.filter(b=>rackForBoard(b)===rack).length;const busy=s.active.filter((v,i)=>v&&rackForBoard(coreBoard(i))===rack).length;const target=Math.max(25,30+65*busy/Math.max(1,owned)-(s.rackHardware[rack].cooling-1)*9+(s.eventActive&&s.eventType==="thermal"&&rack===s.eventRack?22:0));s.rackHardware[rack].heat=Math.max(25,Math.min(110,s.rackHardware[rack].heat+(target-s.rackHardware[rack].heat)*Math.min(1,dt*.27)));}s.heat=selectedUtility().heat;
@@ -553,17 +560,17 @@ let dispatchBudget=Math.floor(ramRate()*dt+s.ramFraction);const permits=s.boardH
 s.ramFraction=(ramRate()*dt+s.ramFraction)%1;
 for(let i=0;i<s.cores;i++){
  const job=s.active[i];
- if(job){const b=coreBoard(i),rack=rackForBoard(b),factor=rackPowerFactor(rack)*rackThermalFactor(rack)*healthRate(s.maintenance.cores[i]);if(factor<=0)continue;job.remaining-=dt*factor;if(job.remaining<=0){s.completed++;s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[389+(coreSlot(i)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(i)/4)*(compactCores()?49:102)],[694,250],[710,250],[710,85],[923,85],[923,119]],"#57e5a4");}}
+ if(job){const b=coreBoard(i),rack=rackForBoard(b),factor=rackPowerFactor(rack)*rackThermalFactor(rack)*healthRate(s.maintenance.cores[i]);if(factor<=0)continue;job.remaining-=dt*factor;if(job.remaining<=0){if(job.hybrid){if(s.gpuQueue.length<5000)s.gpuQueue.push({id:job.id,hybrid:true});}else{s.completed++;s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);}s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[389+(coreSlot(i)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(i)/4)*(compactCores()?49:102)],[694,250],[710,250],[710,85],[923,85],[923,119]],"#57e5a4");}}
 }
 // Distribute RAM permits fairly: sparse budgets must not always favor Core 1.
-while(dispatchBudget>0&&s.queue.length){
+while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
  let chosen=-1;
  for(let offset=0;offset<s.cores;offset++){
    const i=(s.dispatchCursor+offset)%s.cores;
    if(!s.active[i]&&permits[coreBoard(i)]>0&&Number.isFinite(boardDuration(coreBoard(i)))){chosen=i;break;}
  }
  if(chosen<0)break;
- s.queue.shift();s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*rackPowerFactor(rackForBoard(coreBoard(chosen)))*rackThermalFactor(rackForBoard(coreBoard(chosen))),rateFactor:1};
+ const hybrid=s.hybridQueue.length>0&&(!s.queue.length||s.dispatchCursor%3===0);const queued=hybrid?s.hybridQueue.shift():s.queue.shift();s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*(hybrid?1.5:1)*rackPowerFactor(rackForBoard(coreBoard(chosen)))*rackThermalFactor(rackForBoard(coreBoard(chosen))),rateFactor:1,hybrid,id:typeof queued==="object"?queued.id:queued};
  if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(chosen)===selectedBoard)particle(322,177,389+(coreSlot(chosen)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(chosen)/4)*(compactCores()?49:102),"#50cbff");
  permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
@@ -801,7 +808,7 @@ $("openStaff").onclick=()=>showOperations("staff");$("openReports").onclick=()=>
 $("manageTab").onclick=()=>{$("manageView").hidden=false;$("reportView").hidden=true;};
 $("reportTab").onclick=()=>{$("manageView").hidden=true;$("reportView").hidden=false;renderManagement();};
 $("newEmpire").onclick=()=>{$("reset").onclick();};
-function executeReset(){selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{workloadPreset:"Balanced",researchUnlocks:{},credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();gameOverAcknowledged=false;$("gameOverOverlay").hidden=true;$("managementPanel").hidden=true;managementRefreshAt=-1;schematicRefresh=-1;$("welcome").hidden=true;save();render();}
+function executeReset(){selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{workloadPreset:"Balanced",customMix:[50,35,15],hybridQueue:[],hybridArrival:0,researchUnlocks:{},credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();gameOverAcknowledged=false;$("gameOverOverlay").hidden=true;$("managementPanel").hidden=true;managementRefreshAt=-1;schematicRefresh=-1;$("welcome").hidden=true;save();render();}
 $("reset").onclick=()=>{$("resetPhrase").value="";$("resetConfirm").disabled=true;$("resetStatus").textContent="";$("resetModal").hidden=false;$("resetPhrase").focus();};
 $("resetPhrase").addEventListener("input",()=>{$("resetConfirm").disabled=$("resetPhrase").value!=="RESET";});
 $("resetCancel").onclick=()=>{$("resetModal").hidden=true;};
