@@ -1182,7 +1182,23 @@ let konamiIndex=0;const konami=["ArrowUp","ArrowUp","ArrowDown","ArrowDown","Arr
 document.addEventListener("keydown",e=>{if(e.target&&["INPUT","TEXTAREA"].includes(e.target.tagName))return;const key=e.key.length===1?e.key.toLowerCase():e.key;konamiIndex=key===konami[konamiIndex]?konamiIndex+1:key===konami[0]?1:0;if(konamiIndex===konami.length){konamiIndex=0;$("devCredits").click();}});
 document.addEventListener("visibilitychange",()=>{last=performance.now();if(document.hidden)save();});
 window.addEventListener("pagehide",save);
-let last=0;function loop(t){try{if(last&&!setupPending)step(Math.min(.1,(t-last)/1000));last=t;render();}catch(error){console.error("Compute Empire frame error:",error);$("runStatus").textContent="SIMULATION ERROR: "+error.message;last=t;}requestAnimationFrame(loop);}
+// Keep animation-frame scheduling cheap: the simulation and SVG/DOM render need
+// only 20 updates/s, not a full repaint on every 60/120/144 Hz display frame.
+const FRAME_INTERVAL_MS=50;
+let last=0;
+function loop(t){
+ requestAnimationFrame(loop);
+ if(last&&t-last<FRAME_INTERVAL_MS)return;
+ try{
+  if(last&&!setupPending)step(Math.min(.1,(t-last)/1000));
+  last=t;
+  render();
+ }catch(error){
+  console.error("Compute Empire frame error:",error);
+  $("runStatus").textContent="SIMULATION ERROR: "+error.message;
+  last=t;
+ }
+}
 // Consistent native Arcade dialog handling; preserve typed input and safety gates.
 document.addEventListener("contextmenu",e=>e.preventDefault());
 const arcadeDismiss=(modal)=>{
