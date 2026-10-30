@@ -53,7 +53,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 #coreGlow{pointer-events:none}
 
 .welcome-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,7,15,.78);display:grid;place-items:center;padding:16px;backdrop-filter:blur(5px)}.welcome-overlay[hidden]{display:none!important}.welcome-dialog{background:#092333;border:1px solid #42dba9;box-shadow:0 0 35px #0a766b77;max-width:530px;width:100%;padding:24px;border-radius:13px}.welcome-dialog h2{margin:0 0 14px;color:#68ffbf;font-size:20px}.welcome-dialog p{line-height:1.7;color:#c7e8ee}.welcome-dialog button{background:#175548;border-color:#50e6af}
-</style></head><body>
+.rack-card{display:flex;align-items:center;gap:10px;min-height:60px;text-align:left}.rack-icon{width:35px;height:42px;border:1px solid #55c9d5;border-radius:4px;background:#0a2534;padding:4px;display:flex;flex-direction:column;gap:3px}.rack-icon i{display:block;height:6px;border:1px solid #40cdbd;background:#12504c;border-radius:1px}.rack-meta{display:flex;flex-direction:column;gap:4px}.rack-meta strong{color:#cbf7ff}.rack-meta span{font-size:11px;color:#80bacc}</style></head><body>
 <header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
 <main>
 <div id="welcome" class="welcome-overlay" hidden><div class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeDetail"><h2 id="welcomeTitle">Welcome back, Operator!</h2><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div></div>
@@ -160,7 +160,7 @@ function offlineResume(x){
   s.queue=Array(Math.min(10000,s.queue.length+pendingActive+remainingNew)).fill(0);
   const gpuIncoming=s.gpu?Math.floor(elapsed*Math.min(effectiveIngress()*.35,s.gpu*2.5)):0;
   const gpuPrior=s.gpuQueue.length+s.gpuActive.filter(Boolean).length;
-  const gpuDone=Math.min(gpuPrior+gpuIncoming,Math.floor(elapsed*s.gpu/0.65),Math.floor((1e12-s.credits)/0.75));
+  const gpuDone=Math.min(gpuPrior+gpuIncoming,Math.floor(elapsed*s.gpu/gpuJobSeconds()),Math.floor((1e12-s.credits)/0.75));
   s.gpuCompleted+=gpuDone;s.credits+=gpuDone*0.75;
   s.gpuQueue=Array(Math.min(5000,gpuPrior+gpuIncoming-gpuDone)).fill(0);s.gpuActive=[];
   s.eventCooldown=Math.min(s.eventNext,s.eventCooldown+elapsed);
@@ -211,6 +211,7 @@ function save(){
 const powerDemand=()=>s.cores*7+s.gpu*18+(s.boards-1)*12;
 const powerSupply=()=> (65+s.power*25+s.racks*20)*(s.eventActive&&s.eventType==="psu"?.65:1);
 const powerFactor=()=>Math.min(1,powerSupply()/Math.max(1,powerDemand()));
+const gpuJobSeconds=()=>.32/Math.max(1,researchFactor());
 const contractTarget=()=>250*(s.contract+1);
 const contractRate=()=>Math.min(30,4+s.contract*2);
 const effectiveIngress=()=>REQUESTS_PER_SECOND*s.ingress+contractRate()*(s.eventActive&&s.eventType==="network"?.5:1);
@@ -254,7 +255,7 @@ while(dispatchBudget>0&&s.queue.length){
  s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
 for(let i=0;i<s.gpu;i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;s.credits+=0.75;particleRoute([[948,382],[988,382],[988,92],[965,92],[965,119]],"#a998ff");}}
-if(!s.gpuActive[i]&&s.gpuQueue.length){s.gpuQueue.shift();s.gpuActive[i]=.65;particleRoute([[147,177],[163,177],[163,369],[793,369],[812,381]],"#b49fff");}}
+if(!s.gpuActive[i]&&s.gpuQueue.length){s.gpuQueue.shift();s.gpuActive[i]=gpuJobSeconds();particleRoute([[147,177],[163,177],[163,369],[793,369],[812,381]],"#b49fff");}}
 for(const p of s.particles)p.t+=dt/.5;s.particles=s.particles.filter(p=>p.t<1);
 s.eventCooldown+=dt;
 if(!s.eventActive&&s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventActive=true;s.eventType=["thermal","network","psu"][Math.floor(Math.random()*3)];}
@@ -262,7 +263,7 @@ s.saveTime+=dt;if(s.saveTime>5){save();s.saveTime=0;}
 }
 function node(name,attrs,content){let e=document.createElementNS(NS,name);for(let [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(content!==undefined)e.textContent=content;return e;}
 function render(){
-$("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(s.gpu/0.65,s.gpu?Math.min(effectiveIngress()*.35,s.gpu*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
+$("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(s.gpu/gpuJobSeconds(),s.gpu?Math.min(effectiveIngress()*.35,s.gpu*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
 $("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=s.clock;
 $("qLabel").textContent="QUEUE "+s.queue.length;$("cpuLabel").textContent=s.cores+" TOTAL CORES • "+(1/duration()).toFixed(2)+" REQUESTS/S/CORE";
 const capCPU=s.cores/duration(),capRAM=ramRate(),input=effectiveIngress();
@@ -342,7 +343,16 @@ selectedRack=Math.max(0,Math.min(selectedRack,s.racks-1));
 selectedBoard=Math.max(0,Math.min(selectedBoard,s.boards-1));
 const rackHasSelectedBoard=Math.floor(s.boardSlots[selectedBoard]/2)===selectedRack;
 $("rig").style.opacity=rackHasSelectedBoard?"1":".35";
-const gpuCards=$("gpuCards");if(gpuCards){gpuCards.replaceChildren();for(let k=0;k<Math.min(s.gpu,5);k++){const y=374+k*13,busy=!!s.gpuActive[k];gpuCards.append(node("rect",{x:803,y,width:140,height:9,rx:2,fill:busy?"#6c46ae":"#283155",stroke:busy?"#d6a8ff":"#675a92","stroke-width":.8}));gpuCards.append(node("rect",{x:808,y:y+2,width:busy?58:23,height:5,rx:2,fill:busy?"#c695ff":"#7567ad"}));}}
+const gpuCards=$("gpuCards");if(gpuCards){
+ gpuCards.replaceChildren();
+ const count=Math.min(s.gpu,8),gap=count>5?10:13,barHeight=count>5?7:9;
+ for(let k=0;k<count;k++){
+  const y=374+k*gap,busy=!!s.gpuActive[k],progress=busy?Math.max(0,Math.min(1,1-s.gpuActive[k]/gpuJobSeconds())):0;
+  gpuCards.append(node("rect",{x:803,y,width:140,height:barHeight,rx:2,fill:"#283155",stroke:busy?"#d6a8ff":"#675a92","stroke-width":.8}));
+  gpuCards.append(node("rect",{x:805,y:y+1,width:busy?Math.max(5,136*progress):0,height:barHeight-2,rx:2,fill:"#c695ff"}));
+  if(busy)gpuCards.append(node("circle",{cx:805+Math.max(5,136*progress),cy:y+barHeight/2,r:2.5,fill:"#edc9ff"}));
+ }
+}
 const g=$("cores"),p=$("particles");
 if(g){
  g.replaceChildren();
@@ -392,7 +402,12 @@ if(signature!==navigationSignature){
  detail.append(actions);
  const topology=$("rackTopology");topology.replaceChildren();
  for(let rack=0;rack<s.racks;rack++){
-  const btn=document.createElement("button");btn.type="button";btn.textContent="RACK "+(rack+1)+" • "+s.boardSlots.filter(v=>Math.floor(v/2)===rack).length+"/2 boards";
+  const btn=document.createElement("button");btn.type="button";btn.className="rack-card";
+ const icon=document.createElement("span");icon.className="rack-icon";for(let i=0;i<4;i++)icon.append(document.createElement("i"));
+ const info=document.createElement("span");info.className="rack-meta";
+ const name=document.createElement("strong");name.textContent="RACK "+(rack+1);
+ const count=document.createElement("span");count.textContent=s.boardSlots.filter(v=>Math.floor(v/2)===rack).length+"/2 motherboards";
+ info.append(name,count);btn.append(icon,info);
   btn.setAttribute("aria-pressed",String(rack===selectedRack));btn.onclick=()=>{selectedRack=rack;const first=s.boardSlots.findIndex(slot=>Math.floor(slot/2)===rack);if(first>=0)selectedBoard=first;navigationSignature="";render();};topology.append(btn);
  }
  if(s.racks<4){
