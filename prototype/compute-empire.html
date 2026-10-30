@@ -8,7 +8,7 @@ svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-ra
 <header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
 <main>
 <div id="welcome" class="panel" hidden role="status" aria-live="polite" style="border-color:#36bc8d"><strong style="color:#66efb5">Welcome back, Operator!</strong><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div>
-<div class="buttons" style="margin:9px 0" id="boardTabs"></div>
+<div class="buttons" style="margin:9px 0" id="boardTabs"></div><div id="runStatus" role="status" style="color:#77dfb4;margin:6px 0">Simulation starting…</div>
 <svg id="rig" viewBox="0 0 1000 390" role="img" aria-label="Requests flow from ingress to individual CPU cores and then to billing">
 <defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#1b3844" stroke-width=".7" fill="none"/></pattern></defs><rect width="1000" height="390" fill="url(#grid)"/>
 <path d="M125 174H300M700 174H840" stroke="#2794b7" stroke-width="3" stroke-dasharray="9 7"/>
@@ -147,6 +147,9 @@ const duration=()=>.5/Math.pow(1.25,s.clock-1)/thermalFactor()/powerFactor()/res
 function particle(x,y,x2,y2,color){if(s.particles.length<140)s.particles.push({x,y,x2,y2,color,t:0});}
 function step(dt){
 if(s.paused)return;
+if(!Array.isArray(s.active))s.active=[];
+if(!Number.isFinite(s.ramFraction))s.ramFraction=0;
+if(!Number.isFinite(s.dispatchCursor))s.dispatchCursor=0;
 const arrivals=effectiveIngress();
 s.arrival+=arrivals*dt;
 while(s.arrival>=1){s.arrival--;if(s.queue.length<10000)s.queue.push(++s.nextId);}
@@ -246,6 +249,7 @@ if(p){
  for(const a of s.particles)p.append(node("circle",{cx:a.x+(a.x2-a.x)*a.t,cy:a.y+(a.y2-a.y)*a.t,r:5,fill:a.color}));
 }
 const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
+$("runStatus").textContent=s.paused?"⏸ PAUSED — select Resume to restart processing":"● RUNNING • "+s.active.filter(Boolean).length+" cores busy • RAM "+ramRate()+" dispatch/s";
 const tabs=$("boardTabs");
 if(tabs){
  tabs.replaceChildren();
@@ -274,10 +278,12 @@ $("claimContract").onclick=()=>{if(s.completed-s.contractStart>=contractTarget()
 $("eventButton").onclick=()=>{if(s.eventActive)buy(75,()=>{s.eventActive=false;s.eventCooldown=0;s.eventNext=45+Math.random()*140;s.eventType="";s.incidents++;});};
 $("coreBuy").onclick=()=>{let c=costCore();if(s.cores<Math.min(32,s.boards*8)&&s.credits>=c){s.credits-=c;s.cores++;save();render();}};
 $("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c){s.credits-=c;s.clock++;save();render();}};
-$("pause").onclick=()=>{s.paused=!s.paused;render();};
+$("pause").onclick=()=>{s.paused=!s.paused;last=performance.now();render();};
 $("welcomeDismiss").onclick=()=>{$("welcome").hidden=true;};
 $("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;selectedBoard=0;Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});$("welcome").hidden=true;save();render();};
-document.addEventListener("visibilitychange",()=>{last=performance.now();if(document.hidden){save();s.paused=true;}else{s.paused=false;load();}});
-let last=0;function loop(t){if(last)step(Math.min(.1,(t-last)/1000));last=t;render();requestAnimationFrame(loop);}load();requestAnimationFrame(loop);
+// Browser tab changes must never silently pause or repeatedly reload a live save.
+document.addEventListener("visibilitychange",()=>{last=performance.now();if(document.hidden)save();});
+window.addEventListener("pagehide",save);
+let last=0;function loop(t){try{if(last)step(Math.min(.1,(t-last)/1000));last=t;render();}catch(error){console.error("Compute Empire frame error:",error);$("runStatus").textContent="SIMULATION ERROR: "+error.message;last=t;}requestAnimationFrame(loop);}load();requestAnimationFrame(loop);
 })();
 </script></body></html>
