@@ -188,7 +188,7 @@ function offlineResume(x){
   s.queue=Array(Math.min(10000,s.queue.length+pendingActive+remainingNew)).fill(0);
   const gpuIncoming=gpuTotal()?Math.floor(elapsed*Math.min(effectiveIngress()*.35,gpuTotal()*2.5)):0;
   const gpuPrior=s.gpuQueue.length+s.gpuActive.filter(Boolean).length;
-  const gpuDone=Math.min(gpuPrior+gpuIncoming,Math.floor(elapsed*gpuTotal()/gpuJobSeconds()),Math.floor((1e12-s.credits)/0.75));
+  const gpuDone=Math.min(gpuPrior+gpuIncoming,Math.floor(elapsed*s.boardHardware.reduce((n,b,i)=>n+(rackPowerFactor(rackForBoard(i))>0&&rackThermalFactor(rackForBoard(i))>0?b.gpu:0),0)/gpuJobSeconds()),Math.floor((1e12-s.credits)/0.75));
   s.gpuCompleted+=gpuDone;s.credits+=gpuDone*0.75;
   s.gpuQueue=Array(Math.min(5000,gpuPrior+gpuIncoming-gpuDone)).fill(0);s.gpuActive=[];
   s.eventCooldown=Math.min(s.eventNext,s.eventCooldown+elapsed);
@@ -242,6 +242,7 @@ function save(){
 }
 
 const gpuTotal=()=>s.boardHardware.reduce((v,b)=>v+b.gpu,0);
+const gpuOperational=i=>{const b=gpuOwner(i);return b>=0&&rackPowerFactor(rackForBoard(b))>0&&rackThermalFactor(rackForBoard(b))>0;};
 const gpuOwner=i=>{for(let b=0,offset=0;b<s.boardHardware.length;b++){offset+=s.boardHardware[b].gpu;if(i<offset)return b;}return -1;};
 const cpuCapacity=()=>s.coreBoards.reduce((sum,b)=>sum+(Number.isFinite(boardDuration(b))?1/boardDuration(b):0),0);
 const boardRamRate=b=>s.boardHardware[b].ram>0?4+s.boardHardware[b].ram*4:0;
@@ -297,7 +298,7 @@ while(dispatchBudget>0&&s.queue.length){
  permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
 for(let i=0;i<gpuTotal();i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;s.credits+=0.75;if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[948,382],[988,382],[988,92],[965,92],[965,119]],"#a998ff");}}
-if(!s.gpuActive[i]&&s.gpuQueue.length){s.gpuQueue.shift();s.gpuActive[i]=gpuJobSeconds();if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[147,177],[163,177],[163,369],[793,369],[812,381]],"#b49fff");}}
+if(!s.gpuActive[i]&&s.gpuQueue.length&&gpuOperational(i)){s.gpuQueue.shift();s.gpuActive[i]=gpuJobSeconds();if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[147,177],[163,177],[163,369],[793,369],[812,381]],"#b49fff");}}
 for(const p of s.particles)p.t+=dt/.5;s.particles=s.particles.filter(p=>p.t<1);
 s.eventCooldown+=dt;
 if(!s.eventActive&&s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventActive=true;s.eventType=["thermal","network","psu"][Math.floor(Math.random()*3)];s.eventRack=Math.floor(Math.random()*s.racks);}
@@ -341,12 +342,12 @@ $(panel).classList.toggle("danger",reason.toLowerCase().includes(key)||key==="co
 }
 $("ingressStats").textContent=(REQUESTS_PER_SECOND*s.ingress)+" req/s";
 $("ingressLabel").textContent=Math.round(effectiveIngress())+" req/s";
-$("ramStats").textContent=(4*selectedHardware().ram+4)+" GB • Board "+(selectedBoard+1)+" • "+boardRamRate(selectedBoard)+" req/s";
+$("ramStats").textContent=(selectedHardware().ram>0?4*selectedHardware().ram+4:0)+" GB • Board "+(selectedBoard+1)+" • "+boardRamRate(selectedBoard)+" req/s";
 $("thermalStats").textContent="Rack "+(selectedRack+1)+" • "+selectedUtility().heat.toFixed(0)+"°C • cooling L"+selectedUtility().cooling+(thermalFactor()<1?" THROTTLED":"");
 $("gpuStats").textContent="Board "+(selectedBoard+1)+" • "+selectedHardware().gpu+" GPU • "+s.gpuCompleted+" jobs done";
 $("gpuLabel").textContent=selectedHardware().gpu?selectedHardware().gpu+" GPU(S) • "+s.gpuActive.filter((v,i)=>v&&gpuOwner(i)===selectedBoard).length+" BUSY":"LOCKED • 0 CARDS";
 $("gpuQueueLabel").textContent="GPU QUEUE "+s.gpuQueue.length;
-$("ramLabel").textContent="RAM "+(4*selectedHardware().ram+4)+" GB";
+$("ramLabel").textContent="RAM "+(selectedHardware().ram>0?4*selectedHardware().ram+4:0)+" GB";
 $("heatLabel").textContent="THERMAL "+selectedUtility().heat.toFixed(0)+"°C";$("throttleLabel").textContent=thermalFactor()<1?"THROTTLED":"";
 $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
 const fans=$("fanArray");
