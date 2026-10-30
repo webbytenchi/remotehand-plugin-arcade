@@ -133,7 +133,10 @@ const coreBoard=i=>s.coreBoards[i];
 const coreSlot=i=>s.coreSlots[i];
 const ownedOn=b=>s.coreBoards.filter(v=>v===b).length;
 const boardIn=slot=>s.boardSlots.indexOf(slot);
-const s={credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0};
+const s={credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0};
+const selectedHardware=()=>s.boardHardware[selectedBoard];
+const selectedUtility=()=>s.rackHardware[selectedRack];
+const rackForBoard=b=>Math.floor(s.boardSlots[b]/2);
 function valid(v,fall,max){return typeof v==="number"&&Number.isFinite(v)&&v>=0?Math.min(v,max):fall;}
 function offlineResume(x){
   const elapsed=Math.min(MAX_OFFLINE_SECONDS,Math.max(0,Math.floor((Date.now()-valid(x.savedAt,Date.now(),Date.now()))/1000)));
@@ -184,7 +187,12 @@ const good=Array.isArray(cb)&&Array.isArray(cs)&&cb.length===s.cores&&cs.length=
 s.coreBoards=good?cb.slice():Array.from({length:s.cores},(_,i)=>Math.floor(i/8));
 s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%8);
       s.contractStart=valid(x.contractStart,s.completed,1e12);s.eventCooldown=valid(x.eventCooldown,0,100000);s.eventActive=Boolean(x.eventActive);s.eventType=["thermal","network","psu"].includes(x.eventType)?x.eventType:"thermal";s.eventNext=valid(x.eventNext,45+Math.random()*140,300);
-      s.heat=valid(x.heat,35,120);s.gpuCompleted=Math.floor(valid(x.gpuCompleted,0,1e12));
+      s.heat=valid(x.heat,35,120);
+      const legacy=!Array.isArray(x.boardHardware)||!Array.isArray(x.rackHardware);
+      if(legacy)try{if(!localStorage.getItem(KEY+"-backup-v1"))localStorage.setItem(KEY+"-backup-v1",JSON.stringify(x));}catch(e){console.warn("Backup unavailable",e);}
+      s.boardHardware=Array.from({length:s.boards},(_,i)=>{const v=x.boardHardware?.[i];return {ram:Number.isInteger(v?.ram)?Math.max(1,Math.min(64,v.ram)):i===0?s.ram:1,clock:Number.isInteger(v?.clock)?Math.max(1,Math.min(50,v.clock)):i===0?s.clock:1,gpu:Number.isInteger(v?.gpu)?Math.max(0,Math.min(8,v.gpu)):i===0?s.gpu:0};});
+      s.rackHardware=Array.from({length:s.racks},(_,i)=>{const v=x.rackHardware?.[i];return {power:Number.isInteger(v?.power)?Math.max(1,Math.min(30,v.power)):i===0?s.power:1,cooling:Number.isInteger(v?.cooling)?Math.max(1,Math.min(20,v.cooling)):i===0?s.cooling:1,heat:valid(v?.heat,i===0?s.heat:35,120)};});
+      s.gpuCompleted=Math.floor(valid(x.gpuCompleted,0,1e12));
       // Old saves have no queue snapshot. Preserve all other progress.
       s.queue=Array(Math.floor(valid(x.queueCount,0,10000))).fill(0);
       s.gpuQueue=Array(Math.floor(valid(x.gpuQueueCount,0,5000))).fill(0);
@@ -204,23 +212,30 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%8);
 }
 function save(){
   try{
-    localStorage.setItem(KEY,JSON.stringify({version:1,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,boards:s.boards,racks:s.racks,boardSlots:s.boardSlots,coreBoards:s.coreBoards,coreSlots:s.coreSlots,power:s.power,research:s.research,contract:s.contract,contractStart:s.contractStart,incidents:s.incidents,eventCooldown:s.eventCooldown,eventActive:s.eventActive,eventType:s.eventType,eventNext:s.eventNext,queueCount:s.queue.length,gpuQueueCount:s.gpuQueue.length,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:s.gpu},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
+    localStorage.setItem(KEY,JSON.stringify({version:1,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,boardHardware:s.boardHardware,rackHardware:s.rackHardware,boards:s.boards,racks:s.racks,boardSlots:s.boardSlots,coreBoards:s.coreBoards,coreSlots:s.coreSlots,power:s.power,research:s.research,contract:s.contract,contractStart:s.contractStart,incidents:s.incidents,eventCooldown:s.eventCooldown,eventActive:s.eventActive,eventType:s.eventType,eventNext:s.eventNext,queueCount:s.queue.length,gpuQueueCount:s.gpuQueue.length,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:s.gpu},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
   }catch(e){console.warn("Save unavailable",e);}
 }
 
-const powerDemand=()=>s.cores*7+s.gpu*18+(s.boards-1)*12;
-const powerSupply=()=> (65+s.power*25+s.racks*20)*(s.eventActive&&s.eventType==="psu"?.65:1);
-const powerFactor=()=>Math.min(1,powerSupply()/Math.max(1,powerDemand()));
+const gpuTotal=()=>s.boardHardware.reduce((v,b)=>v+b.gpu,0);
+const boardRamRate=b=>4+s.boardHardware[b].ram*4;
+const rackDemand=r=>s.boardSlots.reduce((sum,slot,b)=>rackForBoard(b)===r?sum+7*ownedOn(b)+18*s.boardHardware[b].gpu+12:sum,0);
+const rackSupply=r=>(85+s.rackHardware[r].power*25)*(s.eventActive&&s.eventType==="psu"&&r===selectedRack?.65:1);
+const rackPowerFactor=r=>Math.min(1,rackSupply(r)/Math.max(1,rackDemand(r)));
+const rackThermalFactor=r=>s.rackHardware[r].heat>85?.45:s.rackHardware[r].heat>72?.7:1;
+const boardDuration=b=>.5/Math.pow(1.25,s.boardHardware[b].clock-1)/rackThermalFactor(rackForBoard(b))/rackPowerFactor(rackForBoard(b))/researchFactor();
+const powerDemand=()=>rackDemand(selectedRack);
+const powerSupply=()=>rackSupply(selectedRack);
+const powerFactor=()=>rackPowerFactor(selectedRack);
 const gpuJobSeconds=()=>.32/Math.max(1,researchFactor());
 const contractTarget=()=>250*(s.contract+1);
 const contractRate=()=>Math.min(30,4+s.contract*2);
 const effectiveIngress=()=>REQUESTS_PER_SECOND*s.ingress+contractRate()*(s.eventActive&&s.eventType==="network"?.5:1);
 const contractBonus=()=>Math.round(100*(s.contract+1)*Math.pow(1.12,s.contract));
 const researchFactor=()=>1+s.research*.08;
-const ramRate=()=>4+s.ram*4+(s.boards-1)*6;
-const thermalFactor=()=>s.heat>85?0.45:s.heat>72?0.7:1;
+const ramRate=()=>s.boardHardware.reduce((sum,_,i)=>sum+boardRamRate(i),0);
+const thermalFactor=()=>rackThermalFactor(selectedRack);
 const price=(base,level)=>Math.round(base*Math.pow(1.6,level));
-const duration=()=>.5/Math.pow(1.25,s.clock-1)/thermalFactor()/powerFactor()/researchFactor(),costCore=()=>Math.round(30*Math.pow(1.6,s.cores-2)),costClock=()=>Math.round(45*Math.pow(1.7,s.clock-1));
+const duration=()=>boardDuration(selectedBoard),costCore=()=>Math.round(30*Math.pow(1.6,s.cores-2)),costClock=()=>Math.round(45*Math.pow(1.7,selectedHardware().clock-1));
 function particleRoute(points,color){if(s.particles.length<140)s.particles.push({points,color,t:0});}
 function particle(x,y,x2,y2,color){if(s.particles.length<140)s.particles.push({x,y,x2,y2,color,t:0});}
 function step(dt){
@@ -250,7 +265,7 @@ while(dispatchBudget>0&&s.queue.length){
    if(!s.active[i]){chosen=i;break;}
  }
  if(chosen<0)break;
- s.queue.shift();s.active[chosen]={remaining:duration()};
+ s.queue.shift();s.active[chosen]={remaining:boardDuration(coreBoard(chosen))};
  if(coreBoard(chosen)===selectedBoard)particle(322,177,389+(coreSlot(chosen)%4)*78,158+Math.floor(coreSlot(chosen)/4)*102,"#50cbff");
  s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
@@ -396,7 +411,7 @@ if(signature!==navigationSignature){
    const sequential=true;
    install.textContent="Install next motherboard • $"+cost.toLocaleString();
    install.disabled=!sequential||s.boards>=8||s.credits<cost;
-   install.onclick=()=>{if(!install.disabled&&boardIn(emptySlot)<0&&s.boards<s.racks*2){buy(cost,()=>{s.boardSlots.push(emptySlot);s.boards++;});selectedBoard=s.boards-1;navigationSignature="";render();}};
+   install.onclick=()=>{if(!install.disabled&&boardIn(emptySlot)<0&&s.boards<s.racks*2){buy(cost,()=>{s.boardSlots.push(emptySlot);s.boards++;s.boardHardware.push({ram:1,clock:1,gpu:0});});selectedBoard=s.boards-1;navigationSignature="";render();}};
    actions.append(install);
    if(!sequential){const note=document.createElement("span");note.textContent="Fill earlier rack slots first";actions.append(note);}
  }
@@ -416,15 +431,15 @@ if(signature!==navigationSignature){
  const cost=price(3000,s.racks-1);
  add.textContent="+ INSTALL NEXT RACK • $"+cost.toLocaleString();
  add.disabled=s.credits<cost;
- add.onclick=()=>{if(s.racks<4&&s.credits>=cost){s.credits-=cost;s.racks++;selectedRack=s.racks-1;navigationSignature="";save();render();}};
+ add.onclick=()=>{if(s.racks<4&&s.credits>=cost){s.credits-=cost;s.racks++;s.rackHardware.push({power:1,cooling:1,heat:35});selectedRack=s.racks-1;navigationSignature="";save();render();}};
  topology.append(add);
  }
 }
 }
 for(const [key,button,, ,base] of [["ingress","ingressBuy",0,0,30],["ram","ramBuy",0,0,35],["cooling","coolBuy",0,0,40],["gpu","gpuBuy",0,0,75]])$(button).onclick=()=>{const max=key==="gpu"?8:key==="ram"?64:20,cost=price(base,key==="gpu"?s[key]:s[key]-1);if(s[key]<max&&s.credits>=cost){s.credits-=cost;s[key]++;save();render();}};
 function buy(cost,action){if(s.credits>=cost){s.credits-=cost;action();save();render();}}
-$("buyBoard").onclick=()=>{if(s.boards<Math.min(8,s.racks*2)){const slot=[selectedRack*2,selectedRack*2+1].find(v=>boardIn(v)<0);if(slot!==undefined)buy(price(600,s.boards-1),()=>{s.boardSlots.push(slot);s.boards++;selectedBoard=s.boards-1;});}};
-$("buyRack").onclick=()=>{if(s.racks<4)buy(price(3000,s.racks-1),()=>{s.racks++;selectedRack=s.racks-1;navigationSignature="";});};
+$("buyBoard").onclick=()=>{if(s.boards<Math.min(8,s.racks*2)){const slot=[selectedRack*2,selectedRack*2+1].find(v=>boardIn(v)<0);if(slot!==undefined)buy(price(600,s.boards-1),()=>{s.boardSlots.push(slot);s.boards++;s.boardHardware.push({ram:1,clock:1,gpu:0});selectedBoard=s.boards-1;});}};
+$("buyRack").onclick=()=>{if(s.racks<4)buy(price(3000,s.racks-1),()=>{s.racks++;s.rackHardware.push({power:1,cooling:1,heat:35});selectedRack=s.racks-1;navigationSignature="";});};
 $("buyPower").onclick=()=>{if(s.power<30)buy(price(90,s.power-1),()=>s.power++);};
 $("buyResearch").onclick=()=>{if(s.research<20)buy(price(400,s.research),()=>s.research++);};
 $("claimContract").onclick=()=>{if(s.completed-s.contractStart>=contractTarget()){s.credits+=contractBonus();s.contract++;s.contractStart=s.completed;save();render();}};
