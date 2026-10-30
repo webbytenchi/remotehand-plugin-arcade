@@ -894,7 +894,7 @@ let audioContext=null,audioBus=null,ambientOsc=null,ambientGain=null,audioAmbien
 const audioSettings={enabled:false,volume:.35,effects:true,ambient:true};
 try{const cfg=JSON.parse(localStorage.getItem(AUDIO_KEY)||"null");if(cfg&&typeof cfg==="object"){audioSettings.enabled=cfg.enabled===true;audioSettings.volume=Math.max(0,Math.min(1,Number(cfg.volume)||0));audioSettings.effects=cfg.effects!==false;audioSettings.ambient=cfg.ambient!==false;}}catch{}
 function audioPersist(){try{localStorage.setItem(AUDIO_KEY,JSON.stringify(audioSettings));}catch{}}
-function audioReady(){if(!audioSettings.enabled)return false;const Constructor=window.AudioContext||window.webkitAudioContext;if(!Constructor)return false;try{if(!audioContext){audioContext=new Constructor();audioBus=audioContext.createGain();audioBus.gain.value=audioSettings.volume*.22;audioBus.connect(audioContext.destination);}if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});return true;}catch{return false;}}
+function audioReady(){if(!audioSettings.enabled)return false;const Constructor=window.AudioContext||window.webkitAudioContext;if(!Constructor)return false;try{if(!audioContext){audioContext=new Constructor();audioBus=audioContext.createGain();audioBus.gain.value=audioSettings.volume*.8;audioBus.connect(audioContext.destination);}if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});return true;}catch{return false;}}
 function audioTone(freq,duration=.10,type="sine",volume=.4,delay=0,toFreq=null){
  if(!audioReady())return;const now=audioContext.currentTime+delay,o=audioContext.createOscillator(),g=audioContext.createGain();
  o.type=type;o.frequency.setValueAtTime(freq,now);if(toFreq)o.frequency.exponentialRampToValueAtTime(toFreq,now+duration);
@@ -903,26 +903,26 @@ function audioTone(freq,duration=.10,type="sine",volume=.4,delay=0,toFreq=null){
 }
 function audioPlay(kind){
  if(!audioSettings.enabled||!audioSettings.effects)return;
- if(kind==="click"){const now=performance.now();if(now-lastAudioClick<65)return;lastAudioClick=now;audioTone(540,.045,"triangle",.18,0,380);}
- else if(kind==="processing"){const now=performance.now();if(now-lastProcessingSound<850)return;lastProcessingSound=now;audioTone(290,.035,"sine",.06,0,440);}
+ if(kind==="click"){const now=performance.now();if(now-lastAudioClick<65)return;lastAudioClick=now;audioTone(540,.055,"triangle",.24,0,380);}
+ else if(kind==="processing"){const now=performance.now();if(now-lastProcessingSound<850)return;lastProcessingSound=now;audioTone(390,.05,"sine",.055,0,440);}
  else if(kind==="upgrade"){audioTone(440,.09,"triangle",.25);audioTone(660,.13,"triangle",.25,.09);}
  else if(kind==="sell")audioTone(520,.12,"triangle",.2,0,290);
  else if(kind==="contract"){audioTone(523,.12,"sine",.4);audioTone(659,.12,"sine",.4,.12);audioTone(784,.22,"sine",.45,.24);}
  else if(kind==="research"){audioTone(392,.11,"triangle",.3);audioTone(587,.12,"triangle",.3,.12);audioTone(880,.2,"sine",.3,.25);}
  else if(kind==="alarm"){audioTone(330,.13,"square",.19);audioTone(260,.14,"square",.19,.18);}
- else if(kind==="working"){audioTone(310,.065,"triangle",.10);audioTone(410,.05,"sine",.08,.10);}
+ else if(kind==="working"){audioTone(410,.095,"triangle",.19);audioTone(560,.085,"sine",.16,.11);}
  else if(kind==="repairFail"){audioTone(410,.13,"square",.28);audioTone(240,.28,"sawtooth",.27,.16,160);}
  else if(kind==="repairSuccess"){audioTone(440,.09,"triangle",.23);audioTone(660,.15,"sine",.24,.10);}
  else if(kind==="gameover"){for(let i=0;i<4;i++)audioTone(370-i*65,.24,"sawtooth",.2,i*.23);}
 }
 function audioAmbientUpdate(dt){
  if(!audioContext||!audioBus)return;
- audioBus.gain.setTargetAtTime(audioSettings.enabled?audioSettings.volume*.22:0,audioContext.currentTime,.08);
- if(!ambientOsc){ambientOsc=audioContext.createOscillator();ambientGain=audioContext.createGain();ambientOsc.type="triangle";ambientOsc.frequency.value=55;ambientGain.gain.value=0;ambientOsc.connect(ambientGain);ambientGain.connect(audioBus);ambientOsc.start();}
+ audioBus.gain.setTargetAtTime(audioSettings.enabled?audioSettings.volume*.8:0,audioContext.currentTime,.08);
+ if(!ambientOsc){ambientOsc=audioContext.createOscillator();ambientGain=audioContext.createGain();ambientOsc.type="triangle";ambientOsc.frequency.value=130;ambientGain.gain.value=0;ambientOsc.connect(ambientGain);ambientGain.connect(audioBus);ambientOsc.start();}
  const running=audioSettings.enabled&&audioSettings.ambient&&!s.paused&&!s.maintenance?.bankrupt;
- ambientGain.gain.setTargetAtTime(running?.045:0,audioContext.currentTime,.3);
+ ambientGain.gain.setTargetAtTime(running?.06:0,audioContext.currentTime,.3);
  const cooling=s.rackHardware?.reduce((t,r)=>t+r.cooling,0)||1;
- ambientOsc.frequency.setTargetAtTime(49+Math.min(35,cooling*2),audioContext.currentTime,.5);
+ ambientOsc.frequency.setTargetAtTime(115+Math.min(65,cooling*4),audioContext.currentTime,.5);
 }
 function audioUpdateUI(){
  $("audioToggle").textContent=audioSettings.enabled?"🔊":"🔇";
