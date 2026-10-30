@@ -272,25 +272,30 @@ function purchaseCoreSlot(board,slot){
  recordEvent("Installed CPU core "+(slot+1)+" on Board "+(board+1)+" ($"+cost+")");schematicRefresh=-1;navigationSignature="";save();render();
 }
 function renderHardwareControls(){
- const g=$("hardwareControls");if(!g)return;g.replaceChildren();const b=selectedBoard,r=selectedRack,active=rackForBoard(b)===r,parts=managedParts();
+ const g=$("hardwareControls");if(!g)return;g.replaceChildren();
+ const b=selectedBoard,r=selectedRack,active=rackForBoard(b)===r,parts=managedParts();
  const part=(type,index,key)=>parts.find(v=>v.type===type&&v.index===index&&v.part===key);
- const action=(x,y,owned,installedItem,buttonId,description)=>svgAction(g,x,y,owned?"−":"+",()=>{
-  if(s.maintenance.bankrupt)return;
-  if(owned&&installedItem)sellPart(installedItem);
-  else {const btn=$(buttonId);if(btn&&!btn.disabled)btn.click();}
- },s.maintenance.bankrupt||(owned?!installedItem:!$(buttonId)||$(buttonId).disabled),description);
+ const tips={cpu:"CPU cores execute queued requests. More cores increase concurrent CPU throughput.",ram:"Limits queued work and CPU dispatch bandwidth.",gpu:"GPU cards process GPU-compatible jobs in a separate processing lane.",power:"PSU supplies power to every motherboard in this rack. Insufficient power slows processing.",cooling:"Radiator fans cool the rack. Overheating throttles CPUs and accelerates component wear."};
+ const hover=(x,y,w,h,tip)=>{const area=node("rect",{x,y,width:w,height:h,fill:"transparent","pointer-events":"all"});area.append(node("title",{},tip));g.append(area);};
+ const control=(x,y,symbol,fn,disabled,label,tip)=>{svgAction(g,x,y,symbol,fn,disabled,label+" — "+tip);};
+ const pair=(x,y,item,buttonId,label,tip)=>{
+  const buyButton=$(buttonId),canBuy=!!buyButton&&!buyButton.disabled&&!s.maintenance.bankrupt;
+  control(x,y,"+",()=>{const button=$(buttonId);if(button&&!button.disabled)button.click();},!canBuy,"Upgrade "+label,tip);
+  if(item)control(x+23,y,"−",()=>sellPart(item),s.maintenance.bankrupt,"Sell "+label,tip);
+ };
  if(active){
   for(let slot=0;slot<8;slot++){
-   const i=s.coreBoards.findIndex((v,j)=>v===b&&coreSlot(j)===slot),x=362+(slot%4)*78,y=118+Math.floor(slot/4)*102,owned=i>=0;
-   if(owned)action(x+46,y+4,true,part("core",i,"cpu"),"coreBuy","Sell CPU core "+(slot+1));
-   else svgAction(g,x+46,y+4,"+",()=>purchaseCoreSlot(b,slot),s.maintenance.bankrupt||s.cores>=32||ownedOn(b)>=8||s.credits<costCore(),"Install CPU core "+(slot+1));
-   if(owned)svgHealth(g,x+7,y+78,55,s.maintenance.cores[i],"CPU",part("core",i,"cpu"));
+   const i=s.coreBoards.findIndex((v,j)=>v===b&&coreSlot(j)===slot),x=362+(slot%4)*78,y=118+Math.floor(slot/4)*102,owned=i>=0,item=owned?part("core",i,"cpu"):null;
+   hover(x+2,y+24,65,45,tips.cpu);
+   if(owned)control(x+50,y-9,"−",()=>sellPart(item),s.maintenance.bankrupt,"Sell CPU core "+(slot+1),tips.cpu);
+   else control(x+50,y-9,"+",()=>purchaseCoreSlot(b,slot),s.maintenance.bankrupt||s.cores>=32||ownedOn(b)>=8||s.credits<costCore(),"Install CPU core "+(slot+1),tips.cpu);
+   if(owned)svgHealth(g,x+7,y+78,55,s.maintenance.cores[i],"CPU",item);
   }
-  const ram=part("board",b,"ram");action(278,125,!!ram,ram,"ramBuy","Install or sell RAM");if(ram)svgHealth(g,181,220,112,s.maintenance.boards[b].ram,"RAM",ram);
-  const gpu=part("board",b,"gpu");action(930,332,!!gpu,gpu,"gpuBuy","Install or sell GPU");if(gpu)svgHealth(g,808,438,135,s.maintenance.boards[b].gpu,"GPU",gpu);
+  const ram=part("board",b,"ram");hover(182,151,109,61,tips.ram);pair(262,108,ram,"ramBuy","RAM",tips.ram);if(ram)svgHealth(g,181,220,112,s.maintenance.boards[b].ram,"RAM",ram);
+  const gpu=part("board",b,"gpu");hover(802,354,145,78,tips.gpu);pair(907,307,gpu,"gpuBuy","GPU",tips.gpu);if(gpu)svgHealth(g,808,438,135,s.maintenance.boards[b].gpu,"GPU",gpu);
  }
- const power=part("rack",r,"power");action(163,384,!!power,power,"buyPower","Install or sell PSU");if(power)svgHealth(g,30,439,151,s.maintenance.racks[r].power,"PSU",power);
- const cool=part("rack",r,"cooling");action(833,124,!!cool,cool,"coolBuy","Install or sell radiator");if(cool)svgHealth(g,751,227,99,s.maintenance.racks[r].cooling,"Radiator",cool);
+ const power=part("rack",r,"power");hover(25,399,156,32,tips.power);pair(143,361,power,"buyPower","PSU",tips.power);if(power)svgHealth(g,30,439,151,s.maintenance.racks[r].power,"PSU",power);
+ const cool=part("rack",r,"cooling");hover(747,140,106,68,tips.cooling);pair(811,101,cool,"coolBuy","Radiator",tips.cooling);if(cool)svgHealth(g,751,239,99,s.maintenance.racks[r].cooling,"Radiator",cool);
 }
 function showOperations(view){
  $("managementPanel").hidden=false;$("manageView").hidden=view==="reports";$("reportView").hidden=view!=="reports";renderManagement();$("closeOperations").focus();
