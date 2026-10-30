@@ -112,6 +112,7 @@ select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px
   .mine-cell.mine:hover{background:#2b1b20!important}
 }
 
+.empire-art{display:flex!important;gap:6px;align-items:center;justify-content:center;color:#65e5ce;font-size:26px;font-family:monospace}.empire-art span:nth-child(2){color:#e1ba70}.empire-art span:nth-child(3){color:#9e8ae0}.empire-view{padding:12px}.empire-view .game-toolbar{margin-bottom:10px}.empire-view iframe{display:block;width:100%;height:max(610px,calc(100vh - 205px));border:1px solid var(--remotehand-border,#374a5b);border-radius:10px;background:#061620}@media(max-width:700px){.empire-view{padding:6px}.empire-view iframe{height:max(540px,calc(100vh - 150px))}}
 </style>
 </head>
 <body>
@@ -163,6 +164,16 @@ select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px
         <button class="primary play-btn" data-game="minesweeper" type="button">Play Minesweeper</button>
       </article>
 
+      <article class="game-card available">
+        <div class="card-art empire-art" aria-hidden="true"><span>▦</span><span>⚙</span><span>▤</span></div>
+        <div class="card-copy">
+          <div class="card-heading"><h3>Compute Empire</h3><span class="tag">MVP</span></div>
+          <p>Build a data center, recruit teams, research hardware, and deliver client contracts.</p>
+          <div class="best">Offline management simulation · Auto-save</div>
+        </div>
+        <button class="primary play-btn" data-game="compute-empire" type="button">Play Compute Empire</button>
+      </article>
+
       <article class="game-card coming">
         <div class="card-art blocks-art" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <div class="card-copy"><div class="card-heading"><h3>Blocks</h3><span class="tag muted">Later</span></div><p>Stack falling pieces and clear lines before the board fills.</p><div class="best muted">Coming in a later milestone</div></div>
@@ -187,6 +198,11 @@ select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px
         <button type="button" disabled>Coming later</button>
       </article>
     </section>
+  </main>
+
+    <main id="computeEmpireView" class="view empire-view" hidden>
+    <section class="game-toolbar"><div><strong>Compute Empire</strong><span>Offline data-center management · progress saved in this Arcade panel</span></div></section>
+    <iframe id="computeEmpireFrame" title="Compute Empire game" loading="lazy" src="compute-empire.html" referrerpolicy="no-referrer"></iframe>
   </main>
 
   <main id="snakeView" class="view game-view" hidden>
