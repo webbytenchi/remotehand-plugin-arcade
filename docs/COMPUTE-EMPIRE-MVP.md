@@ -88,3 +88,15 @@ All progression values are persisted under the existing save key and have safe d
 8. Close/reopen and confirm the new upgrades restore.
 
 No merge/release. Commit references a2c5370 (feature implementation), ab010bb (board selection). Readback of repository files is not a substitute for live runtime validation.
+
+## Visual-feedback refinement — 2026-10-30
+Based on Papa's browser screenshot and six acceptance observations:
+- Added a **rack topology** region with per-rack/per-board selectors and installed-core counts. Switching boards shows the eight actual core slots for the selected board. Extra boards are not automatically filled; purchase a ninth core to activate Board 2.
+- Client contract level now adds inbound demand (4 req/s initially, increasing per completed contract) and a +10% CPU billing multiplier per claimed contract. Diagram ingress shows actual aggregate inbound rate; this may make the RAM/CPU queue grow.
+- PSU is now drawn inside the rig showing demand/supply. Brownout reduces available power and processing speed; upgrading PSU can remove that constraint.
+- Research efficiency multiplier is displayed in the rig, in addition to its existing effect on processing duration.
+- Replaced the public maintenance countdown with an unpredictable random interval (45–185s active-play). Fault type is randomly thermal, network or PSU. The active fault appears in the main rig with a warning ribbon and changes relevant simulation capacity/heat. Resolve using credits; its next trigger is randomized again.
+- Existing save fields continue working. New `eventNext` and `eventType` are optional with safe defaults for earlier saves. These are simulation mechanics; they do not perform actual hardware/network actions.
+- Readback of the GitHub file verified, but no automated browser execution or Windows acceptance yet. PR #1 remains draft and unmerged.
+
+**Next acceptance:** pull feature branch, view Rack topology, click Board 2, purchase core 9 if affordable, inspect visible PSU/research labels, claim contract and observe ingress demand, then watch for a randomized fault and the corresponding visual warning. Do not reset saved progress.
