@@ -1205,10 +1205,21 @@ window.addEventListener("keydown",event=>{
  const confirm=$(id);if(confirm&&!confirm.disabled)confirm.click();
 },true);
 document.addEventListener("pointerdown",event=>{const panel=$("managementPanel");if(!panel.hidden&&!panel.contains(event.target)&&!event.target.closest(".gameover-overlay:not([hidden])")){event.preventDefault();event.stopPropagation();arcadeDismiss(panel);}},true);
-document.addEventListener("click",event=>{
+// Dismiss only a deliberate click whose pointer-down and pointer-up both occur
+// on the same backdrop. A drag from inside the dialog must never dismiss it.
+let backdropPress=null;
+document.addEventListener("pointerdown",event=>{
  const target=event.target;
- if(target.classList?.contains("gameover-overlay"))arcadeDismiss(target);
-});
+ backdropPress=event.button===0&&target.classList?.contains("gameover-overlay")
+   ? {target,pointerId:event.pointerId,x:event.clientX,y:event.clientY}:null;
+},true);
+document.addEventListener("pointerup",event=>{
+ const press=backdropPress;backdropPress=null;
+ if(!press||event.pointerId!==press.pointerId||event.target!==press.target||press.target.hidden)return;
+ if(Math.hypot(event.clientX-press.x,event.clientY-press.y)>6)return;
+ arcadeDismiss(press.target);
+},true);
+document.addEventListener("pointercancel",()=>{backdropPress=null;},true);
 $("returnToArcade").onclick=()=>{save();if(typeof window.__arcadeReturnHome==="function")window.__arcadeReturnHome();};load();if(!s.maintenance)initializeManagement();replenishOffers();if(!companyReady)showCompanySetup();requestAnimationFrame(loop);
 })();
 </script></body></html>
