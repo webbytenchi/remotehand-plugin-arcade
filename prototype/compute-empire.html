@@ -744,7 +744,7 @@ const active=s.activeContract,last=s.lastContractResult,lastJob=last?.contract;
 $("contractStats").textContent=active?active.name+" • "+SOURCE_NAMES[active.source]+" • CPU "+active.cpuDone+"/"+active.cpu+" • GPU "+active.gpuDone+"/"+active.gpu+" • Drops "+Math.floor(active.dropped)+"/"+Math.floor(active.received)+" ("+(active.received?100*active.dropped/active.received:0).toFixed(1)+"% / max "+contractSla(active)+"%)":lastJob?"LAST: "+lastJob.name+" • "+last.status.toUpperCase()+" • CPU "+lastJob.cpuDone+"/"+lastJob.cpu+" • GPU "+lastJob.gpuDone+"/"+lastJob.gpu+" • Drops "+Math.floor(lastJob.dropped)+"/"+Math.floor(lastJob.received)+" ("+(lastJob.received?100*lastJob.dropped/lastJob.received:0).toFixed(1)+"% / max "+contractSla(lastJob)+"%)":"No active contract. Accept an offer to start immediately.";
 $("contractReward").textContent=active?"Reward $"+active.reward+" paid automatically on completion":lastJob?(last.status==="completed"?"Reward credited +$"+last.rewardPaid:"FAILED — SLA EXCEEDED • $0 paid")+". Select another offer to continue.":"Select from three randomly generated contracts.";
 $("contractProgressFill").style.width=(active?progress.percent:lastJob?Math.round(100*(Math.min(lastJob.cpu,lastJob.cpuDone)+Math.min(lastJob.gpu,lastJob.gpuDone))/(lastJob.cpu+lastJob.gpu)):0)+"%";
-$("contractProgressTrack").setAttribute("aria-valuenow",progress.percent);
+$("contractProgressTrack").setAttribute("aria-valuenow",active?progress.percent:lastJob?Math.round(100*(Math.min(lastJob.cpu,lastJob.cpuDone)+Math.min(lastJob.gpu,lastJob.gpuDone))/(lastJob.cpu+lastJob.gpu)):0);
 $("contractProgressTrack").hidden=!active&&!lastJob;
 $("openContracts").textContent="▤";
 $("claimContract").hidden=true;
