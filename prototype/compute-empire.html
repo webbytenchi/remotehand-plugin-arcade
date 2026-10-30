@@ -63,6 +63,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <rect width="1000" height="480" fill="#061620"/><rect width="1000" height="480" fill="url(#grid)"/>
 <text id="rackLabel" x="18" y="27" fill="#69dce8" font-size="14">RACKS 1 / BOARDS 1</text>
 <text id="boardLabel" x="506" y="27" fill="#7ee7bf" text-anchor="middle" font-size="14">BOARD 1 / 1</text>
+<rect id="healthBox" x="770" y="7" width="214" height="33" rx="7" fill="#0c302b" stroke="#3bce9b"/><circle id="healthDot" cx="787" cy="23" r="5" fill="#56f0ac"/><text id="healthLabel" x="800" y="27" font-size="13" fill="#b7ffde">ONLINE • 100% PERF</text>
 <!-- CPU (cyan): ingress -> RAM scheduler -> core input bus -> billing -->
 <path d="M147 177H174" stroke="#37c9e7" stroke-width="2.5" stroke-dasharray="5 7" stroke-linecap="round" fill="none"/>
 <path d="M304 177H345" stroke="#37c9e7" stroke-width="2.5" stroke-dasharray="5 7" stroke-linecap="round" fill="none"/>
@@ -326,7 +327,17 @@ function applyIssue(button,issue){
 function render(){
 $("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(gpuTotal()/gpuJobSeconds(),gpuTotal()?Math.min(effectiveIngress()*.35,gpuTotal()*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
 $("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=selectedHardware().clock;
-const currentPower=rackPowerFactor(selectedRack),currentCooling=rackThermalFactor(selectedRack),perf=currentPower*currentCooling,installed=rackForBoard(selectedBoard)===selectedRack;const statusReason=selectedUtility().power===0?"OFFLINE — NO POWER":selectedUtility().cooling===0?"OFFLINE — NO COOLING":selectedHardware().ram===0?"OFFLINE — NO RAM":!installed?"EMPTY RACK":""; $("qLabel").textContent="QUEUE "+s.queue.length;$("cpuLabel").textContent=installed?(statusReason||s.cores+" TOTAL CORES • "+(Number.isFinite(duration())?1/duration():0).toFixed(2)+" REQ/S/CORE • "+Math.round(perf*100)+"% PERF"):"EMPTY RACK — INSTALL A BOARD";
+const currentPower=rackPowerFactor(selectedRack),currentCooling=rackThermalFactor(selectedRack),perf=currentPower*currentCooling,installed=rackForBoard(selectedBoard)===selectedRack;
+const hasCompute=installed&&(ownedOn(selectedBoard)>0&&selectedHardware().ram>0||selectedHardware().gpu>0);
+const statusReason=!installed?"EMPTY RACK":selectedUtility().power===0?"OFFLINE — NO POWER":selectedUtility().cooling===0?"OFFLINE — NO COOLING":!hasCompute?"OFFLINE — NO COMPUTE":selectedHardware().ram===0&&ownedOn(selectedBoard)>0?"OFFLINE — NO RAM":"";
+const networkIssue=s.eventActive&&s.eventRack===selectedRack&&s.eventType==="network";
+const state=statusReason?"OFFLINE":perf<.999||networkIssue?"DEGRADED":"ONLINE";
+const tint=state==="ONLINE"?"#55e9ac":state==="DEGRADED"?"#ffc36b":"#ff7979";
+$("healthLabel").textContent=state+" • "+Math.round(statusReason?0:perf*100)+"% PERF";
+$("healthLabel").setAttribute("fill",tint);$("healthDot").setAttribute("fill",tint);
+$("healthBox").setAttribute("stroke",tint);$("healthBox").setAttribute("fill",state==="ONLINE"?"#0b3129":state==="DEGRADED"?"#38291b":"#391c25");
+$("qLabel").textContent="QUEUE "+s.queue.length;
+$("cpuLabel").textContent=installed?(statusReason||s.cores+" TOTAL CORES • "+(Number.isFinite(duration())?1/duration():0).toFixed(2)+" REQ/S/CORE"):"EMPTY RACK — INSTALL A BOARD";
 const capCPU=s.cores/duration(),capRAM=ramRate(),input=effectiveIngress();
 const limiting=Math.min(capCPU,capRAM,input);
 let reason=limiting===capRAM?"RAM bandwidth":limiting===capCPU?"CPU capacity":"Ingress";
