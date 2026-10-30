@@ -53,7 +53,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 #coreGlow{pointer-events:none}
 
 .welcome-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,7,15,.78);display:grid;place-items:center;padding:16px;backdrop-filter:blur(5px)}.welcome-overlay[hidden]{display:none!important}.welcome-dialog{background:#092333;border:1px solid #42dba9;box-shadow:0 0 35px #0a766b77;max-width:530px;width:100%;padding:24px;border-radius:13px}.welcome-dialog h2{margin:0 0 14px;color:#68ffbf;font-size:20px}.welcome-dialog p{line-height:1.7;color:#c7e8ee}.welcome-dialog button{background:#175548;border-color:#50e6af}
-.rack-card{display:flex;align-items:center;gap:10px;min-height:60px;text-align:left}.rack-icon{width:35px;height:42px;border:1px solid #55c9d5;border-radius:4px;background:#0a2534;padding:4px;display:flex;flex-direction:column;gap:3px}.rack-icon i{display:block;height:6px;border:1px solid #40cdbd;background:#12504c;border-radius:1px}.rack-meta{display:flex;flex-direction:column;gap:4px}.rack-meta strong{color:#cbf7ff}.rack-meta span{font-size:11px;color:#80bacc}</style></head><body>
+.rack-card{display:flex;align-items:center;gap:10px;min-height:60px;text-align:left}.rack-icon{width:35px;height:42px;border:1px solid #55c9d5;border-radius:4px;background:#0a2534;padding:4px;display:flex;flex-direction:column;gap:3px}.rack-icon i{display:block;height:6px;border:1px solid #40cdbd;background:#12504c;border-radius:1px}.rack-meta{display:flex;flex-direction:column;gap:4px}.rack-meta strong{color:#cbf7ff}.rack-meta span{font-size:11px;color:#80bacc}.expansion{grid-template-columns:repeat(4,minmax(170px,1fr))}.section-icon{display:inline-grid;place-items:center;color:#66e7ef;border:1px solid #287f93;background:#092d3b;border-radius:5px;min-width:23px;height:23px;margin-right:6px;font-size:17px;vertical-align:middle}.subsystem .section-icon{margin-bottom:5px}@media(max-width:900px){.expansion{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){.expansion{grid-template-columns:1fr}}</style></head><body>
 <header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
 <main>
 <div id="welcome" class="welcome-overlay" hidden><div class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeDetail"><h2 id="welcomeTitle">Welcome back, Operator!</h2><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div></div>
@@ -76,7 +76,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <text x="513" y="99" text-anchor="middle" fill="#a9f2e1" font-size="17">CPU / CORE SCHEDULER</text>
 <g id="cores"></g><g id="particles"></g>
 <rect x="18" y="121" width="129" height="112" rx="9" fill="#102f43" stroke="#3ac4e4" stroke-width="2"/>
-<text x="82" y="145" text-anchor="middle" fill="#90e9f9">INGRESS</text>
+<text x="82" y="145" text-anchor="middle" fill="#90e9f9"><span class="section-icon" aria-hidden="true">⇄</span> INGRESS</text>
 <text id="ingressLabel" x="82" y="180" text-anchor="middle" fill="#65e8fa" font-size="17">6 req/s</text>
 <rect id="ramNode" x="174" y="121" width="130" height="112" rx="9" fill="#123d35" stroke="#4ad5a8" stroke-width="2"/>
 <text x="239" y="145" text-anchor="middle" fill="#9ff1d0">RAM / QUEUE</text>
@@ -104,17 +104,16 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 </svg><div id="flowLegend" aria-label="Flow color legend"><span><i style="background:#45d9f3"></i>CPU requests</span><span><i style="background:#aa83f6"></i>GPU work</span><span><i style="background:#ffc04d"></i>Waiting</span><span><i style="background:#54f2ab"></i>Completed</span></div>
 </section></div>
 <div class="expansion">
-<section><h3>BOARDS & RACKS</h3><p id="scaleStats"></p><button id="buyBoard"></button><button id="buyRack" style="margin-top:6px"></button></section>
-<section><h3>CLIENT CONTRACTS</h3><p id="contractStats"></p><button id="claimContract">Claim contract</button></section>
-<section><h3>POWER / PSU</h3><p id="powerStats"></p><button id="buyPower"></button></section>
-<section><h3>RESEARCH LAB</h3><p id="researchStats"></p><button id="buyResearch"></button></section>
-<section><h3>SYSADMIN EVENTS</h3><p id="eventStats"></p><button id="eventButton">Resolve incident</button></section>
+<section><h3><span class="section-icon" aria-hidden="true">▤</span> CLIENT CONTRACTS</h3><p id="contractStats"></p><button id="claimContract">Claim contract</button></section>
+<section><h3><span class="section-icon" aria-hidden="true">ϟ</span> POWER / PSU</h3><p id="powerStats"></p><button id="buyPower"></button></section>
+<section><h3><span class="section-icon" aria-hidden="true">⚗</span> RESEARCH LAB</h3><p id="researchStats"></p><button id="buyResearch"></button></section>
+<section><h3><span class="section-icon" aria-hidden="true">⚠</span> SYSADMIN EVENTS</h3><p id="eventStats"></p><button id="eventButton">Resolve incident</button></section>
 </div>
 <div class="subsystems">
 <div class="subsystem" id="ingressPanel">INGRESS <strong id="ingressStats">6 req/s</strong><p>Controls arrival throughput and visibly queues waiting requests.</p><button id="ingressBuy"></button></div>
-<div class="subsystem" id="ramPanel">RAM / BUFFER <strong id="ramStats">8 GB</strong><p>Limits queued work and CPU dispatch bandwidth.</p><button id="ramBuy"></button></div>
-<div class="subsystem" id="thermalPanel">THERMAL / COOLING <strong id="thermalStats">35°C</strong><p>Heavy utilization heats processors and may throttle them.</p><button id="coolBuy"></button></div>
-<div class="subsystem" id="gpuPanel">GPU / ACCELERATOR <strong id="gpuStats">0 cards</strong><p>GPU-compatible workloads take a separate processing route.</p><button id="gpuBuy"></button></div>
+<div class="subsystem" id="ramPanel"><span class="section-icon" aria-hidden="true">▦</span> RAM / BUFFER <strong id="ramStats">8 GB</strong><p>Limits queued work and CPU dispatch bandwidth.</p><button id="ramBuy"></button></div>
+<div class="subsystem" id="thermalPanel"><span class="section-icon" aria-hidden="true">◉</span> THERMAL / COOLING <strong id="thermalStats">35°C</strong><p>Heavy utilization heats processors and may throttle them.</p><button id="coolBuy"></button></div>
+<div class="subsystem" id="gpuPanel"><span class="section-icon" aria-hidden="true">▣</span> GPU / ACCELERATOR <strong id="gpuStats">0 cards</strong><p>GPU-compatible workloads take a separate processing route.</p><button id="gpuBuy"></button></div>
 </div>
 <div class="below">
 <div class="panel"><div class="metrics"><div class="metric">Queue<b id="queue">0</b></div><div class="metric">Completed<b id="completed">0</b></div><div class="metric">CPU cores<b id="coreCount">2</b></div><div class="metric">Clock level<b id="clockLevel">1</b></div></div><p class="warning" id="hint" aria-live="polite">Watch requests queue at busy cores.</p><small>Yellow dots wait; cyan travels to a selected core; green exits to billing. A core cannot process two requests simultaneously.</small></div>
@@ -133,7 +132,7 @@ const coreBoard=i=>s.coreBoards[i];
 const coreSlot=i=>s.coreSlots[i];
 const ownedOn=b=>s.coreBoards.filter(v=>v===b).length;
 const boardIn=slot=>s.boardSlots.indexOf(slot);
-const s={credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0,boardFractions:[0]};
+const s={credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0,boardFractions:[0]};
 const selectedHardware=()=>s.boardHardware[selectedBoard];
 const selectedUtility=()=>s.rackHardware[selectedRack];
 const rackForBoard=b=>Math.floor(s.boardSlots[b]/2);
@@ -291,10 +290,7 @@ if(powerFactor()<.99)reason="Power";
 let bottleneck=s.queue.length>3||limiting<input;$("cpu").setAttribute("stroke",bottleneck?"#f6a84f":"#45e6a2");$("hint").textContent=bottleneck?"⚠ "+reason+" bottleneck. Inspect the highlighted subsystem and upgrade when affordable.":"✓ Active pipeline keeping up. More ingress can provide additional workloads and income.";
 let cc=costCore(),ck=costClock();$("coreBuy").innerHTML="ADD CORE ("+s.cores+" → "+(s.cores+1)+")<strong>$"+cc+"</strong>";$("clockBuy").innerHTML="CLOCK LEVEL ("+selectedHardware().clock+" → "+(selectedHardware().clock+1)+")<strong>$"+ck+"</strong>";
 $("coreBuy").disabled=Math.floor(s.boardSlots[selectedBoard]/2)!==selectedRack||ownedOn(selectedBoard)>=8||s.cores>=32||s.credits<cc;$("clockBuy").disabled=s.credits<ck||rackForBoard(selectedBoard)!==selectedRack;$("pause").textContent=s.paused?"Resume":"Pause";
-const boardCost=price(600,s.boards-1),rackCost=price(3000,s.racks-1),powerCost=price(90,selectedUtility().power-1),researchCost=price(400,s.research);
-$("scaleStats").textContent=s.boards+" board(s) / "+s.racks+" rack(s) • max cores "+Math.min(32,s.boards*8)+"; more capacity also raises RAM bandwidth.";
-$("buyBoard").textContent="Add board • $"+boardCost.toLocaleString();$("buyBoard").disabled=s.credits<boardCost||s.boards>=s.racks*2||s.boards>=8;
-$("buyRack").textContent="Add rack • $"+rackCost.toLocaleString();$("buyRack").disabled=s.credits<rackCost||s.racks>=4;
+const powerCost=price(90,selectedUtility().power-1),researchCost=price(400,s.research);
 $("contractStats").textContent="Contract "+(s.contract+1)+" • "+Math.min(contractTarget(),Math.max(0,s.completed-s.contractStart))+"/"+contractTarget()+" CPU jobs • reward $"+contractBonus();
 $("claimContract").disabled=s.completed-s.contractStart<contractTarget();
 $("powerStats").textContent="Rack "+(selectedRack+1)+" • "+powerDemand()+"W demand / "+powerSupply()+"W supply • "+Math.round(powerFactor()*100)+"% performance";
@@ -440,8 +436,6 @@ if(signature!==navigationSignature){
 }
 for(const [key,button,, ,base] of [["ingress","ingressBuy",0,0,30],["ram","ramBuy",0,0,35],["cooling","coolBuy",0,0,40],["gpu","gpuBuy",0,0,75]])$(button).onclick=()=>{const target=key==="ram"||key==="gpu"?selectedHardware():key==="cooling"?selectedUtility():s;const max=key==="gpu"?8:key==="ram"?64:20,cost=price(base,key==="gpu"?target[key]:target[key]-1);if(target[key]<max&&s.credits>=cost&&((key!=="ram"&&key!=="gpu")||rackForBoard(selectedBoard)===selectedRack)){s.credits-=cost;target[key]++;if(key==="gpu"){const pos=s.boardHardware.slice(0,selectedBoard+1).reduce((n,b)=>n+b.gpu,0)-1;s.gpuActive.splice(pos,0,0);}save();render();}};
 function buy(cost,action){if(s.credits>=cost){s.credits-=cost;action();save();render();}}
-$("buyBoard").onclick=()=>{if(s.boards<Math.min(8,s.racks*2)){const slot=[selectedRack*2,selectedRack*2+1].find(v=>boardIn(v)<0);if(slot!==undefined)buy(price(600,s.boards-1),()=>{s.boardSlots.push(slot);s.boards++;s.boardHardware.push({ram:1,clock:1,gpu:0});s.boardFractions.push(0);selectedBoard=s.boards-1;});}};
-$("buyRack").onclick=()=>{if(s.racks<4)buy(price(3000,s.racks-1),()=>{s.racks++;s.rackHardware.push({power:1,cooling:1,heat:35});selectedRack=s.racks-1;navigationSignature="";});};
 $("buyPower").onclick=()=>{if(s.power<30)buy(price(90,selectedUtility().power-1),()=>selectedUtility().power++);};
 $("buyResearch").onclick=()=>{if(s.research<20)buy(price(400,s.research),()=>s.research++);};
 $("claimContract").onclick=()=>{if(s.completed-s.contractStart>=contractTarget()){s.credits+=contractBonus();s.contract++;s.contractStart=s.completed;save();render();}};
@@ -451,7 +445,7 @@ $("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c&&rackForBoard(selec
 $("pause").onclick=()=>{s.paused=!s.paused;last=performance.now();render();};
 $("devCredits").onclick=()=>{s.credits=Math.min(1e12,s.credits+1000000);save();render();};
 $("welcomeDismiss").onclick=()=>{$("welcome").hidden=true;};
-$("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});$("welcome").hidden=true;save();render();};
+$("reset").onclick=()=>{if(!confirm("Permanently reset Compute Empire progress?"))return;selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],power:1,research:0,contract:0,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});$("welcome").hidden=true;save();render();};
 // Browser tab changes must never silently pause or repeatedly reload a live save.
 document.addEventListener("visibilitychange",()=>{last=performance.now();if(document.hidden)save();});
 window.addEventListener("pagehide",save);
