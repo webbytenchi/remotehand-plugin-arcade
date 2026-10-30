@@ -431,3 +431,17 @@ Commits: `6ce45d9` (layout and resume state), `f366ef3` (hybrid contract identit
 
 ## Top-bar Operations shortcuts — October 30, 2026
 Papa approved replacing the two bottom-right diagram buttons with five direct Operations entry points in the header. Added accessible inline-SVG icons: company building (Overview), user with tool (Sysadmins), user with currency cue (Sales), user-plus (Hiring Market), and document (Reports). The three staffing/market shortcuts show live badges for employed sysadmins (including legacy employees), hired salespeople, and available candidates; badges update during normal rendering and include counts in their accessibility labels. Each shortcut opens the existing Operations modal directly on its corresponding tab; internal tabs remain for navigation. Removed the duplicate bottom-right Maintenance & Staff/Reports controls and old handlers. Small screens permit the top metrics group to wrap. All game state and save fields remain unchanged. Feature commit `5e99702`; JavaScript parser passed. Real Windows Chrome layout, icon visibility, count updates and click-through acceptance pending; no merge or release.
+
+
+## GPU spacing and individual sales attribution — October 30, 2026
+Papa's Chrome screenshots exposed the GPU accelerator health marker overlapping the lowest GPU activity row, and repeated anonymous "Sales team secured" messages in Finance reports. Updated GPU 2x4 bars to 16-pixel row steps, placed health marker at y443 and GPU queue label at y458, leaving separation within the existing SVG accelerator frame.
+
+Automatic contract acquisition now chooses the currently fastest-prospecting hired salesperson (lowest salesDelay) from the existing team-based sales clock. Their stable candidate ID and display name are persisted on the accepted contract as optional `securedById` / `securedByName`. The Finance report logs "<name> secured <contract> (tier, reward)" and manual offers log "Player accepted <contract>". Hired salespeople gain a `contractsSecured` count at acceptance and `creditsContributed` only when their associated contract actually completes and pays the reward. The Sales table now displays both columns. Completion reports name the original seller and note the actual payout; failed contracts pay and contribute zero. The original name remains on the contract even after dismissal; employee totals for dismissed staff are not in the active Sales table. Existing saves and old unnamed contracts remain valid, without inventing historical sellers or payments. These are contract *rewards*, not ordinary per-job billing income. No new commissions, balancing changes, or per-person prospect clocks are introduced.
+
+Code commits `7d27925` and `5be58bc`. JavaScript parser passed. Real Chrome visual and contract outcome tests pending. Do not merge PR #1 or tag/release before Papa's acceptance.
+
+### Acceptance
+1. Pull the feature branch without resetting; check all eight GPU activity bars plus a visibly separated 100% health marker and queue footer.
+2. With a hired salesperson and no active contract, wait for auto-acquisition; Finance should name the salesperson, not "Sales team". Manual acceptance should say "Player accepted".
+3. Sales should show Contracts rising at deal acceptance, and Credits earned rising only after a successful rewarded completion. Failed contracts should add no earned credits.
+4. Close/reopen during a named active contract; verify attribution and counters survive. Old anonymous logs should remain unchanged.
