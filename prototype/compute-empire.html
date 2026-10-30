@@ -100,7 +100,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <text x="105" y="402" fill="#a5f6c9" text-anchor="middle">PSU / POWER</text><text id="powerLabel" x="105" y="429" fill="#a4edc4" text-anchor="middle">0W / 0W</text>
 <text id="contractLabel" x="348" y="390" fill="#f2c575" font-size="12">CONTRACT 1</text>
 <text id="researchLabel" x="348" y="413" fill="#8ccee9" font-size="12">RESEARCH ×1.00</text>
-<text id="cpuLabel" x="348" y="437" fill="#aed0dc" font-size="12">2 CORES</text><text id="boardClockLabel" x="650" y="376" text-anchor="middle" fill="#91ecdb" font-size="12">CLOCK L1</text>
+<text id="cpuLabel" x="348" y="437" fill="#aed0dc" font-size="12">2 CORES</text><rect id="clockNode" x="411" y="351" width="204" height="38" rx="7" fill="#103244" stroke="#47bfc1" stroke-width="1.5"/><text id="boardClockLabel" x="513" y="376" text-anchor="middle" fill="#91ecdb" font-size="13">CLOCK LEVEL 1</text>
 <g id="incidentOverlay" visibility="hidden"><rect x="353" y="40" width="320" height="25" rx="5" fill="#703023"/><text id="incidentLabel" x="513" y="57" text-anchor="middle" fill="#ffe6b4">FAULT</text></g>
 <g id="queueDots"></g>
 <g id="emptyRackOverlay" visibility="hidden" pointer-events="none">
@@ -331,8 +331,9 @@ function renderHardwareControls(){
    if(owned)svgHealth(g,x+7,y+78,55,s.maintenance.cores[i],"CPU",item);
   }
   const clockTip="Clock speed increases processing throughput for CPU cores on this motherboard.";
-  control(669,356,"+",()=>beginHardwareTransaction("upgrade","Clock Level",clockTip,()=>{$("clockBuy").click();},()=>costClock(),()=>!$("clockBuy").disabled),$("clockBuy").disabled,"Upgrade clock",clockTip);
-  control(692,356,"−",()=>beginClockDowngrade(),s.maintenance.bankrupt||selectedHardware().clock<=1,"Downgrade clock",clockTip);
+  hover(421,357,145,26,clockTip);
+  control(573,341,"+",()=>beginHardwareTransaction("upgrade","Clock Level",clockTip,()=>{$("clockBuy").click();},()=>costClock(),()=>!$("clockBuy").disabled),$("clockBuy").disabled,"Upgrade clock",clockTip);
+  control(596,341,"−",()=>beginClockDowngrade(),s.maintenance.bankrupt||selectedHardware().clock<=1,"Downgrade clock",clockTip);
   const ram=part("board",b,"ram");hover(182,151,109,61,tips.ram);pair(174,121,130,ram,"ramBuy","RAM",tips.ram);if(ram)svgHealth(g,181,220,112,s.maintenance.boards[b].ram,"RAM",ram);
   const gpu=part("board",b,"gpu");hover(802,354,145,78,tips.gpu);pair(792,326,165,gpu,"gpuBuy","GPU",tips.gpu);if(gpu)svgHealth(g,808,438,135,s.maintenance.boards[b].gpu,"GPU",gpu);
  }
@@ -546,7 +547,7 @@ const tint=state==="ONLINE"?"#55e9ac":state==="DEGRADED"?"#ffc36b":"#ff7979";
 $("healthLabel").textContent=state+" • "+Math.round(statusReason?0:perf*100)+"% PERF";
 $("healthLabel").setAttribute("fill",tint);$("healthDot").setAttribute("fill",tint);
 $("healthBox").setAttribute("stroke",tint);$("healthBox").setAttribute("fill",state==="ONLINE"?"#0b3129":state==="DEGRADED"?"#38291b":"#391c25");
-$("boardClockLabel").textContent="CLOCK L"+selectedHardware().clock;
+$("boardClockLabel").textContent="CLOCK LEVEL "+selectedHardware().clock;
 $("qLabel").textContent="QUEUE "+s.queue.length;
 $("cpuLabel").textContent=installed?(statusReason||s.cores+" TOTAL CORES • "+(Number.isFinite(duration())?1/duration():0).toFixed(2)+" REQ/S/CORE"):"EMPTY RACK — INSTALL A BOARD";
 const capCPU=s.cores/duration(),capRAM=ramRate(),input=effectiveIngress();
