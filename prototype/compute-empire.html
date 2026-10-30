@@ -22,7 +22,7 @@ svg{width:100%;height:auto;background:#061823;border:1px solid #2a5569;border-ra
 <text id="researchLabel" x="500" y="377" text-anchor="middle" fill="#8bcbe5" font-size="13">RESEARCH ×1.00</text>
 <text id="contractLabel" x="840" y="248" text-anchor="middle" fill="#f0c76a" font-size="12">CONTRACT 1</text>
 <text id="rackLabel" x="170" y="35" fill="#7bc6e4" font-size="14">RACKS 1 / BOARDS 1</text>
-<g id="incidentOverlay" visibility="hidden"><rect x="304" y="42" width="393" height="25" rx="4" fill="#7a301e" opacity=".9"/><text id="incidentLabel" x="500" y="59" fill="#fff1b6" text-anchor="middle" font-size="15">FAULT</text></g>
+<g id="incidentOverlay" visibility="hidden"><rect x="304" y="7" width="393" height="25" rx="4" fill="#7a301e" opacity=".9"/><text id="incidentLabel" x="500" y="24" fill="#fff1b6" text-anchor="middle" font-size="15">FAULT</text></g>
 <rect id="gpuBox" x="717" y="258" width="268" height="100" rx="8" stroke="#6f7ba2" fill="#10202b"/>
 <text x="851" y="282" fill="#9ed7ff" text-anchor="middle">GPU ACCELERATOR</text><text x="851" y="309" fill="#9ed7ff" text-anchor="middle" id="gpuLabel">LOCKED • 0 CARDS</text>
 <text x="851" y="337" fill="#a6baca" text-anchor="middle" id="gpuQueueLabel">GPU QUEUE 0</text>
@@ -228,14 +228,42 @@ $("gpuQueueLabel").textContent="GPU QUEUE "+s.gpuQueue.length;
 $("ramLabel").textContent="RAM "+(4*s.ram+4)+" GB";
 $("heatLabel").textContent="THERMAL "+s.heat.toFixed(0)+"°C"+(thermalFactor()<1?" • THROTTLED":"");
 $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
-const tabs=$("boardTabs");tabs.replaceChildren();
-const overview=document.createElement("span");overview.className="metric";overview.textContent="RACK "+Math.floor(selectedBoard/2+1)+" / "+s.racks+" • Board "+(selectedBoard+1)+" active view";tabs.append(overview);
-for(let b=0;b<s.boards;b++){const btn=document.createElement("button");btn.textContent="BOARD "+(b+1)+(b===selectedBoard?" • VIEWING":"");btn.type="button";btn.onclick=()=>{selectedBoard=b;render();};tabs.append(btn);}
-selectedBoard=Math.min(selectedBoard,s.boards-1);
-const topology=$("rackTopology");topology.replaceChildren();for(let rack=0;rack<s.racks;r++){const group=document.createElement("div");group.className="metric";group.textContent="RACK "+(rack+1)+"  ";for(let b=rack*2;b<Math.min(s.boards,rack*2+2);b++){const btn=document.createElement("button");btn.type="button";btn.textContent="BOARD "+(b+1)+" • "+Math.max(0,Math.min(8,s.cores-b*8))+"/8 cores";btn.style.margin="4px";btn.onclick=()=>{selectedBoard=b;render();};group.append(btn);}topology.append(group);}
-$("boardLabel").textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
-const g=$("cores");g.replaceChildren();for(let slot=0;slot<8;slot++){let i=selectedBoard*8+slot,x=330+(slot%4)*88,y=94+Math.floor(slot/4)*105,on=i<s.cores,busy=!!s.active[i];g.append(node("rect",{x,y,width:76,height:83,rx:6,fill:!on?"#111d27":busy?"#185f4b":"#19403d",stroke:!on?"#3a5360":busy?"#60ffb5":"#4ca49a","stroke-width":2}));g.append(node("text",{x:x+38,y:y+30,fill:on?"#b8ffdb":"#647c85","text-anchor":"middle","font-size":15},"CORE "+(i+1)));g.append(node("text",{x:x+38,y:y+55,fill:busy?"#61ffba":"#77989c","text-anchor":"middle","font-size":13},on?(busy?"● BUSY":"IDLE"):"LOCKED"));}
-const p=$("particles");p.replaceChildren();for(let i=0;i<Math.min(s.queue.length,12);i++)p.append(node("circle",{cx:282-(i%8)*14,cy:174-Math.floor(i/8)*15,r:4,fill:"#ffbf49"}));for(const a of s.particles)p.append(node("circle",{cx:a.x+(a.x2-a.x)*a.t,cy:a.y+(a.y2-a.y)*a.t,r:5,fill:a.color}));}
+// Render core tiles first. Navigation errors must never blank the live rig.
+selectedBoard=Math.max(0,Math.min(selectedBoard,s.boards-1));
+const g=$("cores"),p=$("particles");
+if(g){
+ g.replaceChildren();
+ for(let slot=0;slot<8;slot++){
+  const i=selectedBoard*8+slot,x=330+(slot%4)*88,y=105+Math.floor(slot/4)*105,on=i<s.cores,busy=!!s.active[i];
+  g.append(node("rect",{x,y,width:76,height:83,rx:6,fill:!on?"#111d27":busy?"#185f4b":"#19403d",stroke:!on?"#3a5360":busy?"#60ffb5":"#4ca49a","stroke-width":2}));
+  g.append(node("text",{x:x+38,y:y+30,fill:on?"#b8ffdb":"#647c85","text-anchor":"middle","font-size":15},"CORE "+(i+1)));
+  g.append(node("text",{x:x+38,y:y+55,fill:busy?"#61ffba":"#77989c","text-anchor":"middle","font-size":13},on?(busy?"● BUSY":"IDLE"):"LOCKED"));
+ }
+}
+if(p){
+ p.replaceChildren();
+ for(let i=0;i<Math.min(s.queue.length,12);i++)p.append(node("circle",{cx:282-(i%8)*14,cy:174-Math.floor(i/8)*15,r:4,fill:"#ffbf49"}));
+ for(const a of s.particles)p.append(node("circle",{cx:a.x+(a.x2-a.x)*a.t,cy:a.y+(a.y2-a.y)*a.t,r:5,fill:a.color}));
+}
+const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
+const tabs=$("boardTabs");
+if(tabs){
+ tabs.replaceChildren();
+ const overview=document.createElement("span");overview.className="metric";overview.textContent="RACK "+(Math.floor(selectedBoard/2)+1)+" / "+s.racks+" • Board "+(selectedBoard+1)+" active view";tabs.append(overview);
+ for(let b=0;b<s.boards;b++){const btn=document.createElement("button");btn.textContent="BOARD "+(b+1)+(b===selectedBoard?" • VIEWING":"");btn.type="button";btn.onclick=()=>{selectedBoard=b;render();};tabs.append(btn);}
+}
+const topology=$("rackTopology");
+if(topology){
+ topology.replaceChildren();
+ for(let rack=0;rack<s.racks;r++){
+  const group=document.createElement("div");group.className="metric";group.append(document.createTextNode("RACK "+(rack+1)+"  "));
+  for(let b=rack*2;b<Math.min(s.boards,rack*2+2);b++){
+   const btn=document.createElement("button");btn.type="button";btn.textContent="BOARD "+(b+1)+" • "+Math.max(0,Math.min(8,s.cores-b*8))+"/8 cores";btn.style.margin="4px";btn.onclick=()=>{selectedBoard=b;render();};group.append(btn);
+  }
+  topology.append(group);
+ }
+}
+}
 for(const [key,button,, ,base] of [["ingress","ingressBuy",0,0,30],["ram","ramBuy",0,0,35],["cooling","coolBuy",0,0,40],["gpu","gpuBuy",0,0,75]])$(button).onclick=()=>{const max=key==="gpu"?8:20,cost=price(base,key==="gpu"?s[key]:s[key]-1);if(s[key]<max&&s.credits>=cost){s.credits-=cost;s[key]++;save();render();}};
 function buy(cost,action){if(s.credits>=cost){s.credits-=cost;action();save();render();}}
 $("buyBoard").onclick=()=>{if(s.boards<Math.min(8,s.racks*2))buy(price(600,s.boards-1),()=>s.boards++);};
