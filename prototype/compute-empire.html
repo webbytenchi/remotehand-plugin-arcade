@@ -70,7 +70,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 
 <path d="M681 250H710V85H923V119" stroke="#4ce3ab" stroke-width="3" fill="none" stroke-dasharray="7 5"/>
 <!-- GPU (purple) routed to GPU lane without crossing CPU tile region -->
-<path d="M147 177H163V369H792" stroke="#a794ef" stroke-width="2.5" fill="none" stroke-dasharray="7 5"/>
+<path d="M147 177H163V397H792" stroke="#a794ef" stroke-width="2.5" fill="none" stroke-dasharray="7 5"/>
 <path d="M956 382H988V92H965V119" stroke="#4ce3ab" stroke-width="2.5" fill="none" stroke-dasharray="7 5"/>
 <!-- Dedicated cooling/power indication outside data-flow lines -->
 <rect id="cpu" x="345" y="72" width="336" height="257" rx="12" fill="#0e2a35" stroke="#40d9be" stroke-width="3"/>
@@ -98,9 +98,9 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <text id="gpuQueueLabel" x="874" y="456" text-anchor="middle" fill="#a8a3c9" font-size="13">GPU QUEUE 0</text><g id="gpuCards"></g>
 <rect id="powerNode" x="18" y="380" width="129" height="69" rx="8" fill="#12362d" stroke="#48c49d" stroke-width="2"/>
 <text x="82" y="402" fill="#a5f6c9" text-anchor="middle">PSU / POWER</text><text id="powerLabel" x="82" y="429" fill="#a4edc4" text-anchor="middle">0W / 0W</text>
-<text id="contractLabel" x="348" y="407" fill="#f2c575" font-size="12">CONTRACT 1</text>
-<text id="researchLabel" x="348" y="430" fill="#8ccee9" font-size="12">RESEARCH ×1.00</text>
-<text id="cpuLabel" x="348" y="454" fill="#aed0dc" font-size="12">2 CORES</text><rect id="clockNode" x="411" y="334" width="204" height="38" rx="7" fill="#103244" stroke="#47bfc1" stroke-width="1.5"/><text id="boardClockLabel" x="513" y="359" text-anchor="middle" fill="#91ecdb" font-size="13">CLOCK LEVEL 1</text>
+<text id="contractLabel" x="348" y="421" fill="#f2c575" font-size="12">CONTRACT 1</text>
+<text id="researchLabel" x="348" y="444" fill="#8ccee9" font-size="12">RESEARCH ×1.00</text>
+<text id="cpuLabel" x="348" y="467" fill="#aed0dc" font-size="12">2 CORES</text><rect id="clockNode" x="411" y="334" width="204" height="38" rx="7" fill="#103244" stroke="#47bfc1" stroke-width="1.5"/><text id="boardClockLabel" x="513" y="359" text-anchor="middle" fill="#91ecdb" font-size="13">CLOCK LEVEL 1</text>
 <g id="incidentOverlay" visibility="hidden"><rect x="353" y="40" width="320" height="25" rx="5" fill="#703023"/><text id="incidentLabel" x="513" y="57" text-anchor="middle" fill="#ffe6b4">FAULT</text></g>
 <g id="queueDots"></g>
 <g id="emptyRackOverlay" visibility="hidden" pointer-events="none">
@@ -144,7 +144,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 <div><h3>Sysadmin recruitment</h3><div id="staffManager"></div></div></div>
 </div><div id="reportView" hidden><h3>📋 Operations & Financial Reports</h3><div id="opsLog"></div><p id="financeStatus"></p><div id="reportBreakdown"></div><h3>Previous Rounds</h3><div id="roundHistory"></div></div>
 <button id="newEmpire" type="button" hidden>Start New Empire</button></section>
-<div id="hardwareTransactionModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="hardwareTransactionTitle"><h2 id="hardwareTransactionTitle">Hardware transaction</h2><p id="hardwareTransactionDetails"></p><p id="hardwareTransactionAmount"></p><div class="buttons"><button id="hardwareTransactionCancel" type="button">Cancel</button><button id="hardwareTransactionConfirm" type="button">Confirm</button></div></div></div>
+<div id="hardwareTransactionModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="hardwareTransactionTitle"><h2 id="hardwareTransactionTitle">Hardware transaction</h2><p id="hardwareTransactionDetails"></p><p id="hardwareTransactionAmount"></p><p id="hardwareTransactionWarning" role="status" aria-live="polite"></p><div class="buttons"><button id="hardwareTransactionCancel" type="button">Cancel</button><button id="hardwareTransactionConfirm" type="button">Confirm</button></div></div></div>
 <div id="gameOverOverlay" class="gameover-overlay" hidden><div class="gameover-dialog" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle"><h2 id="gameOverTitle">⚠ GAME OVER — BANKRUPTCY</h2><p>Your data-center empire ran out of operating capital.</p><div id="gameOverSummary"></div><button id="gameOverReports" type="button">Review reports</button> <button id="gameOverRestart" type="button">Start New Empire</button></div></div>
 <div class="subsystems"><div id="hiddenUpgradeControls" hidden>
 </div>
@@ -294,12 +294,28 @@ function upgradeCost(id){
  return costCore();
 }
 function beginHardwareTransaction(kind,label,description,operation,amount,allowed){
- if(!allowed())return;
  pendingHardwareTransaction={kind,operation,amount,allowed};
  $("hardwareTransactionTitle").textContent=(kind==="sell"?"Sell / downgrade ":"Install / upgrade ")+label;
  $("hardwareTransactionDetails").textContent=description+(kind==="sell"?" Selling may reduce throughput or take this board/rack offline.":" The upgrade increases this component's capacity or level.");
  $("hardwareTransactionAmount").textContent=(kind==="sell"?"You receive: $":"Upgrade cost: $")+amount().toLocaleString();
- $("hardwareTransactionModal").hidden=false;$("hardwareTransactionCancel").focus();
+ $("hardwareTransactionModal").hidden=false;refreshHardwareTransaction();$("hardwareTransactionCancel").focus();
+}
+function upgradeEligible(id){
+ if(s.maintenance.bankrupt)return false;
+ if(id==="ingressBuy")return s.ingress<20;
+ if(id==="ramBuy")return rackForBoard(selectedBoard)===selectedRack&&selectedHardware().ram<64;
+ if(id==="gpuBuy")return rackForBoard(selectedBoard)===selectedRack&&selectedHardware().gpu<8;
+ if(id==="buyPower")return selectedUtility().power<30;
+ if(id==="coolBuy")return selectedUtility().cooling<20&&s.boardSlots.some(slot=>Math.floor(slot/2)===selectedRack);
+ if(id==="clockBuy")return rackForBoard(selectedBoard)===selectedRack&&ownedOn(selectedBoard)>0&&selectedHardware().clock<50;
+ return false;
+}
+function refreshHardwareTransaction(){
+ const p=pendingHardwareTransaction;if(!p||$("hardwareTransactionModal").hidden)return;
+ const cost=p.amount(),valid=p.allowed(),funds=p.kind==="sell"||s.credits>=cost;
+ $("hardwareTransactionAmount").textContent=(p.kind==="sell"?"You receive: $":"Upgrade cost: $")+cost.toLocaleString();
+ $("hardwareTransactionConfirm").disabled=!valid||!funds;
+ $("hardwareTransactionWarning").textContent=!valid?"Unavailable: prerequisite not met, level limit reached, or game over.":!funds?"Not enough credits — needs $"+Math.max(0,cost-s.credits).toFixed(2)+" more.":"";
 }
 function beginClockDowngrade(){
  const h=selectedHardware(),level=h.clock;if(level<=1||s.maintenance.bankrupt)return;
@@ -318,27 +334,27 @@ function renderHardwareControls(){
  const control=(x,y,symbol,fn,disabled,label,tip)=>{svgAction(g,x,y,symbol,fn,disabled,label+" — "+tip);};
  const pair=(boxX,boxY,boxW,item,buttonId,label,tip)=>{
   const x=boxX+boxW-46,y=boxY-12;
-  const buyButton=$(buttonId),canBuy=!!buyButton&&!buyButton.disabled&&!s.maintenance.bankrupt;
-  control(x,y,"+",()=>beginHardwareTransaction("upgrade",label,tip,()=>{const button=$(buttonId);if(button&&!button.disabled)button.click();},()=>upgradeCost(buttonId),()=>!!$(buttonId)&&!$(buttonId).disabled),!canBuy,"Upgrade "+label,tip);
-  if(item)control(x+23,y,"−",()=>beginHardwareTransaction("sell",label,tip,()=>sellPart(item,true),()=>Math.round(item.cost*.5),()=>!s.maintenance.bankrupt),s.maintenance.bankrupt,"Sell "+label,tip);
+  const canBuy=upgradeEligible(buttonId);
+  control(x,y,"+",()=>beginHardwareTransaction("upgrade",label,tip,()=>{const button=$(buttonId);if(button&&!button.disabled)button.click();},()=>upgradeCost(buttonId),()=>upgradeEligible(buttonId)),false,"Upgrade "+label,tip);
+  control(x+23,y,"−",()=>{if(item)beginHardwareTransaction("sell",label,tip,()=>sellPart(item,true),()=>Math.round(item.cost*.5),()=>!s.maintenance.bankrupt);},!item||s.maintenance.bankrupt,"Sell "+label,tip);
  };
  if(active){
   for(let slot=0;slot<8;slot++){
    const i=s.coreBoards.findIndex((v,j)=>v===b&&coreSlot(j)===slot),x=362+(slot%4)*78,y=118+Math.floor(slot/4)*102,owned=i>=0,item=owned?part("core",i,"cpu"):null;
    hover(x+2,y+24,65,45,tips.cpu);
    if(owned)control(x+49,y-12,"−",()=>beginHardwareTransaction("sell","CPU core "+(slot+1),tips.cpu,()=>sellPart(item,true),()=>Math.round(item.cost*.5),()=>!s.maintenance.bankrupt),s.maintenance.bankrupt,"Sell CPU core "+(slot+1),tips.cpu);
-   else control(x+49,y-12,"+",()=>beginHardwareTransaction("upgrade","CPU core "+(slot+1),tips.cpu,()=>purchaseCoreSlot(b,slot),()=>costCore(),()=>!s.maintenance.bankrupt&&s.credits>=costCore()&&ownedOn(b)<8&&s.cores<32),s.maintenance.bankrupt||s.cores>=32||ownedOn(b)>=8||s.credits<costCore(),"Install CPU core "+(slot+1),tips.cpu);
+   else control(x+49,y-12,"+",()=>beginHardwareTransaction("upgrade","CPU core "+(slot+1),tips.cpu,()=>purchaseCoreSlot(b,slot),()=>costCore(),()=>!s.maintenance.bankrupt&&ownedOn(b)<8&&s.cores<32),false,"Install CPU core "+(slot+1),tips.cpu);
    if(owned)svgHealth(g,x+7,y+78,55,s.maintenance.cores[i],"CPU",item);
   }
   const clockTip="Clock speed increases processing throughput for CPU cores on this motherboard.";
   hover(421,340,145,26,clockTip);
-  control(573,324,"+",()=>beginHardwareTransaction("upgrade","Clock Level",clockTip,()=>{$("clockBuy").click();},()=>costClock(),()=>!$("clockBuy").disabled),$("clockBuy").disabled,"Upgrade clock",clockTip);
+  control(573,324,"+",()=>beginHardwareTransaction("upgrade","Clock Level",clockTip,()=>{$("clockBuy").click();},()=>costClock(),()=>upgradeEligible("clockBuy")),false,"Upgrade clock",clockTip);
   control(596,324,"−",()=>beginClockDowngrade(),s.maintenance.bankrupt||selectedHardware().clock<=1,"Downgrade clock",clockTip);
   const ram=part("board",b,"ram");hover(182,151,109,61,tips.ram);pair(174,121,130,ram,"ramBuy","RAM",tips.ram);if(ram)svgHealth(g,181,220,112,s.maintenance.boards[b].ram,"RAM",ram);
   const ingressTip="Controls incoming request throughput and the number of jobs entering the queue.";
   const ingressLevel=s.ingress,ingressCost=price(30,Math.max(0,ingressLevel-1));
   hover(22,147,116,75,ingressTip);
-  control(101,109,"+",()=>beginHardwareTransaction("upgrade","Ingress",ingressTip,()=>{$("ingressBuy").click();},()=>price(30,Math.max(0,s.ingress-1)),()=>!$("ingressBuy").disabled),$("ingressBuy").disabled,"Upgrade Ingress",ingressTip);
+  control(101,109,"+",()=>beginHardwareTransaction("upgrade","Ingress",ingressTip,()=>{$("ingressBuy").click();},()=>price(30,Math.max(0,s.ingress-1)),()=>upgradeEligible("ingressBuy")),false,"Upgrade Ingress",ingressTip);
   control(124,109,"−",()=>{if(s.ingress<=1)return;const prior=s.ingress,refund=Math.round(price(30,Math.max(0,prior-2))*.5);beginHardwareTransaction("sell","Ingress",ingressTip,()=>{if(s.ingress!==prior)return;s.ingress--;s.credits+=refund;recordEvent("Downgraded Ingress to L"+s.ingress+" ($"+refund+" refund)");schematicRefresh=-1;save();render();},()=>refund,()=>s.ingress===prior&&!s.maintenance.bankrupt);},s.maintenance.bankrupt||s.ingress<=1,"Downgrade Ingress",ingressTip);
   const gpu=part("board",b,"gpu");hover(802,354,145,78,tips.gpu);pair(792,326,165,gpu,"gpuBuy","GPU",tips.gpu);if(gpu)svgHealth(g,808,438,135,s.maintenance.boards[b].gpu,"GPU",gpu);
  }
@@ -514,7 +530,7 @@ while(dispatchBudget>0&&s.queue.length){
  permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
 for(let i=0;i<gpuTotal();i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;s.credits+=0.75;if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[948,382],[988,382],[988,92],[965,92],[965,119]],"#a998ff");}}
-if(!s.gpuActive[i]&&s.gpuQueue.length&&gpuOperational(i)){s.gpuQueue.shift();s.gpuActive[i]=gpuJobSeconds()/Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu));if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[147,177],[163,177],[163,369],[793,369],[812,381]],"#b49fff");}}
+if(!s.gpuActive[i]&&s.gpuQueue.length&&gpuOperational(i)){s.gpuQueue.shift();s.gpuActive[i]=gpuJobSeconds()/Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu));if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[147,177],[163,177],[163,397],[793,397],[812,381]],"#b49fff");}}
 for(const p of s.particles)p.t+=dt/.5;s.particles=s.particles.filter(p=>p.t<1);
 s.eventCooldown+=dt;
 if(!s.eventActive&&s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventActive=true;s.eventType=["thermal","network","psu"][Math.floor(Math.random()*3)];s.eventRack=Math.floor(Math.random()*s.racks);recordEvent("Incident detected: "+s.eventType+" in Rack "+(s.eventRack+1));}
@@ -540,7 +556,7 @@ function applyIssue(button,issue){
  if(issue.level){button.classList.add(issue.level===2?"issue-critical":"issue-warn");button.title=issue.label;button.setAttribute("aria-label",button.textContent+" — "+issue.label);}
 }
 function render(){
-if(!s.maintenance)initializeManagement();reconcileHardwareHealth();if(s.maintenance.bankrupt)showGameOver();
+if(!s.maintenance)initializeManagement();reconcileHardwareHealth();refreshHardwareTransaction();if(s.maintenance.bankrupt)showGameOver();
 $("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(gpuTotal()/gpuJobSeconds(),gpuTotal()?Math.min(effectiveIngress()*.35,gpuTotal()*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
 $("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=selectedHardware().clock;
 const currentPower=rackPowerFactor(selectedRack),currentCooling=rackThermalFactor(selectedRack),perf=currentPower*currentCooling,installed=rackForBoard(selectedBoard)===selectedRack;
@@ -739,7 +755,7 @@ $("welcomeDismiss").onclick=()=>{$("welcome").hidden=true;};
 $("gameOverReports").onclick=()=>{gameOverAcknowledged=true;$("gameOverOverlay").hidden=true;showOperations("reports");};
 $("gameOverRestart").onclick=()=>{$("reset").onclick();};
 $("hardwareTransactionCancel").onclick=()=>{$("hardwareTransactionModal").hidden=true;pendingHardwareTransaction=null;};
-$("hardwareTransactionConfirm").onclick=()=>{const p=pendingHardwareTransaction;if(!p||!p.allowed())return;$("hardwareTransactionModal").hidden=true;pendingHardwareTransaction=null;p.operation();};
+$("hardwareTransactionConfirm").onclick=()=>{const p=pendingHardwareTransaction;if(!p||!p.allowed()||(p.kind!=="sell"&&s.credits<p.amount()))return;$("hardwareTransactionModal").hidden=true;pendingHardwareTransaction=null;p.operation();};
 $("openStaff").onclick=()=>showOperations("staff");$("openReports").onclick=()=>showOperations("reports");$("closeOperations").onclick=()=>{$("managementPanel").hidden=true;};
 $("manageTab").onclick=()=>{$("manageView").hidden=false;$("reportView").hidden=true;};
 $("reportTab").onclick=()=>{$("manageView").hidden=true;$("reportView").hidden=false;renderManagement();};
