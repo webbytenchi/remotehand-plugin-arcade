@@ -51,10 +51,12 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 #flowLegend span{display:inline-flex;align-items:center;gap:6px}#flowLegend i{width:20px;height:5px;border-radius:8px;display:inline-block}
 #gpuCards text{font-family:Consolas,monospace}
 #coreGlow{pointer-events:none}
+
+.welcome-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,7,15,.78);display:grid;place-items:center;padding:16px;backdrop-filter:blur(5px)}.welcome-overlay[hidden]{display:none!important}.welcome-dialog{background:#092333;border:1px solid #42dba9;box-shadow:0 0 35px #0a766b77;max-width:530px;width:100%;padding:24px;border-radius:13px}.welcome-dialog h2{margin:0 0 14px;color:#68ffbf;font-size:20px}.welcome-dialog p{line-height:1.7;color:#c7e8ee}.welcome-dialog button{background:#175548;border-color:#50e6af}
 </style></head><body>
 <header><div><small>REMOTEHAND ARCADE / PLAYABLE PROTOTYPE</small><h1>COMPUTE EMPIRE</h1></div><div class="metrics"><div class="metric">Credits<b id="credits">$0</b></div><div class="metric">Income/s<b id="income">$2.00</b></div><div class="metric">Processed tokens<b id="tokens">0</b></div></div></header>
 <main>
-<div id="welcome" class="panel" hidden role="status" aria-live="polite" style="border-color:#36bc8d"><strong style="color:#66efb5">Welcome back, Operator!</strong><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div>
+<div id="welcome" class="welcome-overlay" hidden><div class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeDetail"><h2 id="welcomeTitle">Welcome back, Operator!</h2><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div></div>
 <div class="workbench"><aside class="rack-sidebar"><h2>DATA CENTER / RACKS</h2><div id="rackDetail" class="panel" style="margin:8px 0"></div><div class="panel" id="rackOverview"><strong style="color:#63dee7">RACK TOPOLOGY</strong><div id="rackTopology" class="buttons" style="margin-top:9px"></div></div></aside><section class="rig-workspace"><h2>LIVE BOARD DIAGRAM</h2><div id="runStatus" role="status" style="color:#77dfb4;margin:6px 0">Simulation starting…</div>
 <svg id="rig" viewBox="0 0 1000 480" role="img" aria-label="Selected board schematic: ingress, queued requests, RAM dispatch, CPU cores, GPU lane, cooling fan, power and billing">
 <defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" stroke="#15384a" stroke-width=".8" fill="none"/></pattern></defs>
@@ -163,7 +165,7 @@ function offlineResume(x){
   s.gpuQueue=Array(Math.min(5000,gpuPrior+gpuIncoming-gpuDone)).fill(0);s.gpuActive=[];
   s.eventCooldown=Math.min(s.eventNext,s.eventCooldown+elapsed);
   $("welcomeDetail").textContent="Away "+Math.floor(elapsed/3600)+"h "+Math.floor(elapsed%3600/60)+"m "+elapsed%60+"s. Processed "+processed.toLocaleString()+" CPU requests and "+gpuDone.toLocaleString()+" GPU jobs, earned $"+(processed*CREDITS_PER_REQUEST*(1+s.contract*.1)+gpuDone*.75).toFixed(2)+". Pending CPU queue: "+s.queue.length.toLocaleString()+". Offline processing capped at 24 hours.";
-  $("welcome").hidden=false;
+  $("welcome").hidden=false;$("welcomeDismiss").focus();
 }
 function load(){
   try{
