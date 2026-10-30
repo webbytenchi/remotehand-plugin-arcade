@@ -344,7 +344,7 @@ function renderResearchLab(){
   const t=researchTier(key),row=document.createElement("div");row.className="research-row";
   const info=document.createElement("div");info.textContent=tree.name+" — "+tree.levels[t]+(t<tree.levels.length-1?" → "+tree.levels[t+1]:" • MAX");
   const btn=document.createElement("button"),cost=tree.prices[t];
-  btn.textContent=cost===undefined?"MAXED":"Research $"+cost.toLocaleString();
+  btn.dataset.tech=key;btn.textContent=cost===undefined?"MAXED":"Research $"+cost.toLocaleString();
   btn.disabled=cost===undefined||s.credits<cost||s.maintenance.bankrupt;
   btn.onclick=()=>{if(researchTier(key)!==t||s.credits<cost||s.maintenance.bankrupt)return;s.credits-=cost;s.researchUnlocks[key]=t+1;recordEvent("Researched "+tree.name+" tier "+(t+2)+" ($"+cost+")");navigationSignature="";schematicRefresh=-1;save();render();renderResearchLab();};
   row.append(info,btn);list.append(row);
@@ -583,7 +583,7 @@ function applyIssue(button,issue){
  if(issue.level){button.classList.add(issue.level===2?"issue-critical":"issue-warn");button.title=issue.label;button.setAttribute("aria-label",button.textContent+" — "+issue.label);}
 }
 function render(){
-if(!s.maintenance)initializeManagement();if(!s.researchUnlocks)s.researchUnlocks={cpu:0};reconcileHardwareHealth();refreshHardwareTransaction();if(!$("researchModal").hidden)renderResearchLab();if(s.maintenance.bankrupt)showGameOver();
+if(!s.maintenance)initializeManagement();if(!s.researchUnlocks)s.researchUnlocks={cpu:0};reconcileHardwareHealth();refreshHardwareTransaction();if(!$("researchModal").hidden){for(const row of $("researchProjects").children){const button=row.children[1];if(button&&button.dataset?.tech){const tech=button.dataset.tech,t=researchTier(tech),cost=RESEARCH_PATHS[tech].prices[t];button.disabled=cost===undefined||s.credits<cost||s.maintenance.bankrupt;}}}if(s.maintenance.bankrupt)showGameOver();
 $("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(gpuTotal()/gpuJobSeconds(),gpuTotal()?Math.min(effectiveIngress()*.35,gpuTotal()*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
 $("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=selectedHardware().clock;
 const currentPower=rackPowerFactor(selectedRack),currentCooling=rackThermalFactor(selectedRack),perf=currentPower*currentCooling,installed=rackForBoard(selectedBoard)===selectedRack;
