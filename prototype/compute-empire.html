@@ -220,9 +220,9 @@ function managedParts(){
  return out;
 }
 function repairPart(p){const health=ownHealth(p.type,p.index,p.part),fee=Math.ceil((100-health)*p.purchase/100);if(health>=100||!spendCredits(fee,"parts"))return;setHealth(p.type,p.index,p.part,100);recordEvent("Player repaired "+p.name+" for $"+fee);managementRefreshAt=-1;schematicRefresh=-1;save();render();}
-function sellPart(p){if(s.maintenance.bankrupt)return;
+function sellPart(p,confirmed=false){if(s.maintenance.bankrupt)return;
  const value=Math.round(p.cost*.5);
- if(!confirm("Sell "+p.name+" for $"+value+"? Processing may stop."))return;
+ if(!confirmed&&!confirm("Sell "+p.name+" for $"+value+"? Processing may stop."))return;
  if(p.type==="core"){s.coreBoards.splice(p.index,1);s.coreSlots.splice(p.index,1);s.active.splice(p.index,1);s.maintenance.cores.splice(p.index,1);s.cores--;s.dispatchCursor=0;}
  else if(p.type==="board"){const b=s.boardHardware[p.index];b[p.part]=Math.max(0,b[p.part]-1);if(p.part==="gpu"){const idx=s.boardHardware.slice(0,p.index).reduce((n,v)=>n+v.gpu,0)+b.gpu;s.gpuActive.splice(idx,1);} }
  else s.rackHardware[p.index][p.part]=Math.max(0,s.rackHardware[p.index][p.part]-1);
@@ -300,7 +300,7 @@ function renderHardwareControls(){
  const pair=(x,y,item,buttonId,label,tip)=>{
   const buyButton=$(buttonId),canBuy=!!buyButton&&!buyButton.disabled&&!s.maintenance.bankrupt;
   control(x,y,"+",()=>beginHardwareTransaction("upgrade",label,tip,()=>{const button=$(buttonId);if(button&&!button.disabled)button.click();},()=>upgradeCost(buttonId),()=>!!$(buttonId)&&!$(buttonId).disabled),!canBuy,"Upgrade "+label,tip);
-  if(item)control(x+23,y,"−",()=>beginHardwareTransaction("sell",label,tip,()=>sellPart(item),()=>Math.round(item.cost*.5),()=>!s.maintenance.bankrupt),s.maintenance.bankrupt,"Sell "+label,tip);
+  if(item)control(x+23,y,"−",()=>beginHardwareTransaction("sell",label,tip,()=>sellPart(item,true),()=>Math.round(item.cost*.5),()=>!s.maintenance.bankrupt),s.maintenance.bankrupt,"Sell "+label,tip);
  };
  if(active){
   for(let slot=0;slot<8;slot++){
