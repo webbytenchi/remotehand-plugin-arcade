@@ -561,7 +561,7 @@ let reason=limiting===capRAM?"RAM bandwidth":limiting===capCPU?"CPU capacity":"I
 if(selectedUtility().heat>72&&capCPU<=capRAM)reason="Cooling / thermal throttling";
 if(powerFactor()<.99)reason="Power";
 let bottleneck=s.queue.length>3||limiting<input;
-const focus=s.selectedRackNeverUsed===true?"":powerFactor()<.99?"power":selectedUtility().heat>72?"cooling":limiting===capRAM?"ram":limiting===capCPU?"cpu":"ingress";
+const focus=powerFactor()<.99?"power":selectedUtility().heat>72?"cooling":limiting===capRAM?"ram":limiting===capCPU?"cpu":"ingress";
 for(const [id,key,normal] of [["cpu","cpu","#45e6a2"],["ramNode","ram","#4ad5a8"],["powerNode","power","#48c49d"],["gpuBox","gpu","#aa92ea"],["clockNode","clock","#47bfc1"]]){
  const el=$(id),highlight=bottleneck&&(key===focus||(key==="clock"&&focus==="cpu"&&selectedHardware().clock<3));
  el.setAttribute("stroke",highlight?"#ffb447":normal);el.setAttribute("stroke-width",highlight?3:2);
