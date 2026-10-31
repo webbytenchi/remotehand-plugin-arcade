@@ -993,6 +993,7 @@ function updateLiveDispatchRates(dt){
 }
 let overflowSampleSeconds=0,overflowSampleCount=0,overflowPerSecond=0;
 function recordQueueOverflow(kind,count=1){if(!Number.isFinite(count)||count<=0)return;s.queueOverflow[kind]=(s.queueOverflow[kind]||0)+count;if(!catchingUp)overflowSampleCount+=count;}
+function rejectOverflowJob(kind,job){recordQueueOverflow(kind);const c=s.activeContracts.find(v=>job?.contractId!=null&&String(v.id)===String(job.contractId));if(c)c.dropped+=1;}
 function updateOverflowRate(dt){overflowSampleSeconds+=dt;if(overflowSampleSeconds>=1){overflowPerSecond=overflowSampleCount/overflowSampleSeconds;overflowSampleSeconds=0;overflowSampleCount=0;}}
 function step(dt){audioAmbientUpdate(dt);
 reconcileHardwareHealth();
@@ -1010,9 +1011,9 @@ s.sourcePulse=s.sourcePulse.map(v=>Math.max(0,v-dt));if(!Array.isArray(s.sourceC
 const newSource=()=>{const roll=Math.random()*incomingDemand();let position=s.backgroundTraffic,selected=null;for(const c of s.activeContracts){position+=contractDemand(c);if(roll<position){selected=c;break;}}const sourceType=selected?selected.source:Math.floor(Math.random()*3);if(s.sourceCooldown[sourceType]<=0){s.sourcePulse[sourceType]=0.35;s.sourceCooldown[sourceType]=.28;if(s.particles.length<115&&rackForBoard(selectedBoard)===selectedRack){const x=[39,84,129][sourceType],mix=workloadMix(),roll=Math.random()*100,color=roll<mix[0]?"#50cbff":"#b784f5";particleRoute([[x,304],[x,289],[82,272]],color);}}return {id:++s.nextId,sourceType,contractId:selected?.id??null};};
 const gpuArrivals=arrivals*mix[1]/100,hybridArrivals=arrivals*mix[2]/100;
 s.arrival+=arrivals*mix[0]/100*dt;
-while(s.arrival>=1){s.arrival--;if(s.queue.length<10000){s.queue.push(newSource());if(s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particle(147,177,174,177,"#50cbff");}else recordQueueOverflow("cpu");}
-s.gpuArrival+=gpuArrivals*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue.length<5000)s.gpuQueue.push(newSource());else recordQueueOverflow("gpu");}
-s.hybridArrival+=hybridArrivals*dt;while(s.hybridArrival>=1){s.hybridArrival--;if(s.hybridQueue.length<5000)s.hybridQueue.push(newSource());else recordQueueOverflow("hybrid");}
+while(s.arrival>=1){s.arrival--;if(s.queue.length<10000){s.queue.push(newSource());if(s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particle(147,177,174,177,"#50cbff");}else rejectOverflowJob("cpu",newSource());}
+s.gpuArrival+=gpuArrivals*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue.length<5000)s.gpuQueue.push(newSource());else rejectOverflowJob("gpu",newSource());}
+s.hybridArrival+=hybridArrivals*dt;while(s.hybridArrival>=1){s.hybridArrival--;if(s.hybridQueue.length<5000)s.hybridQueue.push(newSource());else rejectOverflowJob("hybrid",newSource());}
 for(let rack=0;rack<s.racks;rack++){
  const coreIndices=s.coreBoards.map((b,i)=>rackForBoard(b)===rack?i:-1).filter(i=>i>=0);
  const cpuUtil=coreIndices.length?coreIndices.filter(i=>coreEnabled(i)&&!!s.active[i]).length/coreIndices.length:0;
@@ -1197,7 +1198,7 @@ $(button).disabled=s.credits<cost||!upgradeEligible(button);
 $(panel).classList.toggle("danger",reason.toLowerCase().includes(key)||key==="cooling"&&reason==="Cooling / thermal throttling");
 }
 $("ingressStats").textContent="Capacity "+Math.round(ingressCapacity())+" req/s • demand "+incomingDemand()+" req/s • dropped "+s.droppedRequests;
-$("ingressLabel").textContent=Math.round(incomingDemand())+"/"+Math.round(ingressCapacity())+" req/s";$("ingressDropsLabel").textContent="INGRESS "+Math.round(ingressDroppedRate())+"/s";$("overflowRateLabel").textContent="OVERFLOW "+Math.round(overflowPerSecond)+"/s";const queueOverflowTotal=Object.values(s.queueOverflow).reduce((sum,n)=>sum+n,0);$("ingressDropTotal").textContent="TOTAL "+(s.droppedRequests+queueOverflowTotal).toLocaleString();$("overflowBreakdown").textContent="Ingress drops: "+s.droppedRequests.toLocaleString()+" • Queue overflow CPU: "+s.queueOverflow.cpu.toLocaleString()+" • GPU: "+s.queueOverflow.gpu.toLocaleString()+" • Hybrid: "+s.queueOverflow.hybrid.toLocaleString();
+$("ingressLabel").textContent=Math.round(incomingDemand())+"/"+Math.round(ingressCapacity())+" req/s";$("ingressDropsLabel").textContent="INGRESS "+Math.round(ingressDroppedRate())+"/s";$("overflowRateLabel").textContent="OVERFLOW "+Math.round(overflowPerSecond)+"/s";const queueOverflowTotal=Object.values(s.queueOverflow).reduce((sum,n)=>sum+n,0);$("ingressDropTotal").textContent="TOTAL "+(s.droppedRequests+queueOverflowTotal).toLocaleString();$("ingressNode").append($("overflowBreakdown"));$("overflowBreakdown").textContent="Ingress drops: "+s.droppedRequests.toLocaleString()+" • Queue overflow CPU: "+s.queueOverflow.cpu.toLocaleString()+" • GPU: "+s.queueOverflow.gpu.toLocaleString()+" • Hybrid: "+s.queueOverflow.hybrid.toLocaleString();
 $("ramStats").textContent=(selectedHardware().ram>0?4*selectedHardware().ram+4:0)+" GB • Board "+(selectedBoard+1)+" • "+boardRamRate(selectedBoard)+" req/s";
 $("thermalStats").textContent="Rack "+(selectedRack+1)+" • "+selectedUtility().heat.toFixed(0)+"°C • cooling L"+selectedUtility().cooling+(thermalFactor()<1?" THROTTLED":"");
 $("gpuStats").textContent="Board "+(selectedBoard+1)+" • "+selectedHardware().gpu+" GPU • "+s.gpuCompleted+" jobs done";
