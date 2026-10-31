@@ -867,3 +867,7 @@ At Papa's request, only green GPU completion path was changed to M957 390H975V22
 
 ### Independent OVERFLOW reset — 2026-11-01
 Added small reset control beside OVERFLOW TOTAL, with dedicated confirmation. It resets saved CPU/GPU/Hybrid queueOverflow counters only; INGRESS TOTAL is now ingress-only, with its reset clearing droppedRequests/droppedFraction only. Contract SLA stats remain unchanged. This corrects previously shared combined-total reset semantics. Arcade game 6ad33f8; embedded 33140cf, parity verified; Windows acceptance pending, Draft PR #1 unmerged.
+
+
+### OVERFLOW hover explanation — 2026-11-01
+Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover explains CPU/GPU/Hybrid queue capacities, rejection of requests on full queues, exact cumulative lost counts by type, and that resetting does not alter contracts. OVERFLOW reset icon retains its own tooltip. Standalone game 538a51f; embedded c488ac3, source parity verified. Windows hover acceptance pending; Draft PR #1 remains unmerged.
