@@ -750,7 +750,7 @@ const gpuTotal=()=>s.boardHardware.reduce((v,b)=>v+b.gpu,0);
 const gpuOperational=i=>{const b=gpuOwner(i);return b>=0&&gpuEnabled(i)&&rackPowerFactor(rackForBoard(b))>0&&healthRate(s.maintenance?.boards[b]?.gpu??100)>0;};
 const gpuOwner=i=>{for(let b=0,offset=0;b<s.boardHardware.length;b++){offset+=s.boardHardware[b].gpu;if(i<offset)return b;}return -1;};
 // Use the same rack thermal factor as CPUs, limiting schedulable GPU cards rather than slowing every card.
-const gpuEnabled=i=>{const b=gpuOwner(i);if(b<0)return false;const rack=rackForBoard(b);let ordinal=0,total=0;for(let j=0;j<gpuTotal();j++){const owner=gpuOwner(j);if(owner>=0&&rackForBoard(owner)===rack){if(j<i)ordinal++;total++;}}return ordinal<Math.max(0,Math.min(total,Math.round(total*rackThermalFactor(rack))));};
+const gpuEnabled=i=>{const b=gpuOwner(i);if(b<0)return false;const rack=rackForBoard(b);const localSlot=j=>j-s.boardHardware.slice(0,gpuOwner(j)).reduce((sum,board)=>sum+board.gpu,0);const indices=Array.from({length:gpuTotal()},(_,j)=>j).filter(j=>rackForBoard(gpuOwner(j))===rack).sort((a,b)=>localSlot(a)-localSlot(b)||gpuOwner(a)-gpuOwner(b));const permitted=Math.max(0,Math.min(indices.length,Math.round(indices.length*rackThermalFactor(rack))));return indices.indexOf(i)<permitted;};
 const gpuCapacity=()=>Array.from({length:gpuTotal()},(_,i)=>gpuOperational(i)?1/gpuJobSeconds():0).reduce((a,b)=>a+b,0);
 const cpuCapacity=()=>s.coreBoards.reduce((sum,b,i)=>sum+(coreEnabled(i)&&Number.isFinite(boardDuration(b))?healthRate(s.maintenance.cores[i])/boardDuration(b):0),0);
 const boardRamRate=b=>s.boardHardware[b]?.ram>0?(4+s.boardHardware[b].ram*4)*healthRate(s.maintenance?.boards?.[b]?.ram??100):0;
@@ -769,7 +769,7 @@ const rackPowerFactor=r=>rackSupply(r)>0?Math.min(1,rackSupply(r)*healthRate(s.m
 const rackThermalFactor=r=>s.rackHardware[r].cooling<1?0:(s.rackHardware[r].heat>85?.45:s.rackHardware[r].heat>72?.7:1)*healthRate(s.maintenance?.racks[r]?.cooling??100);
 const boardDuration=b=>{const factor=rackPowerFactor(rackForBoard(b));return factor>0&&boardRamRate(b)>0?.5/Math.pow(1.25,s.boardHardware[b].clock-1)/factor/researchFactor():Infinity;};
 // Thermally unavailable cores pause their jobs; surviving cores keep their normal speed.
-const coreEnabled=i=>{const rack=rackForBoard(coreBoard(i));const indices=s.coreBoards.map((b,j)=>rackForBoard(b)===rack?j:-1).filter(j=>j>=0);const permitted=Math.max(0,Math.min(indices.length,Math.round(indices.length*rackThermalFactor(rack))));return indices.indexOf(i)<permitted;};
+const coreEnabled=i=>{const rack=rackForBoard(coreBoard(i));const indices=s.coreBoards.map((b,j)=>rackForBoard(b)===rack?j:-1).filter(j=>j>=0).sort((a,b)=>coreSlot(a)-coreSlot(b)||coreBoard(a)-coreBoard(b));const permitted=Math.max(0,Math.min(indices.length,Math.round(indices.length*rackThermalFactor(rack))));return indices.indexOf(i)<permitted;};
 const powerDemand=()=>rackDemand(selectedRack);
 const powerSupply=()=>rackSupply(selectedRack);
 const powerFactor=()=>rackPowerFactor(selectedRack);
