@@ -320,6 +320,32 @@ mod tests {
     }
 
     #[test]
+    fn compute_empire_recruit_name_pools_are_gender_consistent() {
+        let source = include_str!("../ui/compute-empire.html");
+        for (name, expected) in [
+            ("STAFF_FIRST_FEMALE", 200),
+            ("STAFF_FIRST_MALE", 200),
+            ("STAFF_LAST", 400),
+        ] {
+            let prefix = format!("const {name}=");
+            let line = source
+                .lines()
+                .find(|line| line.starts_with(&prefix))
+                .expect("Name pool declaration missing");
+            let values: Vec<String> = serde_json::from_str(
+                line.strip_prefix(&prefix).unwrap().trim_end_matches(';'),
+            )
+            .expect("Name pool must be a JSON array");
+            assert_eq!(values.len(), expected, "{name} must have {expected} entries");
+            let unique: std::collections::HashSet<&str> =
+                values.iter().map(String::as_str).collect();
+            assert_eq!(unique.len(), expected, "{name} must not contain duplicates");
+        }
+        assert!(source.contains("const gender=Math.random()<.5?\"Female\":\"Male\",name=employeeName(gender)"));
+        assert!(source.contains("function employeeName(gender)"));
+    }
+
+    #[test]
     fn compute_empire_hardware_popovers_match_overflow_billing_pattern() {
         let source = include_str!("../ui/compute-empire.html");
         assert!(source.contains(".diagram-help-target:hover .diagram-help-bubble"));
