@@ -695,3 +695,6 @@ Papa observed Arcade Home displaying while Compute Empire processing audio playe
 
 ## Workload Scheduling modal scrolling — 2026-10-31
 Papa reported Workload Scheduling controls extend below the RemoteHand window without an internal scrollbar. Added a scoped `workload-scroll-dialog` class, height cap `calc(100dvh - 32px)`, `overflow-y:auto`, contained overscroll and stable scrollbar gutter, with sticky close button. Standalone commit c852731; embedded Arcade sync commit 1a8a590. Readback confirmed exact embedded parity. Manual Windows visual acceptance pending (scroll to bottom, Close access, normal layout); no save or simulation changes. Draft PR #1 remains unmerged.
+
+## Active contract difficulty colors — 2026-10-31
+Papa requested active contract cards show the difficulty level, color-coded consistently with Available Contracts. Added a difficulty label on each active card and matched its left border to the existing tier palette (Very Easy green, Easy light green, Medium yellow, Hard orange, Extreme red). Existing active progress, drops, status and payouts unaffected. Game commit ed6fc26, synchronized Arcade commit ee20f03. GitHub readback verified exact embedded parity. Windows visual acceptance pending. Draft PR #1 remains unmerged.
