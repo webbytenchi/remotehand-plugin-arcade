@@ -817,3 +817,7 @@ After Papa's Windows screenshot acceptance of the shortened OVERFLOW layout, RAM
 
 ### RAM panel fine adjustment — 2026-11-01
 Papa requested another small upward nudge after Windows screenshot. Shifted RAM / QUEUE panel upward 12 SVG units with text, health/repair controls, ten queue dots, empty-slot overlay and cyan request routes. Standalone 7a106ef, embedded 16bf604; parity validated. Windows visual recheck pending. No simulation/save changes; Draft PR #1 remains unmerged.
+
+
+### GPU dotted route origin adjustment — 2026-11-01
+Papa requested starting the GPU dotted path below the cyan Ingress-to-RAM line. Moved its inlet from y177 to y270 and matched animated GPU job particles; remaining route unchanged. Game c79cf7e, embedded bc83980; exact content parity validated. Windows visual acceptance pending, no simulation/save changes, Draft PR #1 unmerged.
