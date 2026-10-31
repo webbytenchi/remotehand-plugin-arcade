@@ -94,3 +94,11 @@ The format follows Keep a Changelog and Semantic Versioning.
 - Live active-contract progress rows in Client Contracts while offers remain selectable up to the limit.
 - Income/s green/red/neutral relative to payroll; Credits color tracks increasing/decreasing/stable balance.
 - Pending actual RemoteHand acceptance; feature branch remains unmerged.
+
+### Compute Empire hardware visuals and audio (unreleased; October 31, 2026)
+
+- Fixed Ingress purchases above the obsolete 20-level hidden-button cap; user accepted the purchase behavior.
+- Represented thermal CPU and GPU performance loss as visibly throttled processing slots, withholding dispatch and pausing existing jobs; adjusted selection to distribute available hardware across boards in each rack. Visual throttling seen in user screenshots; extended recovery validation remains open.
+- Started green CPU completion packets at the Billing output corridor to eliminate the stray green dot near CPU slots; user accepted visual improvement. GPU packet routing remains unchanged.
+- Added separate, default-off CPU and GPU processing audio checkboxes, persisted locally, using distinct rate-limited Web Audio tones triggered by job dispatch rather than completion. Increased audibility after user feedback and scoped playback to the currently selected rack/board only. **Selected-board audio accepted by user**.
+- Updated both the editable game and embedded Arcade copy. No change to public release, version or merge status.
