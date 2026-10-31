@@ -863,3 +863,7 @@ At Papa's request, only green GPU completion path was changed to M957 390H975V22
 - Added compact cyan/amber/red Ingress bandwidth utilization meter to existing Ingress SVG panel: 107-wide bar shows demand/capacity clipped at 100%, numeric percentage shows measured ratio; amber at >=75%, red at >=100%. The bar is utilization of ingress throughput capacity, not compute usage. Ingress drops and lifetime TOTAL remain.
 - Relocated reset icon beside TOTAL rather than above it. Reset confirmation now clears all counters comprising TOTAL (ingress drops and CPU/GPU/Hybrid overflow) instead of previously clearing only ingress drops; still requires confirmation and saves result. No changes to CPU/GPU processing or queue capacities.
 - Source game commit d2ece9a; embedded sync 6c803c4; source parity verified. Windows visual and reset acceptance pending, Draft PR #1 remains unmerged.
+
+
+### Independent OVERFLOW reset — 2026-11-01
+Added small reset control beside OVERFLOW TOTAL, with dedicated confirmation. It resets saved CPU/GPU/Hybrid queueOverflow counters only; INGRESS TOTAL is now ingress-only, with its reset clearing droppedRequests/droppedFraction only. Contract SLA stats remain unchanged. This corrects previously shared combined-total reset semantics. Arcade game 6ad33f8; embedded 33140cf, parity verified; Windows acceptance pending, Draft PR #1 unmerged.
