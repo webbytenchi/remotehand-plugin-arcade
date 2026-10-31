@@ -772,3 +772,10 @@ Papa approved consistent `QUEUE X • Y/s` format in RAM and GPU panels. X is qu
 
 ## November 1 RAM actual dispatch vs capacity labeling
 Papa noticed RAM box `QUEUE 33 • 4/s` differs from footer `RAM 8 dispatch/s`. The box measures actual jobs started per second; footer formerly showed theoretical `ramRate()` capacity but mislabeled it as dispatch. Changed footer to `RAM CAPACITY 8/s` (dynamic) without changing measurements/gameplay. Game 55addd0, embedded aa3d1a5, parity checked; Windows acceptance pending.
+
+
+### Selected-board telemetry correction — 2026-11-01
+- RAM and GPU dispatch labels now measure starts per second on the selected motherboard, not global throughput.
+- Footer reports `BOARD RAM CAPACITY` for the selected motherboard. A board without RAM has 0/s capacity and 0/s observed dispatch even if other boards continue.
+- CPU and GPU waiting queues remain shared across the empire; labels say `SHARED` to avoid implying board-local backlog. Switching boards does not delete or reassign queued work.
+- No save, contract, or economic model changes. Standalone/embedded exact parity checked. Windows acceptance pending. Game 7107556; embedded 739a330. Draft PR #1 remains unmerged.
