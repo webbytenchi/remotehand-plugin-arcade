@@ -1348,7 +1348,17 @@ if(g){
 if(p){
  p.replaceChildren();
 
- for(const a of (rackForBoard(selectedBoard)===selectedRack?s.particles:[])){let x,y;if(a.points){const n=a.points.length-1,phase=Math.min(n-.000001,a.t*n),i=Math.floor(phase),f=phase-i;x=a.points[i][0]+(a.points[i+1][0]-a.points[i][0])*f;y=a.points[i][1]+(a.points[i+1][1]-a.points[i][1])*f;}else{x=a.x+(a.x2-a.x)*a.t;y=a.y+(a.y2-a.y)*a.t;}p.append(node("circle",{cx:x,cy:y,r:5,fill:a.color}));}
+ // Visual-only spacing: high-rate requests can share a corner or segment.
+ // Suppress near-identical screen positions, never queued/simulated requests.
+ const drawnParticlePositions=[],minimumParticleSpacing=12;
+ for(const a of (rackForBoard(selectedBoard)===selectedRack?s.particles:[])){
+  let x,y;
+  if(a.points){const n=a.points.length-1,phase=Math.min(n-.000001,a.t*n),i=Math.floor(phase),f=phase-i;x=a.points[i][0]+(a.points[i+1][0]-a.points[i][0])*f;y=a.points[i][1]+(a.points[i+1][1]-a.points[i][1])*f;}
+  else{x=a.x+(a.x2-a.x)*a.t;y=a.y+(a.y2-a.y)*a.t;}
+  if(drawnParticlePositions.some(dot=>(dot.x-x)**2+(dot.y-y)**2<minimumParticleSpacing**2))continue;
+  drawnParticlePositions.push({x,y});
+  p.append(node("circle",{cx:x,cy:y,r:5,fill:a.color}));
+ }
 }
 const hasBoard=rackForBoard(selectedBoard)===selectedRack;
 const queueDots=$("queueDots");queueDots.replaceChildren();
