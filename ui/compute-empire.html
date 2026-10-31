@@ -299,7 +299,7 @@ function initializeManagement(x={}){
   cores:Array.from({length:s.cores},(_,i)=>safeHealth(x.maintenance?.cores?.[i])),
   boards:Array.from({length:s.boards},(_,i)=>({ram:safeHealth(x.maintenance?.boards?.[i]?.ram),gpu:safeHealth(x.maintenance?.boards?.[i]?.gpu)})),
   racks:Array.from({length:s.racks},(_,i)=>({power:safeHealth(x.maintenance?.racks?.[i]?.power),cooling:safeHealth(x.maintenance?.racks?.[i]?.cooling)})),
-  employees:Array.isArray(x.maintenance?.employees)?x.maintenance.employees.filter(v=>["junior","engineer","expert"].includes(v)).slice(0,12):[],people:Array.isArray(x.maintenance?.people)?x.maintenance.people.slice(0,12):[],salespeople:Array.isArray(x.maintenance?.salespeople)?x.maintenance.salespeople.slice(0,12):[],candidates:Array.isArray(x.maintenance?.candidates)?x.maintenance.candidates.slice(0,20):[],salesClock:valid(x.maintenance?.salesClock,0,1e6),
+  employees:Array.isArray(x.maintenance?.employees)?x.maintenance.employees.filter(v=>["junior","engineer","expert"].includes(v)).slice(0,12):[],people:Array.isArray(x.maintenance?.people)?x.maintenance.people.slice(0,50):[],salespeople:Array.isArray(x.maintenance?.salespeople)?x.maintenance.salespeople.slice(0,50):[],candidates:Array.isArray(x.maintenance?.candidates)?x.maintenance.candidates.slice(0,20):[],salesClock:valid(x.maintenance?.salesClock,0,1e6),
   logs:Array.isArray(x.maintenance?.logs)?x.maintenance.logs.slice(-2000):[],
   expenses:valid(x.maintenance?.expenses,0,1e12),wages:valid(x.maintenance?.wages,0,1e12),
   parts:valid(x.maintenance?.parts,0,1e12),expenseFraction:valid(x.maintenance?.expenseFraction,0,.9999),
