@@ -884,10 +884,10 @@ while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
  const pick=items=>{const j=items.findIndex(v=>v&&typeof v==="object"&&s.activeContracts.some(c=>String(c.id)===String(v.contractId)&&c.source===v.sourceType));return j>=0?items.splice(j,1)[0]:items.shift();};
  const queued=pick(hybrid?s.hybridQueue:s.queue);s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*(hybrid?1.5:1)*rackPowerFactor(rackForBoard(coreBoard(chosen))),rateFactor:1,hybrid,id:typeof queued==="object"?queued.id:queued,sourceType:typeof queued==="object"?queued.sourceType:0,contractId:typeof queued==="object"?queued.contractId??null:null};
  if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(chosen)===selectedBoard)particle(322,177,389+(coreSlot(chosen)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(chosen)/4)*(compactCores()?49:102),"#50cbff");
- if(coreBoard(chosen)===selectedBoard&&rackForBoard(coreBoard(chosen))===selectedRack)audioProcessing("cpu");permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
+ if(coreBoard(chosen)===selectedBoard&&rackForBoard(coreBoard(chosen))===selectedRack)audioProcessing("cpu",coreBoard(chosen));permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
 for(let i=0;i<gpuTotal();i++){if(s.gpuActive[i]&&gpuOperational(i)){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;countContractJob("gpu",s.gpuSources[i]?.sourceType??s.gpuSources[i]??0,s.gpuSources[i]?.contractId);s.gpuSources[i]=null;s.credits+=0.75;if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[957,382],[988,382],[988,228],[922,228],[922,208]],"#57e5a4");}}
-if(!s.gpuActive[i]&&s.gpuQueue.length&&gpuOperational(i)){const gpuJob=s.gpuQueue.shift();s.gpuSources[i]=typeof gpuJob==="object"?{sourceType:gpuJob.sourceType,contractId:gpuJob.contractId??null}:0;s.gpuActive[i]=gpuJobSeconds()/Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu));if(gpuOwner(i)===selectedBoard&&rackForBoard(gpuOwner(i))===selectedRack)audioProcessing("gpu");if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[147,177],[163,177],[163,397],[793,397],[812,381]],"#b49fff");}}
+if(!s.gpuActive[i]&&s.gpuQueue.length&&gpuOperational(i)){const gpuJob=s.gpuQueue.shift();s.gpuSources[i]=typeof gpuJob==="object"?{sourceType:gpuJob.sourceType,contractId:gpuJob.contractId??null}:0;s.gpuActive[i]=gpuJobSeconds()/Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu));if(gpuOwner(i)===selectedBoard&&rackForBoard(gpuOwner(i))===selectedRack)audioProcessing("gpu",gpuOwner(i));if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[147,177],[163,177],[163,397],[793,397],[812,381]],"#b49fff");}}
 for(let source=0;source<3;source++){const el=$("origin"+["Web","Desktop","Mobile"][source]);if(el){el.setAttribute("opacity",s.sourcePulse[source]>0?"1":".72");const rect=el.children[0];if(rect){rect.setAttribute("stroke",s.sourcePulse[source]>0?"#acffde":"#317e99");rect.setAttribute("stroke-width",s.sourcePulse[source]>0?"3":"1");rect.setAttribute("fill",s.sourcePulse[source]>0?"#1c9b7b":"#0b2c3d");}}}
 for(const p of s.particles)p.t+=dt/.5;s.particles=s.particles.filter(p=>p.t<1);
 s.eventCooldown+=dt;
@@ -1176,7 +1176,8 @@ function audioTone(freq,duration=.10,type="sine",volume=.4,delay=0,toFreq=null){
  o.connect(g);g.connect(audioBus);o.start(now);o.stop(now+duration+.02);
 }
 // Short, rate-limited dispatch tones. More jobs produce a denser rhythm without overlapping voices.
-function audioProcessing(kind){
+function audioProcessing(kind,board){
+ if(board!==selectedBoard||rackForBoard(board)!==selectedRack)return;
  if(!audioSettings.enabled||!audioSettings.effects||s.paused||s.maintenance?.bankrupt)return;
  if(kind==="cpu"){if(!audioSettings.cpuProcessing)return;const now=performance.now();if(now-lastCpuSound<145)return;lastCpuSound=now;audioTone(510,.065,"triangle",.18,0,620);}
  else if(kind==="gpu"){if(!audioSettings.gpuProcessing)return;const now=performance.now();if(now-lastGpuSound<205)return;lastGpuSound=now;audioTone(245,.105,"sawtooth",.13,0,190);}
