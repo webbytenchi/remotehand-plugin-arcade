@@ -760,7 +760,7 @@ function showAwayReport(actual,processed,before){
  if(actual<5||s.paused||setupPending||!before)return;
  const money=s.credits-before.credits, cpu=s.completed-before.completed,gpu=s.gpuCompleted-before.gpuCompleted;
  $("welcomeTitle").textContent="Welcome Back, CEO!";
- $("welcomeDetail").textContent="Time away: "+welcomeDuration(actual)+". Simulated: "+welcomeDuration(processed)+" (24-hour maximum). "+(actual>processed?"Beyond cap, not processed: "+welcomeDuration(actual-processed)+". ":"")+"Net credits: "+(money>=0?"+":"")+"$"+money.toFixed(2)+". CPU requests: +"+Math.max(0,cpu).toLocaleString()+". GPU jobs: +"+Math.max(0,gpu).toLocaleString()+". Contracts completed: +"+Math.max(0,s.contract-before.contract)+". Incidents: +"+Math.max(0,s.incidents-before.incidents)+".";
+ $("welcomeDetail").textContent="Time away: "+welcomeDuration(actual)+". Simulated: "+welcomeDuration(processed)+" (24-hour maximum). "+(actual>processed?"Beyond cap, not processed: "+welcomeDuration(actual-processed)+". ":"")+"Net credits: "+(money>=0?"+":"")+"$"+money.toFixed(2)+". CPU requests: +"+Math.max(0,cpu).toLocaleString()+". GPU jobs: +"+Math.max(0,gpu).toLocaleString()+". Contracts completed: +"+Math.max(0,(Number(s.contract)||0)-(Number(before.contracts)||0)).toLocaleString()+". Incidents: +"+Math.max(0,s.incidents-before.incidents)+".";
  $("welcome").hidden=false;
 }
 // Fast offline accounting uses bounded time slices instead of materializing every request.
