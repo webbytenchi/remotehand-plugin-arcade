@@ -187,7 +187,7 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
  <text x="874" y="370" text-anchor="middle" fill="#9bbdcb" font-size="14">GPU SLOT</text>
  <text x="874" y="396" text-anchor="middle" fill="#7295a6" font-size="12">NOT INSTALLED</text>
 </g>
-<g id="workloadWidget"><rect x="18" y="43" width="274" height="57" rx="6" fill="#0a2b3b" stroke="#307d90"/><text id="workloadTitleLabel" x="30" y="60" fill="#a1e9ee" font-size="12">INCOMING WORKLOAD MIX</text><text id="workloadMixLabel" x="30" y="76" fill="#8dd6ea" font-size="11">CPU 50% • GPU 35% • Hybrid 15%</text><rect x="30" y="84" width="250" height="8" rx="4" fill="#173b4b"/><g id="workloadBoardSegments"><rect id="workloadCPUBar" x="30" y="84" width="125" height="8" rx="3" fill="#2bbbd3"/><rect id="workloadGPUBar" x="155" y="84" width="87.5" height="8" fill="#9f87ed"/><rect id="workloadHybridBar" x="242.5" y="84" width="37.5" height="8" rx="3" fill="#41c99a"/></g><rect id="workloadOpenArea" x="18" y="43" width="274" height="57" rx="6" fill="transparent" role="button" tabindex="0" aria-label="Open workload scheduling settings"/></g><g id="hardwareHoverAreas"></g><g id="hardwareControls"></g>
+<g id="workloadWidget"><rect x="18" y="43" width="274" height="57" rx="6" fill="#0a2b3b" stroke="#307d90"/><text id="workloadTitleLabel" x="30" y="60" fill="#a1e9ee" font-size="12">INCOMING WORKLOAD MIX</text><text id="workloadMixLabel" x="30" y="76" fill="#8dd6ea" font-size="11">CPU 50% • GPU 35% • Hybrid 15%</text><rect x="30" y="84" width="250" height="8" rx="4" fill="#173b4b"/><g id="workloadBoardSegments"><rect id="workloadCPUBar" x="30" y="84" width="125" height="8" rx="3" fill="#2bbbd3"/><rect id="workloadGPUBar" x="155" y="84" width="87.5" height="8" fill="#9f87ed"/><rect id="workloadHybridBar" x="242.5" y="84" width="37.5" height="8" rx="3" fill="#41c99a"/></g><rect id="workloadOpenArea" x="18" y="43" width="274" height="57" rx="6" fill="transparent" role="button" tabindex="0" aria-label="Open workload scheduling settings"/></g><g id="hardwareControls"></g><g id="hardwareHoverAreas"></g>
 <!-- Top-layer transparent hit areas keep hover descriptions reachable above live SVG text. -->
 
 
@@ -660,7 +660,26 @@ function renderHardwareControls(){
  const b=selectedBoard,r=selectedRack,active=rackForBoard(b)===r,parts=managedParts();
  const part=(type,index,key)=>parts.find(v=>v.type===type&&v.index===index&&v.part===key);
  const tips={cpu:"CPU cores execute queued requests. More cores increase concurrent CPU throughput.",ram:"Limits queued work and CPU dispatch bandwidth.",gpu:"GPU cards process GPU-compatible jobs in a separate processing lane.",power:"PSU supplies power to every motherboard in this rack. Insufficient power slows processing.",cooling:"Radiator fans cool the rack. Overheating throttles CPUs and accelerates component wear."};
- const hover=(x,y,w,h,tip)=>{const key=[x,y,w,h,tip].join("|");activeHoverKeys.add(key);if(Array.from(hoverLayer.children).some(area=>area.dataset.hoverKey===key))return;const area=node("rect",{x,y,width:w,height:h,fill:"transparent","pointer-events":"all"});area.dataset.hoverKey=key;area.append(node("title",{},tip));hoverLayer.append(area);};
+ // The same CSS-only SVG help bubbles used by OVERFLOW/BILLING, with stable DOM
+ // identities so live statistics and periodic hardware refreshes cannot blink them.
+ const helpCopy={
+  cpu:["CPU CORE","CPU cores execute queued requests.","More cores increase concurrent CPU throughput.",345,381,480],
+  clock:["CLOCK SPEED","Clock level boosts processing throughput","for CPU cores on this motherboard.",345,380,460],
+  ram:["RAM / QUEUE","RAM limits queued work and CPU dispatch bandwidth.","More RAM improves waiting capacity and processing flow.",174,350,510],
+  ingress:["INGRESS","Controls incoming request throughput","and how many jobs enter the processing queues.",18,279,495],
+  gpu:["GPU ACCELERATOR","GPU cards process compatible workloads","in a separate processing lane.",480,225,500],
+  power:["PSU / POWER","The PSU supplies all motherboards in this rack.","Insufficient power slows processing.",18,296,480],
+  cooling:["RADIATOR / COOLING","Radiator fans cool the rack and reduce heat.","Overheating throttles CPUs and increases component wear.",495,221,485]
+ };
+ const hover=(kind,x,y,w,h,heading)=>{const [defaultHeading,line1,line2,tipX,tipY,tipWidth]=helpCopy[kind],title=heading||defaultHeading,key=[kind,title,x,y,w,h].join("|");activeHoverKeys.add(key);
+  if(Array.from(hoverLayer.children).some(area=>area.dataset.hoverKey===key))return;
+  const area=node("g",{"class":"diagram-help-target",tabindex:0,"aria-label":title+" — "+line1+" "+line2});area.dataset.hoverKey=key;
+  area.append(node("rect",{"class":"diagram-help-hit",x,y,width:w,height:h,rx:4,fill:"transparent","pointer-events":"all"}));
+  const bubble=node("g",{"class":"diagram-help-bubble",transform:"translate("+tipX+","+tipY+")","pointer-events":"none"});
+  bubble.append(node("rect",{width:tipWidth,height:65,rx:8,fill:"#102d3c",stroke:"#4ea5bc","stroke-width":1.5}));
+  for(const [i,message] of [title,line1,line2].entries())bubble.append(node("text",{x:12,y:[20,39,55][i],fill:i===0?"#e3fcff":"#d5f7fa","font-size":i===0?13:11,...(i===0?{"font-weight":"bold"}:{})},message));
+  area.append(bubble);hoverLayer.append(area);
+ };
  const control=(x,y,symbol,fn,disabled,label,tip)=>{svgAction(g,x,y,symbol,fn,disabled,label+" — "+tip);};
  const pair=(boxX,boxY,boxW,item,buttonId,label,tip)=>{
   const x=boxX+boxW-46,y=boxY-12;
@@ -671,25 +690,25 @@ function renderHardwareControls(){
  if(active){
   for(let slot=0;slot<(compactCores()?16:8);slot++){
    const i=s.coreBoards.findIndex((v,j)=>v===b&&coreSlot(j)===slot),{x,y}=corePosition(slot),owned=i>=0,item=owned?part("core",i,"cpu"):null,compact=compactCores();
-   hover(x+2,y+(compact?12:24),65,compact?22:45,tips.cpu);
+   hover("cpu",x+2,y+(compact?12:24),compact?46:65,compact?22:45,"CPU CORE "+(slot+1));
    if(owned)control(x+49,y-(compact?4:12),"−",()=>beginHardwareTransaction("sell","CPU core "+(slot+1),tips.cpu,()=>sellPart(item,true),()=>Math.round(item.cost*.5),()=>!s.maintenance.bankrupt),s.maintenance.bankrupt,"Sell CPU core "+(slot+1),tips.cpu);
    else control(x+49,y-(compact?4:12),"+",()=>beginHardwareTransaction("upgrade","CPU core "+(slot+1),tips.cpu,()=>purchaseCoreSlot(b,slot),()=>costCore(b),()=>!s.maintenance.bankrupt&&ownedOn(b)<coreCapacity()&&slot<coreCapacity()&&s.cores<256),slot>=coreCapacity(),"Install CPU core "+(slot+1),tips.cpu);
    if(owned)svgHealth(g,x+7,y+(compact?39:78),55,s.maintenance.cores[i],"CPU",item);
   }
   const clockTip="Clock speed increases processing throughput for CPU cores on this motherboard.";
-  hover(421,340,145,26,clockTip);
+  hover("clock",421,340,145,26);
   control(573,324,"+",()=>beginHardwareTransaction("upgrade","Clock Level",clockTip,()=>{$("clockBuy").click();},()=>costClock(),()=>upgradeEligible("clockBuy")),false,"Upgrade clock",clockTip);
   control(596,324,"−",()=>beginClockDowngrade(),s.maintenance.bankrupt||selectedHardware().clock<=1,"Downgrade clock",clockTip);
-  const ram=part("board",b,"ram");hover(182,247,109,61,tips.ram);pair(174,239,130,ram,"ramBuy","RAM",tips.ram);if(ram)svgHealth(g,181,330,112,s.maintenance.boards[b].ram,"RAM",ram);
+  const ram=part("board",b,"ram");hover("ram",182,247,109,61);pair(174,239,130,ram,"ramBuy","RAM",tips.ram);if(ram)svgHealth(g,181,330,112,s.maintenance.boards[b].ram,"RAM",ram);
   const ingressTip="Controls incoming request throughput and the number of jobs entering the queue.";
   const ingressLevel=s.ingress,ingressCost=price(30,Math.max(0,ingressLevel-1));
-  hover(22,147,116,75,ingressTip);
+  hover("ingress",22,147,116,75);
   control(101,109,"+",()=>beginHardwareTransaction("upgrade","Ingress",ingressTip,()=>{$("ingressBuy").click();},()=>price(30,Math.max(0,s.ingress-1)),()=>upgradeEligible("ingressBuy")),false,"Upgrade Ingress",ingressTip);
   control(124,109,"−",()=>{if(s.ingress<=1)return;const prior=s.ingress,refund=Math.round(price(30,Math.max(0,prior-2))*.5);beginHardwareTransaction("sell","Ingress",ingressTip,()=>{if(s.ingress!==prior)return;s.ingress--;s.credits+=refund;recordEvent("Downgraded Ingress to L"+s.ingress+" ($"+refund+" refund)");schematicRefresh=-1;save();render();},()=>refund,()=>s.ingress===prior&&!s.maintenance.bankrupt);},s.maintenance.bankrupt||s.ingress<=1,"Downgrade Ingress",ingressTip);
-  const gpu=part("board",b,"gpu");hover(802,342,145,96,tips.gpu);pair(792,310,165,gpu,"gpuBuy","GPU",tips.gpu);if(gpu)svgHealth(g,808,449,135,s.maintenance.boards[b].gpu,"GPU",gpu);
+  const gpu=part("board",b,"gpu");hover("gpu",802,342,145,96);pair(792,310,165,gpu,"gpuBuy","GPU",tips.gpu);if(gpu)svgHealth(g,808,449,135,s.maintenance.boards[b].gpu,"GPU",gpu);
  }
- const power=part("rack",r,"power");hover(25,399,115,32,tips.power);pair(18,380,129,power,"buyPower","PSU",tips.power);if(power)svgHealth(g,26,439,112,s.maintenance.racks[r].power,"PSU",power);
- const cool=part("rack",r,"cooling");hover(731,110,106,68,tips.cooling);pair(725,89,119,cool,"coolBuy","Radiator",tips.cooling);if(cool)svgHealth(g,735,220,99,s.maintenance.racks[r].cooling,"Radiator",cool);
+ const power=part("rack",r,"power");hover("power",25,399,115,32);pair(18,380,129,power,"buyPower","PSU",tips.power);if(power)svgHealth(g,26,439,112,s.maintenance.racks[r].power,"PSU",power);
+ const cool=part("rack",r,"cooling");hover("cooling",731,110,106,68);pair(725,89,119,cool,"coolBuy","Radiator",tips.cooling);if(cool)svgHealth(g,735,220,99,s.maintenance.racks[r].cooling,"Radiator",cool);
   for(const area of Array.from(hoverLayer.children))if(!activeHoverKeys.has(area.dataset.hoverKey))area.remove();
 }
 const shortcutViews={company:"overviewTab",sysadmin:"manageTab",sales:"salesTab",hiring:"hiringTab",reports:"reportTab"};
