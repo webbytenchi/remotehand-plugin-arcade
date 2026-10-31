@@ -714,7 +714,7 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
       const legacy=!Array.isArray(x.boardHardware)||!Array.isArray(x.rackHardware);
       if(legacy)try{if(!localStorage.getItem(KEY+"-backup-v1"))localStorage.setItem(KEY+"-backup-v1",JSON.stringify(x));}catch(e){console.warn("Backup unavailable",e);}
       s.boardHardware=Array.from({length:s.boards},(_,i)=>{const v=x.boardHardware?.[i];return {ram:Number.isInteger(v?.ram)?Math.max(0,Math.min(64,v.ram)):i===0?s.ram:1,clock:Number.isInteger(v?.clock)?Math.max(1,Math.min(50,v.clock)):i===0?s.clock:1,gpu:Number.isInteger(v?.gpu)?Math.max(0,Math.min(8,v.gpu)):i===0?s.gpu:0};});
-      s.rackHardware=Array.from({length:s.racks},(_,i)=>{const v=x.rackHardware?.[i];return {power:Number.isInteger(v?.power)?Math.max(0,Math.min(30,v.power)):i===0?s.power:1,cooling:Number.isInteger(v?.cooling)?Math.max(0,Math.min(20,v.cooling)):i===0?s.cooling:1,heat:valid(v?.heat,i===0?s.heat:35,120)};});
+      s.rackHardware=Array.from({length:s.racks},(_,i)=>{const v=x.rackHardware?.[i];return {power:Number.isInteger(v?.power)?Math.max(0,Math.min(30,v.power)):i===0?s.power:1,cooling:Number.isInteger(v?.cooling)?Math.max(0,Math.min(20,v.cooling)):i===0?s.cooling:1,heat:valid(v?.heat,i===0?s.heat:35,120),thermalTier:Number.isInteger(v?.thermalTier)?Math.max(0,Math.min(2,v.thermalTier)):undefined};});
       s.gpuCompleted=Math.floor(valid(x.gpuCompleted,0,1e12));
       // Old saves have no queue snapshot. Preserve all other progress.
       s.queue=Array.isArray(x.queueJobs)?x.queueJobs.slice(0,10000).map(v=>v&&typeof v==="object"&&[0,1,2].includes(v.sourceType)?{id:v.id,sourceType:v.sourceType,contractId:v.contractId??null}:0):Array(Math.floor(valid(x.queueCount,0,10000))).fill(0);
@@ -767,7 +767,9 @@ const rackDemand=r=>{
 };
 const rackSupply=r=>(s.rackHardware[r].power>0?85+s.rackHardware[r].power*25:0)*(s.eventActive&&s.eventType==="psu"&&r===s.eventRack?.65:1);
 const rackPowerFactor=r=>rackSupply(r)>0?Math.min(1,rackSupply(r)*healthRate(s.maintenance?.racks[r]?.power??100)/Math.max(1,rackDemand(r))):0;
-const rackThermalFactor=r=>s.rackHardware[r].cooling<1?0:(s.rackHardware[r].heat>85?.45:s.rackHardware[r].heat>72?.7:1)*healthRate(s.maintenance?.racks[r]?.cooling??100);
+// Entry/recovery thresholds prevent oscillation around 72°C and 85°C.
+const thermalTier=r=>{const rack=s.rackHardware[r];if(!rack)return 0;const heat=rack.heat;let tier=Number.isInteger(rack.thermalTier)?Math.max(0,Math.min(2,rack.thermalTier)):heat>85?2:heat>72?1:0;if(tier===2){if(heat<=80)tier=heat>68?1:0;}else if(tier===1){if(heat>85)tier=2;else if(heat<=68)tier=0;}else if(heat>85)tier=2;else if(heat>72)tier=1;rack.thermalTier=tier;return tier;};
+const rackThermalFactor=r=>s.rackHardware[r].cooling<1?0:[1,.7,.45][thermalTier(r)]*healthRate(s.maintenance?.racks[r]?.cooling??100);
 const boardDuration=b=>{const factor=rackPowerFactor(rackForBoard(b));return factor>0&&boardRamRate(b)>0?.5/Math.pow(1.25,s.boardHardware[b].clock-1)/factor/researchFactor():Infinity;};
 // Thermally unavailable cores pause their jobs; surviving cores keep their normal speed.
 const coreEnabled=i=>{if(hardwareIncident("cpuReseat",i))return false;const rack=rackForBoard(coreBoard(i));const indices=s.coreBoards.map((b,j)=>rackForBoard(b)===rack?j:-1).filter(j=>j>=0).sort((a,b)=>coreSlot(a)-coreSlot(b)||coreBoard(a)-coreBoard(b));const permitted=Math.max(0,Math.min(indices.length,Math.round(indices.length*rackThermalFactor(rack))));return indices.indexOf(i)<permitted;};
@@ -864,7 +866,7 @@ for(let rack=0;rack<s.racks;rack++){
  const effectiveFans=thermalFault?0:Math.max(0,fans-lostFans)*healthRate(s.maintenance?.racks[rack]?.cooling??100);
  const coolingMultiplier=1/(1+0.17*effectiveFans);
  const target=Math.max(ambient,Math.min(110,ambient+generatedHeat*coolingMultiplier+(thermalFault?22:0)));
- s.rackHardware[rack].heat=Math.max(25,Math.min(110,s.rackHardware[rack].heat+(target-s.rackHardware[rack].heat)*Math.min(1,dt*.27)));
+ s.rackHardware[rack].heat=Math.max(25,Math.min(110,s.rackHardware[rack].heat+(target-s.rackHardware[rack].heat)*Math.min(1,dt*.27)));thermalTier(rack);
 }
 s.heat=selectedUtility().heat;
 let dispatchBudget=Math.floor(ramRate()*dt+s.ramFraction);const permits=s.boardHardware.map((_,b)=>{const n=boardRamRate(b)*dt+(s.boardFractions[b]||0);s.boardFractions[b]=n%1;return Math.floor(n);});
