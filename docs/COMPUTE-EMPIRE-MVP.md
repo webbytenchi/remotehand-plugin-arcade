@@ -635,4 +635,12 @@ Sound Settings now offers separate CPU processing sounds and GPU processing soun
 
 
 ## Selected-board CPU/GPU processing audio — 2026-10-31
-Processing sounds now play only for dispatches originating on the motherboard currently selected in the live board diagram and only if that motherboard belongs to the selected rack. CPU dispatch supplies `coreBoard(chosen)` and GPU dispatch supplies `gpuOwner(i)`; `audioProcessing(kind,board)` skips other boards before synthesizing audio. Existing audio enable/effects/per-category toggles, master volume, dispatch rate limits and persistence are unchanged. This is an audio-only change, with no impact on other boards' computation. Standalone commit aa61346, embedded Arcade f45e6f7. GitHub readback verified all three markers in both files; Windows listening acceptance pending. Test switching between active/idle boards and racks, then pause and confirm silence. Do not merge or release without approval.
+Processing sounds now play only for dispatches originating on the motherboard currently selected in the live board diagram and only if that motherboard belongs to the selected rack. CPU dispatch supplies `coreBoard(chosen)` and GPU dispatch supplies `gpuOwner(i)`; `audioProcessing(kind,board)` skips other boards before synthesizing audio. Existing audio enable/effects/per-category toggles, master volume, dispatch rate limits and persistence are unchanged. This is an audio-only change, with no impact on other boards' computation. Standalone commit aa61346, embedded Arcade f45e6f7. GitHub readback verified all three markers in both files; Windows listening acceptance **passed**: Papa reported “sounds good now” after selected-board filtering. Switching to an idle board does not play other boards' CPU/GPU dispatch audio. Continue monitoring in extended gameplay. Do not merge or release without approval.
+
+
+## October 31 acceptance summary
+- Ingress purchase from 124 to 128 req/s: **user verified working** after button eligibility fix.
+- CPU completion-route green packet starting at output corridor: **user reported looks better**; GPU arrival path intentionally unchanged.
+- CPU and GPU thermal disabled-slot visualizations: observed in Windows screenshots. Per-rack board distribution fix implemented afterward; detailed recovery and performance checks still pending.
+- CPU and GPU processing audio: user initially reported low volume; stronger tones added, then selected-board-only playback implemented. **User accepted latest sound quality and board-local behavior** (“sounds good now”). Processing sound toggles remain OFF by default; audio preferences are separate from game saves.
+- Feature branch and Draft PR #1 remain open/unmerged. No tag/release authorization.
