@@ -845,3 +845,7 @@ At Papa's request, changed only the purple INGRESS→GPU static path from M147 3
 
 ### GPU route follows Papa's green guide — 2026-11-01
 Corrected the purple Ingress→GPU path to exit Ingress at x147/y237, turn at x165, descend vertically to GPU lane y397, then run horizontally. Matching moving GPU particles use the same waypoints. Screenshot crop-offset correction supersedes initial transient y139 attempt. Only this GPU inlet line changed; no simulation/save changes. Standalone final 2ea8772, embedded b895c25, exact source parity verified. Windows acceptance pending, Draft PR #1 unmerged.
+
+
+### Ingress to RAM fine adjustment — 2026-11-01
+Moved only the cyan INGRESS→RAM horizontal segment from y214 to y218 (4 SVG units lower), preserving top-center RAM destination y239. Its CPU request particle waypoints match. Standalone a977523, embedded 18ee81b, parity verified. Windows acceptance pending; no other routes or gameplay changes.
