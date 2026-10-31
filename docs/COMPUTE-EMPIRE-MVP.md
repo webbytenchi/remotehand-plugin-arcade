@@ -857,3 +857,9 @@ Moved only red INGRESS→OVERFLOW horizontal route from y157 to y163, matching t
 
 ### GPU completed-work to Billing bottom center — 2026-11-01
 At Papa's request, only green GPU completion path was changed to M957 390H975V228H922V208, ending at Billing bottom-center x922/y208. Particle route uses same coordinates. Game 77984e0, embedded 1e9a841; exact source parity checked. Windows acceptance pending, Draft PR #1 unmerged.
+
+
+### Ingress utilization meter and TOTAL reset alignment — 2026-11-01
+- Added compact cyan/amber/red Ingress bandwidth utilization meter to existing Ingress SVG panel: 107-wide bar shows demand/capacity clipped at 100%, numeric percentage shows measured ratio; amber at >=75%, red at >=100%. The bar is utilization of ingress throughput capacity, not compute usage. Ingress drops and lifetime TOTAL remain.
+- Relocated reset icon beside TOTAL rather than above it. Reset confirmation now clears all counters comprising TOTAL (ingress drops and CPU/GPU/Hybrid overflow) instead of previously clearing only ingress drops; still requires confirmation and saves result. No changes to CPU/GPU processing or queue capacities.
+- Source game commit d2ece9a; embedded sync 6c803c4; source parity verified. Windows visual and reset acceptance pending, Draft PR #1 remains unmerged.
