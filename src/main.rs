@@ -320,6 +320,25 @@ mod tests {
     }
 
     #[test]
+    fn compute_empire_hardware_popovers_match_overflow_billing_pattern() {
+        let source = include_str!("../ui/compute-empire.html");
+        assert!(source.contains(".diagram-help-target:hover .diagram-help-bubble"));
+        assert!(source.contains("id=\"overflowHelpTarget\""));
+        assert!(source.contains("id=\"billingHelpTarget\""));
+        assert!(source.contains("id=\"hardwareHoverAreas\""));
+        for component in ["ingress", "ram", "cpu", "clock", "gpu", "power", "cooling"] {
+            assert!(
+                source.contains(&format!("hover(\"{component}\"")),
+                "Missing styled hover popover for {component}"
+            );
+        }
+        assert!(
+            source.contains("<g id=\"hardwareControls\"></g><g id=\"hardwareHoverAreas\"></g>"),
+            "Hover areas must remain above dynamic hardware drawings"
+        );
+    }
+
+    #[test]
     fn playable_compute_empire_matches_standalone_source() {
         // Arcade launches this JSON-escaped HTML copy from ui/index.html,
         // not ui/compute-empire.html directly. Keep both in sync.
