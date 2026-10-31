@@ -821,3 +821,7 @@ Papa requested another small upward nudge after Windows screenshot. Shifted RAM 
 
 ### GPU dotted route origin adjustment — 2026-11-01
 Papa requested starting the GPU dotted path below the cyan Ingress-to-RAM line. Moved its inlet from y177 to y270 and matched animated GPU job particles; remaining route unchanged. Game c79cf7e, embedded bc83980; exact content parity validated. Windows visual acceptance pending, no simulation/save changes, Draft PR #1 unmerged.
+
+
+### Completed-work route center alignment — 2026-11-01
+CPU green completion path now exits scheduler from y200 rather than y250, and GPU completion from y390 rather than y382; both animated route coordinates match static paths. Standalone game e5871fb, embedded Arcade synchronization 0470563. A temporary connector write block was resolved upon retry; exact embedded/standalone string parity verified by GitHub readback. Windows visual acceptance pending; no queue/save/economy changes. Draft PR #1 remains unmerged.
