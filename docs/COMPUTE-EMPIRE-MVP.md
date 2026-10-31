@@ -733,3 +733,6 @@ Papa saw GPU RESEAT on Rack 2 Board 4 without a marked affected GPU or clear rac
 
 ## Header active-contract badge — 2026-10-31
 Contracts header icon now includes a live count badge (`badge-contracts`) showing `s.activeContracts.length`, hidden at zero; updated each render and accessible label includes active count. Preserves icon and uses established shortcut-badge presentation. Game a314232, embedded 5382ede, parity verified. Windows acceptance pending, Draft PR #1 unmerged.
+
+## Currency formatting and Billing display — November 1, 2026
+Papa requested commas in Credits and Income/s top metrics, compact billing notation that fits through trillions, and larger Billing figure. Added exactMoney using en-US thousands separators / 2 decimals, compactMoney using K/M/B/T and full exact hover title/aria label; Billing SVG value font grew from 17 to 23 px. Game commit 6843ca9, embedded d7605e3; exact parity checked. Windows visual acceptance pending. No release/merge of Draft PR #1.
