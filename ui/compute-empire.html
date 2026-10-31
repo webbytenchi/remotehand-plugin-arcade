@@ -1020,9 +1020,21 @@ if(fans.dataset.layout!==fanSignature){
   fans.append(group);
  }
  fans.dataset.layout=fanSignature;
+ // New fan elements need fresh speed assignment, but stable elements should retain their animation timeline.
+ delete fans.dataset.speed;
 }
-const fanDuration=(1.8/Math.max(.5,Math.min(3,selectedUtility().cooling/3))).toFixed(2)+"s";
-for(const group of fans.children)group.style.animationDuration=fanDuration;
+const fanDuration=1.8/Math.max(.5,Math.min(3,selectedUtility().cooling/3));
+const fanSpeed=fanDuration.toFixed(3);
+if(fans.dataset.speed!==fanSpeed){
+ for(let j=0;j<fans.children.length;j++){
+  const group=fans.children[j];
+  // Slightly different speeds and negative start offsets make fans rotate independently.
+  const duration=fanDuration*(1+(j%5-2)*.045);
+  group.style.animationDuration=duration.toFixed(3)+"s";
+  group.style.animationDelay=(-duration*((j*.217+(.11*(j%3)))%1)).toFixed(3)+"s";
+ }
+ fans.dataset.speed=fanSpeed;
+}
 $("fanCountLabel").textContent=fanCount+" FAN"+(fanCount===1?"":"S")+" • LV "+selectedUtility().cooling;
 // Render core tiles first. Navigation errors must never blank the live rig.
 selectedRack=Math.max(0,Math.min(selectedRack,s.racks-1));
