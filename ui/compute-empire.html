@@ -692,6 +692,31 @@ function offlineResume(x){
   $("welcomeDetail").textContent="Away "+Math.floor(elapsed/3600)+"h "+Math.floor(elapsed%3600/60)+"m "+elapsed%60+"s. Processed "+processed.toLocaleString()+" CPU requests and "+gpuDone.toLocaleString()+" GPU jobs, earned $"+(processed*CREDITS_PER_REQUEST*(1+s.contract*.1)+gpuDone*.75).toFixed(2)+". Pending CPU queue: "+s.queue.length.toLocaleString()+". Offline processing capped at 24 hours.";
   $("welcome").hidden=false;$("welcomeDismiss").focus();
 }
+const offlineSnapshot=()=>({credits:s.credits,completed:s.completed,gpuCompleted:s.gpuCompleted,contracts:s.contract,incidents:s.incidents});
+const welcomeDuration=seconds=>{const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=Math.floor(seconds%60);return h+"h "+m+"m "+sec+"s";};
+function showAwayReport(actual,processed,before){
+ if(actual<5||s.paused||setupPending||!before)return;
+ const money=s.credits-before.credits, cpu=s.completed-before.completed,gpu=s.gpuCompleted-before.gpuCompleted;
+ $("welcomeTitle").textContent="Welcome Back, CEO!";
+ $("welcomeDetail").textContent="Time away: "+welcomeDuration(actual)+". Simulated: "+welcomeDuration(processed)+" (24-hour maximum). "+(actual>processed?"Beyond cap, not processed: "+welcomeDuration(actual-processed)+". ":"")+"Net credits: "+(money>=0?"+":"")+"$"+money.toFixed(2)+". CPU requests: +"+Math.max(0,cpu).toLocaleString()+". GPU jobs: +"+Math.max(0,gpu).toLocaleString()+". Contracts completed: +"+Math.max(0,s.contract-before.contract)+". Incidents: +"+Math.max(0,s.incidents-before.incidents)+".";
+ $("welcome").hidden=false;
+}
+function replayAwayTime(seconds){
+ const elapsed=Math.min(MAX_OFFLINE_SECONDS,Math.max(0,seconds));
+ if(s.paused||s.maintenance?.bankrupt||elapsed<=0)return 0;
+ catchingUp=true;
+ try{
+  // Detailed first five minutes; coarser steps thereafter avoid millions of DOM updates.
+  let remaining=elapsed;
+  for(let count=0;remaining>.00001;count++){
+   const dt=Math.min(remaining,remaining>300?1:.1);
+   step(dt);
+   remaining-=dt;
+   if(s.paused||s.maintenance?.bankrupt)break;
+  }
+ }finally{catchingUp=false;}
+ return elapsed;
+}
 function load(){
   try{
     const x=JSON.parse(localStorage.getItem(KEY)||"null");
@@ -735,16 +760,9 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
       // Recreated plugin iframes restore the last saved empire. Replay elapsed
       // time through the normal simulation, including active contracts.
       if(typeof x.savedAt==="number"&&!s.paused&&!s.maintenance?.bankrupt){
-        const elapsed=Math.min(300,Math.max(0,(Date.now()-x.savedAt)/1000));
-        catchingUp=true;
-        try {
-          for(let remaining=elapsed;remaining>.00001;){
-            const dt=Math.min(.1,remaining);
-            step(dt);
-            remaining-=dt;
-            if(s.paused||s.maintenance?.bankrupt)break;
-          }
-        } finally {catchingUp=false;}
+        const actual=Math.max(0,(Date.now()-x.savedAt)/1000),before=offlineSnapshot();
+        const simulated=replayAwayTime(actual);
+        showAwayReport(actual,simulated,before);
       }
       save();
     }
@@ -1257,29 +1275,26 @@ $("audioPreview").onclick=()=>{audioPlay("contract");};
 document.addEventListener("click",e=>{if(e.target?.closest?.("button")&&e.target.id!=="audioPreview")audioPlay("click");});
 let konamiIndex=0;const konami=["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
 document.addEventListener("keydown",e=>{if(e.target&&["INPUT","TEXTAREA"].includes(e.target.tagName))return;const key=e.key.length===1?e.key.toLowerCase():e.key;konamiIndex=key===konami[konamiIndex]?konamiIndex+1:key===konami[0]?1:0;if(konamiIndex===konami.length){konamiIndex=0;$("devCredits").click();}});
-document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){tabHiddenAt=Date.now();tabHiddenSnapshot=offlineSnapshot();save();}
+ else if(tabHiddenAt){const actual=(Date.now()-tabHiddenAt)/1000;tabHiddenAt=0;pendingTabReport={actual,before:tabHiddenSnapshot};tabHiddenSnapshot=null;}
+});
 window.addEventListener("pagehide",save);
 // Dockview/WebView can suspend requestAnimationFrame on inactive tabs.
 // Accumulate wall-clock time, not animation-frame time, so switching panels
 // advances simulation without requiring visible rendering or sound.
-const FRAME_INTERVAL_MS=50, MAX_TAB_CATCHUP_SECONDS=300;
-let last=0,lastSimulatedAt=Date.now(),catchingUp=false;
+const FRAME_INTERVAL_MS=50;
+let last=0,lastSimulatedAt=Date.now(),catchingUp=false,tabHiddenAt=0,tabHiddenSnapshot=null,pendingTabReport=null;
 function loop(t){
  requestAnimationFrame(loop);
  if(last&&t-last<FRAME_INTERVAL_MS)return;
  try{
-  const now=Date.now(),elapsed=Math.max(0,Math.min(MAX_TAB_CATCHUP_SECONDS,(now-lastSimulatedAt)/1000));
+  const now=Date.now(),elapsed=Math.max(0,(now-lastSimulatedAt)/1000);
   lastSimulatedAt=now;
-  if(!setupPending&&!s.paused){
-   catchingUp=document.hidden||elapsed>.25;
-   // Small increments preserve CPU/GPU job timing, incidents, contracts and payroll.
-   for(let remaining=elapsed;remaining>.00001;){
-    const dt=Math.min(.1,remaining);
-    step(dt);
-    remaining-=dt;
-    if(s.paused||s.maintenance?.bankrupt)break;
-   }
-   catchingUp=false;
+  if(!setupPending&&!s.paused)replayAwayTime(elapsed);
+  if(pendingTabReport){
+    const report=pendingTabReport;pendingTabReport=null;
+    showAwayReport(report.actual,Math.min(MAX_OFFLINE_SECONDS,report.actual),report.before);
   }
   last=t;
   if(!document.hidden)render();
