@@ -1178,8 +1178,8 @@ function audioTone(freq,duration=.10,type="sine",volume=.4,delay=0,toFreq=null){
 // Short, rate-limited dispatch tones. More jobs produce a denser rhythm without overlapping voices.
 function audioProcessing(kind){
  if(!audioSettings.enabled||!audioSettings.effects||s.paused||s.maintenance?.bankrupt)return;
- if(kind==="cpu"){if(!audioSettings.cpuProcessing)return;const now=performance.now();if(now-lastCpuSound<145)return;lastCpuSound=now;audioTone(440,.035,"triangle",.035,0,510);}
- else if(kind==="gpu"){if(!audioSettings.gpuProcessing)return;const now=performance.now();if(now-lastGpuSound<205)return;lastGpuSound=now;audioTone(215,.065,"sine",.05,0,175);}
+ if(kind==="cpu"){if(!audioSettings.cpuProcessing)return;const now=performance.now();if(now-lastCpuSound<145)return;lastCpuSound=now;audioTone(510,.065,"triangle",.18,0,620);}
+ else if(kind==="gpu"){if(!audioSettings.gpuProcessing)return;const now=performance.now();if(now-lastGpuSound<205)return;lastGpuSound=now;audioTone(245,.105,"sawtooth",.13,0,190);}
 }
 function audioPlay(kind){
  if(!audioSettings.enabled||!audioSettings.effects)return;
