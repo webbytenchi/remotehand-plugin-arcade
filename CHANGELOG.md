@@ -107,3 +107,5 @@ The format follows Keep a Changelog and Semantic Versioning.
 - Keep track of the active Compute Empire game across Arcade plugin-panel recreation and reopen it automatically rather than returning unexpectedly to Arcade Home. Explicit in-game `← Arcade` clears that marker. Existing game persistence/offline catch-up handles remounts; detach CSS issue remains separate and unresolved. Windows acceptance pending.
 
 - Fixed inactive-tab simulation timing: elapsed wall-clock time is replayed on resumed WebView frames, rather than capped to 0.1 seconds per frame. CPU/GPU sounds stay quiet during catch-up; Windows acceptance pending.
+
+- Added a 24-hour offline progression ceiling with accelerated simulation after five minutes and a Welcome Back summary for time spent away from Arcade (Windows acceptance pending).
