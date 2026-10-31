@@ -816,7 +816,7 @@ s.backgroundTrafficTimer+=dt;while(s.backgroundTrafficTimer>=5){s.backgroundTraf
 const arrivals=effectiveIngress(),mix=workloadMix();s.droppedFraction+=ingressDroppedRate()*dt;const newlyDropped=Math.floor(s.droppedFraction);s.droppedFraction-=newlyDropped;s.droppedRequests+=newlyDropped;contractTraffic(dt);if(newlyDropped>0&&s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particleRoute([[34,232],[18,250],[10,309]],"#ff6573");
 if(!Array.isArray(s.sourcePulse))s.sourcePulse=[0,0,0];
 s.sourcePulse=s.sourcePulse.map(v=>Math.max(0,v-dt));if(!Array.isArray(s.sourceCooldown))s.sourceCooldown=[0,0,0];s.sourceCooldown=s.sourceCooldown.map(v=>Math.max(0,v-dt));
-const newSource=()=>{const roll=Math.random()*incomingDemand();let position=s.backgroundTraffic,selected=null;for(const c of s.activeContracts){position+=contractDemand(c);if(roll<position){selected=c;break;}}const sourceType=selected?selected.source:Math.floor(Math.random()*3);if(s.sourceCooldown[sourceType]<=0){s.sourcePulse[sourceType]=0.35;s.sourceCooldown[sourceType]=.28;if(s.particles.length<115&&rackForBoard(selectedBoard)===selectedRack){const x=[39,84,129][sourceType];particleRoute([[x,260],[x,245],[82,235]],"#50cbff");}}return {id:++s.nextId,sourceType,contractId:selected?.id??null};};
+const newSource=()=>{const roll=Math.random()*incomingDemand();let position=s.backgroundTraffic,selected=null;for(const c of s.activeContracts){position+=contractDemand(c);if(roll<position){selected=c;break;}}const sourceType=selected?selected.source:Math.floor(Math.random()*3);if(s.sourceCooldown[sourceType]<=0){s.sourcePulse[sourceType]=0.35;s.sourceCooldown[sourceType]=.28;if(s.particles.length<115&&rackForBoard(selectedBoard)===selectedRack){const x=[39,84,129][sourceType],mix=workloadMix(),roll=Math.random()*100,color=roll<mix[0]?"#50cbff":"#b784f5";particleRoute([[x,260],[x,245],[82,235]],color);}}return {id:++s.nextId,sourceType,contractId:selected?.id??null};};
 const gpuArrivals=arrivals*mix[1]/100,hybridArrivals=arrivals*mix[2]/100;
 s.arrival+=arrivals*mix[0]/100*dt;
 while(s.arrival>=1){s.arrival--;if(s.queue.length<10000){s.queue.push(newSource());if(s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particle(147,177,174,177,"#50cbff");}}
@@ -913,7 +913,7 @@ const statusReason=!installed?"EMPTY RACK":selectedUtility().power===0?"OFFLINE 
 const networkIssue=s.eventActive&&s.eventRack===selectedRack&&s.eventType==="network";
 const state=statusReason?"OFFLINE":perf<.999||networkIssue?"DEGRADED":"ONLINE";
 const tint=state==="ONLINE"?"#55e9ac":state==="DEGRADED"?"#ffc36b":"#ff7979";
-$("healthLabel").textContent=networkIssue&&!statusReason?"NETWORK DEGRADED • 50% INGRESS • "+Math.round(perf*100)+"% CPU PERF":state+" • "+Math.round(statusReason?0:perf*100)+"% PERF";
+$("healthLabel").textContent=networkIssue&&!statusReason?"NET FAULT • 50% INGRESS":state+" • "+Math.round(statusReason?0:perf*100)+"% PERF";
 $("healthLabel").setAttribute("fill",tint);$("healthDot").setAttribute("fill",tint);
 $("healthBox").setAttribute("stroke",tint);$("healthBox").setAttribute("fill",state==="ONLINE"?"#0b3129":state==="DEGRADED"?"#38291b":"#391c25");
 $("boardClockLabel").textContent="CLOCK L"+selectedHardware().clock+" • "+(2*Math.pow(1.25,selectedHardware().clock-1)).toFixed(2)+" GHz";
