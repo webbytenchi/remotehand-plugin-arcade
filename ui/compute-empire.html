@@ -84,6 +84,7 @@ main{max-width:1740px;margin:0 auto;padding:10px 12px 14px}
 @media(max-width:680px){.workbench{grid-template-columns:1fr}.empire-game-bar{align-items:flex-start}.empire-game-bar .metrics{justify-content:flex-start}}
 
 /* Arcade interaction and scrolling consistency. */
+.metric b.finance-positive{color:#55e9ac!important}.metric b.finance-negative{color:#ff7181!important}.metric b.finance-neutral{color:#b8d3df!important}
 .incident-repair-cost{color:#59e9b3;font-weight:700;margin:10px 0}#refreshCandidates{white-space:nowrap}
 .workbench{align-items:stretch}.rack-sidebar{height:0;min-height:100%;max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:auto}
 :where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog){scrollbar-width:thin;scrollbar-color:#387b91 #081a25}
@@ -879,9 +880,22 @@ function applyIssue(button,issue){
  button.classList.remove("issue-warn","issue-critical");
  if(issue.level){button.classList.add(issue.level===2?"issue-critical":"issue-warn");button.title=issue.label;button.setAttribute("aria-label",button.textContent+" — "+issue.label);}
 }
+let previousCreditSample=null,previousCreditSampleTime=0,creditTrend=0;
+function financeStatus(element,trend){element.classList.toggle("finance-positive",trend>0);element.classList.toggle("finance-negative",trend<0);element.classList.toggle("finance-neutral",trend===0);}
 function render(){
 if(!s.maintenance)initializeManagement();refreshShortcutBadges();const researchIcon=$("openResearchHeader"),researchBusy=!!s.researchActive,researchWaiting=s.researchQueue.length;researchIcon.classList.toggle("research-active",researchBusy);researchIcon.classList.toggle("research-ready",(s.researchNotice||0)>0);researchIcon.title="Research Lab"+(researchBusy?" • Research in progress":"")+" • "+researchWaiting+" queued"+((s.researchNotice||0)>0?" • "+s.researchNotice+" completed":"");researchIcon.setAttribute("aria-label",researchIcon.title);$("researchQueueBadge").textContent=researchWaiting>99?"99+":String(researchWaiting);$("researchQueueBadge").hidden=researchWaiting===0;const eventShortcut=$("openEvents");eventShortcut.classList.toggle("incident-warning",!!s.eventActive);eventShortcut.classList.toggle("incident-critical",!!s.eventActive&&s.eventType==="thermal");eventShortcut.title=s.eventActive?"Active "+s.eventType+" incident in Rack "+(s.eventRack+1):"Sysadmin Events";eventShortcut.setAttribute("aria-label",eventShortcut.title);refreshSchedulingAnalytics();$("workloadTitleLabel").textContent="WORKLOAD MIX • L"+researchTier("scheduling")+"/3";$("workloadMixLabel").textContent="CPU "+workloadMix()[0]+"% • GPU "+workloadMix()[1]+"% • Hybrid "+workloadMix()[2]+"%";const mix=workloadMix(),barX=30,barW=250;let offset=0;for(const [id,value] of [["workloadCPUBar",mix[0]],["workloadGPUBar",mix[1]],["workloadHybridBar",mix[2]]]){const seg=$(id);seg.setAttribute("x",barX+offset*barW/100);seg.setAttribute("width",value*barW/100);offset+=value;}if(!s.researchUnlocks)s.researchUnlocks={cpu:0};reconcileHardwareHealth();refreshHardwareTransaction();if(!$("researchModal").hidden&&(!lastResearchPaint||performance.now()-lastResearchPaint>350)){lastResearchPaint=performance.now();updateResearchProgress();for(const button of $("researchProjects").querySelectorAll("button[data-tech]")){const key=button.dataset.tech,jobs=[...runningResearch(),...s.researchQueue].filter(j=>j.key===key),next=jobs.length?jobs.at(-1).tier+1:researchTier(key),cost=RESEARCH_PATHS[key].prices[next];button.disabled=cost===undefined||s.credits<cost||s.maintenance.bankrupt||s.researchQueue.length>=3;}}if(s.maintenance.bankrupt)showGameOver();
 $("credits").textContent="$"+s.credits.toFixed(2);$("bill").textContent="$"+s.credits.toFixed(2);$("income").textContent="$"+((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(gpuTotal()/gpuJobSeconds(),gpuTotal()?Math.min(effectiveIngress()*.35,gpuTotal()*2.5):0)*.75)).toFixed(2);$("tokens").textContent=((s.completed*5+s.gpuCompleted*8)).toLocaleString();
+const payrollPerSecond=s.maintenance?(s.maintenance.employees.reduce((v,level)=>v+(staffTypes[level]?.salary||0),0)+s.maintenance.people.reduce((v,p)=>v+(Number(p.salary)||0),0)+s.maintenance.salespeople.reduce((v,p)=>v+(Number(p.salary)||0),0)):0;
+const currentIncome=((Math.min(effectiveIngress(),ramRate(),s.cores/duration())*.5*(1+s.contract*.1)+Math.min(gpuTotal()/gpuJobSeconds(),gpuTotal()?Math.min(effectiveIngress()*.35,gpuTotal()*2.5):0)*.75));
+financeStatus($("income"),currentIncome>payrollPerSecond+.005?1:currentIncome<payrollPerSecond-.005?-1:0);
+$("income").title="Estimated gross income $"+currentIncome.toFixed(2)+"/s • payroll $"+payrollPerSecond.toFixed(2)+"/s";
+const now=performance.now();
+if(!s.paused&&!setupPending&&(previousCreditSample===null||now-previousCreditSampleTime>=1500)){
+ if(previousCreditSample!==null){const delta=s.credits-previousCreditSample;creditTrend=delta>.01?1:delta<-.01?-1:0;}
+ previousCreditSample=s.credits;previousCreditSampleTime=now;
+}
+financeStatus($("credits"),creditTrend);
+$("credits").title="Balance "+(creditTrend>0?"increasing":creditTrend<0?"decreasing":"stable")+" over last sample";
 $("queue").textContent=s.queue.length.toLocaleString();$("completed").textContent=s.completed.toLocaleString();$("coreCount").textContent=s.cores;$("clockLevel").textContent=selectedHardware().clock;
 const currentPower=rackPowerFactor(selectedRack),currentCooling=rackThermalFactor(selectedRack),perf=currentPower*currentCooling,installed=rackForBoard(selectedBoard)===selectedRack;
 const hasCompute=installed&&(ownedOn(selectedBoard)>0||selectedHardware().gpu>0);
