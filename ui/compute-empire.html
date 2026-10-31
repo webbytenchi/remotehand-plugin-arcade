@@ -1100,6 +1100,13 @@ function applyIssue(button,issue){
 }
 let previousCreditSample=null,previousCreditSampleTime=0,creditTrend=0;
 function financeStatus(element,trend){element.classList.toggle("finance-positive",trend>0);element.classList.toggle("finance-negative",trend<0);element.classList.toggle("finance-neutral",trend===0);}
+function compactRamNumber(n){
+ const value=Math.max(0,Math.floor(Number(n)||0));
+ if(value<10000)return value.toLocaleString("en-US");
+ const units=[[1e12,"T"],[1e9,"B"],[1e6,"M"],[1e3,"K"]];
+ for(const [scale,suffix] of units){if(value>=scale){const scaled=value/scale;const digits=scaled<10?2:scaled<100?1:0;const factor=10**digits;const truncated=Math.floor(scaled*factor+1e-9)/factor;return String(truncated)+suffix;}}
+ return value.toLocaleString("en-US");
+}
 function render(){
 document.body.classList.toggle("hardware-controls-hidden",hardwareControlsHidden);
 updateActiveContractDescriptions();
@@ -1129,7 +1136,14 @@ $("healthLabel").textContent=networkIssue&&!statusReason?"NET FAULT • 50% INGR
 $("healthLabel").setAttribute("fill",tint);$("healthDot").setAttribute("fill",tint);
 $("healthBox").setAttribute("stroke",tint);$("healthBox").setAttribute("fill",state==="ONLINE"?"#0b3129":state==="DEGRADED"?"#38291b":"#391c25");
 $("boardClockLabel").textContent="CLOCK L"+selectedHardware().clock+" • "+(2*Math.pow(1.25,selectedHardware().clock-1)).toFixed(2)+" GHz";
-$("qLabel").textContent="SHARED "+s.queue.length.toLocaleString()+" • "+Math.round(liveCpuPerSecondByBoard[selectedBoard]||0).toLocaleString()+"/s";
+const ramQueueLabel=$("qLabel"),ramQueueCount=s.queue.length,ramDispatch=Math.round(liveCpuPerSecondByBoard[selectedBoard]||0);
+ramQueueLabel.textContent="SHARED "+compactRamNumber(ramQueueCount)+" • "+compactRamNumber(ramDispatch)+"/s";
+ramQueueLabel.setAttribute("font-size","11");
+ramQueueLabel.setAttribute("aria-label","Shared CPU queue "+ramQueueCount.toLocaleString()+", selected board dispatch "+ramDispatch.toLocaleString()+" per second");
+let ramQueueTitle=ramQueueLabel.querySelector("title");if(!ramQueueTitle){ramQueueTitle=document.createElementNS(NS,"title");ramQueueLabel.append(ramQueueTitle);}
+ramQueueTitle.textContent="Shared CPU queue: "+ramQueueCount.toLocaleString()+" requests • Board dispatch: "+ramDispatch.toLocaleString()+"/s";
+const ramQueueFitWidth=119;let ramQueueFont=11;
+while(ramQueueFont>8&&ramQueueLabel.getComputedTextLength()>ramQueueFitWidth){ramQueueFont-=.5;ramQueueLabel.setAttribute("font-size",String(ramQueueFont));}
 $("cpuLabel").textContent=installed?(statusReason||s.cores+" TOTAL CORES • "+(Number.isFinite(duration())?1/duration():0).toFixed(2)+" REQ/S/CORE"):"EMPTY RACK — INSTALL A BOARD";
 const capCPU=s.cores/duration(),capRAM=ramRate(),input=effectiveIngress();
 const limiting=Math.min(capCPU,capRAM,input);
