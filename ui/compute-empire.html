@@ -1286,7 +1286,21 @@ window.addEventListener("pagehide",save);
 // advances simulation without requiring visible rendering or sound.
 const FRAME_INTERVAL_MS=50;
 let last=0,lastSimulatedAt=Date.now(),catchingUp=false,tabHiddenAt=0,tabHiddenSnapshot=null,pendingTabReport=null;
+// Stop obsolete game instances after Arcade replaces this document.
+const gameRoot=document.getElementById("rig");
+let gameDisposed=false;
+function disposeComputeEmpire(){
+ if(gameDisposed)return;
+ gameDisposed=true;
+ try{save();}catch(error){console.warn("Compute Empire shutdown save failed",error);}
+ try{if(ambientOsc){ambientOsc.stop();ambientOsc.disconnect();ambientOsc=null;}}catch{}
+ try{if(audioContext){void audioContext.close().catch(()=>{});audioContext=null;audioBus=null;}}catch{}
+}
+window.__computeEmpireDispose=disposeComputeEmpire;
+window.addEventListener("pagehide",disposeComputeEmpire,{once:true});
 function loop(t){
+ if(gameDisposed)return;
+ if(document.getElementById("rig")!==gameRoot){disposeComputeEmpire();return;}
  requestAnimationFrame(loop);
  if(last&&t-last<FRAME_INTERVAL_MS)return;
  try{
@@ -1343,6 +1357,6 @@ document.addEventListener("pointerup",event=>{
  arcadeDismiss(press.target);
 },true);
 document.addEventListener("pointercancel",()=>{backdropPress=null;},true);
-$("returnToArcade").onclick=()=>{save();if(typeof window.__arcadeReturnHome==="function")window.__arcadeReturnHome();};load();if(!s.maintenance)initializeManagement();replenishOffers();if(!companyReady)showCompanySetup();requestAnimationFrame(loop);
+$("returnToArcade").onclick=()=>{save();if(typeof window.__arcadeReturnHome==="function"){disposeComputeEmpire();window.__arcadeReturnHome();}};load();if(!s.maintenance)initializeManagement();replenishOffers();if(!companyReady)showCompanySetup();requestAnimationFrame(loop);
 })();
 </script></body></html>
