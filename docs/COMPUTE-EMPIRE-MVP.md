@@ -779,3 +779,9 @@ Papa noticed RAM box `QUEUE 33 • 4/s` differs from footer `RAM 8 dispatch/s`. 
 - Footer reports `BOARD RAM CAPACITY` for the selected motherboard. A board without RAM has 0/s capacity and 0/s observed dispatch even if other boards continue.
 - CPU and GPU waiting queues remain shared across the empire; labels say `SHARED` to avoid implying board-local backlog. Switching boards does not delete or reassign queued work.
 - No save, contract, or economic model changes. Standalone/embedded exact parity checked. Windows acceptance pending. Game 7107556; embedded 739a330. Draft PR #1 remains unmerged.
+
+
+### Queue label sizing and no-CPU overflow observation — 2026-11-01
+- RAM `SHARED N • Y/s` label now uses `font-size=11`, matching the GPU Accelerator shared queue label, so long values fit the box. Standalone game a62839c and embedded sync 9d2ead6; exact parity validated before commit. Windows visual acceptance pending.
+- Source inspection: CPU queue is capped at 10,000, GPU queue at 5,000 and hybrid queue at 5,000. New arrivals are not enqueued when their queue is full; currently these overflow discards are not counted in `droppedRequests`, which counts ingress drops. With all CPU cores removed, GPU-only processing may continue independently while CPU and CPU-dependent hybrid jobs cannot progress. Avoid claiming CPU overflow is reflected in DROPPED.
+- Suggested future feature, not implemented: track queue-overflow drops by job type, include appropriate status/reporting, and test offline accounting. No simulation or save changes made in this typography fix.
