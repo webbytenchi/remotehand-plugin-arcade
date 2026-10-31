@@ -1196,7 +1196,7 @@ function audioTone(freq,duration=.10,type="sine",volume=.4,delay=0,toFreq=null){
 }
 // Short, rate-limited dispatch tones. More jobs produce a denser rhythm without overlapping voices.
 function audioProcessing(kind,board){
- if(board!==selectedBoard||rackForBoard(board)!==selectedRack)return;
+ if(catchingUp||document.hidden||board!==selectedBoard||rackForBoard(board)!==selectedRack)return;
  if(!audioSettings.enabled||!audioSettings.effects||s.paused||s.maintenance?.bankrupt)return;
  if(kind==="cpu"){if(!audioSettings.cpuProcessing)return;const now=performance.now();if(now-lastCpuSound<145)return;lastCpuSound=now;audioTone(510,.065,"triangle",.18,0,620);}
  else if(kind==="gpu"){if(!audioSettings.gpuProcessing)return;const now=performance.now();if(now-lastGpuSound<205)return;lastGpuSound=now;audioTone(245,.105,"sawtooth",.13,0,190);}
@@ -1244,20 +1244,34 @@ $("audioPreview").onclick=()=>{audioPlay("contract");};
 document.addEventListener("click",e=>{if(e.target?.closest?.("button")&&e.target.id!=="audioPreview")audioPlay("click");});
 let konamiIndex=0;const konami=["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
 document.addEventListener("keydown",e=>{if(e.target&&["INPUT","TEXTAREA"].includes(e.target.tagName))return;const key=e.key.length===1?e.key.toLowerCase():e.key;konamiIndex=key===konami[konamiIndex]?konamiIndex+1:key===konami[0]?1:0;if(konamiIndex===konami.length){konamiIndex=0;$("devCredits").click();}});
-document.addEventListener("visibilitychange",()=>{last=performance.now();if(document.hidden)save();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
 window.addEventListener("pagehide",save);
-// Keep animation-frame scheduling cheap: the simulation and SVG/DOM render need
-// only 20 updates/s, not a full repaint on every 60/120/144 Hz display frame.
-const FRAME_INTERVAL_MS=50;
-let last=0;
+// Dockview/WebView can suspend requestAnimationFrame on inactive tabs.
+// Accumulate wall-clock time, not animation-frame time, so switching panels
+// advances simulation without requiring visible rendering or sound.
+const FRAME_INTERVAL_MS=50, MAX_TAB_CATCHUP_SECONDS=300;
+let last=0,lastSimulatedAt=Date.now(),catchingUp=false;
 function loop(t){
  requestAnimationFrame(loop);
  if(last&&t-last<FRAME_INTERVAL_MS)return;
  try{
-  if(last&&!setupPending)step(Math.min(.1,(t-last)/1000));
+  const now=Date.now(),elapsed=Math.max(0,Math.min(MAX_TAB_CATCHUP_SECONDS,(now-lastSimulatedAt)/1000));
+  lastSimulatedAt=now;
+  if(!setupPending&&!s.paused){
+   catchingUp=document.hidden||elapsed>.25;
+   // Small increments preserve CPU/GPU job timing, incidents, contracts and payroll.
+   for(let remaining=elapsed;remaining>.00001;){
+    const dt=Math.min(.1,remaining);
+    step(dt);
+    remaining-=dt;
+    if(s.paused||s.maintenance?.bankrupt)break;
+   }
+   catchingUp=false;
+  }
   last=t;
-  render();
+  if(!document.hidden)render();
  }catch(error){
+  catchingUp=false;
   console.error("Compute Empire frame error:",error);
   $("runStatus").textContent="SIMULATION ERROR: "+error.message;
   last=t;
