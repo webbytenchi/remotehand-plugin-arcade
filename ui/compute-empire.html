@@ -96,6 +96,7 @@ main{max-width:1740px;margin:0 auto;padding:10px 12px 14px}
 :where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog)::-webkit-scrollbar-track{background:#081a25;border-radius:8px}
 :where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog)::-webkit-scrollbar-thumb{background:#387b91;border-radius:8px;border:1px solid #102b37}
 :where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog)::-webkit-scrollbar-thumb:hover{background:#57bad0}
+.diagram-hover-tooltip{position:fixed;z-index:10000;max-width:320px;padding:8px 11px;border:1px solid #4ea5bc;border-radius:7px;background:#102d3c;color:#d5f7fa;font:12px/1.45 Consolas,monospace;box-shadow:0 5px 18px #0009;pointer-events:none;white-space:normal}.diagram-hover-tooltip[hidden]{display:none}
 body,body *{user-select:none;-webkit-user-select:none}
 input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-select:text!important}
 @media(max-width:680px){.rack-sidebar{height:auto;min-height:0;max-height:42vh}}
@@ -185,11 +186,11 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 </g>
 <g id="workloadWidget"><rect x="18" y="43" width="274" height="57" rx="6" fill="#0a2b3b" stroke="#307d90"/><text id="workloadTitleLabel" x="30" y="60" fill="#a1e9ee" font-size="12">INCOMING WORKLOAD MIX</text><text id="workloadMixLabel" x="30" y="76" fill="#8dd6ea" font-size="11">CPU 50% • GPU 35% • Hybrid 15%</text><rect x="30" y="84" width="250" height="8" rx="4" fill="#173b4b"/><g id="workloadBoardSegments"><rect id="workloadCPUBar" x="30" y="84" width="125" height="8" rx="3" fill="#2bbbd3"/><rect id="workloadGPUBar" x="155" y="84" width="87.5" height="8" fill="#9f87ed"/><rect id="workloadHybridBar" x="242.5" y="84" width="37.5" height="8" rx="3" fill="#41c99a"/></g><rect id="workloadOpenArea" x="18" y="43" width="274" height="57" rx="6" fill="transparent" role="button" tabindex="0" aria-label="Open workload scheduling settings"/></g><g id="hardwareHoverAreas"></g><g id="hardwareControls"></g>
 <!-- Top-layer transparent hit areas keep hover descriptions reachable above live SVG text. -->
-<rect x="174" y="121" width="130" height="84" rx="9" fill="transparent" pointer-events="all"><title>QUEUE OVERFLOW — Requests are lost when CPU, GPU, or Hybrid queues reach capacity. Reset clears lifetime overflow counters only.</title></rect>
-<rect x="865" y="89" width="115" height="119" rx="8" fill="transparent" pointer-events="all"><title>BILLING — Revenue earned from successfully completed processing work and contracts.</title></rect>
+<rect id="overflowHoverTarget" x="174" y="121" width="130" height="84" rx="9" fill="transparent" pointer-events="all" aria-label="QUEUE OVERFLOW — Requests are lost when CPU, GPU, or Hybrid queues reach capacity. Reset clears lifetime overflow counters only."/>
+<rect id="billingHoverTarget" x="865" y="89" width="115" height="119" rx="8" fill="transparent" pointer-events="all" aria-label="BILLING — Revenue earned from successfully completed processing work and contracts."/>
 <g id="resetOverflowDrops" role="button" tabindex="0" aria-label="Reset overflow total" style="cursor:pointer;pointer-events:all"><title>Reset CPU, GPU and Hybrid queue overflow totals</title><rect x="284" y="179" width="16" height="16" rx="4" fill="#472735" stroke="#ff8a89" pointer-events="all"/><text x="292" y="191" text-anchor="middle" font-size="12" fill="#ffd0c9" pointer-events="none">↻</text></g>
 <g id="resetIngressDrops" role="button" tabindex="0" aria-label="Reset total dropped requests" style="cursor:pointer;pointer-events:all"><title>Reset lifetime dropped requests</title><rect x="120" y="214" width="19" height="19" rx="4" fill="#10384a" stroke="#4ac9db" pointer-events="all"/><text x="129.5" y="228" text-anchor="middle" fill="#8cf3ed" font-size="13" pointer-events="none">↻</text></g>
-</svg><div id="flowLegend" aria-label="Flow color legend"><span><i style="background:#45d9f3"></i>CPU requests</span><span><i style="background:#aa83f6"></i>GPU work</span><span><i style="background:#ffc04d"></i>Waiting</span><span><i style="background:#54f2ab"></i>Completed</span><span id="runStatus" role="status" aria-live="polite">Simulation starting…</span></div>
+</svg><div id="diagramHoverTooltip" class="diagram-hover-tooltip" role="tooltip" hidden></div><div id="flowLegend" aria-label="Flow color legend"><span><i style="background:#45d9f3"></i>CPU requests</span><span><i style="background:#aa83f6"></i>GPU work</span><span><i style="background:#ffc04d"></i>Waiting</span><span><i style="background:#54f2ab"></i>Completed</span><span id="runStatus" role="status" aria-live="polite">Simulation starting…</span></div>
 </section></div>
 <div class="expansion">
 <div class="subsystem" id="ingressPanel" hidden>INGRESS <strong id="ingressStats">6 req/s</strong><p>Controls arrival throughput and visibly queues waiting requests.</p><button id="ingressBuy"></button></div>
@@ -1368,6 +1369,22 @@ $("claimContract").onclick=()=>{};
 $("resetIngressDrops").addEventListener("click",()=>{$("dropResetModal").hidden=false;$("dropResetCancel").focus();});
 $("resetIngressDrops").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("dropResetModal").hidden=false;$("dropResetCancel").focus();}});
 $("dropResetCancel").onclick=()=>{$("dropResetModal").hidden=true;};
+const diagramHoverTooltip=$("diagramHoverTooltip");
+for(const [targetId,description] of [
+ ["overflowHoverTarget","QUEUE OVERFLOW — New requests are rejected when CPU (10,000), GPU (5,000), or Hybrid (5,000) queues are full. Reset clears lifetime overflow counters only."],
+ ["billingHoverTarget","BILLING — Revenue earned from successfully completed processing work and contracts."]
+]){
+ const target=$(targetId);
+ target.addEventListener("pointerenter",event=>{diagramHoverTooltip.textContent=description;diagramHoverTooltip.hidden=false;moveDiagramTooltip(event);});
+ target.addEventListener("pointermove",moveDiagramTooltip);
+ target.addEventListener("pointerleave",()=>{diagramHoverTooltip.hidden=true;});
+}
+function moveDiagramTooltip(event){
+ if(diagramHoverTooltip.hidden)return;
+ const width=diagramHoverTooltip.offsetWidth,height=diagramHoverTooltip.offsetHeight;
+ diagramHoverTooltip.style.left=Math.max(8,Math.min(event.clientX+14,window.innerWidth-width-8))+"px";
+ diagramHoverTooltip.style.top=Math.max(8,Math.min(event.clientY+16,window.innerHeight-height-8))+"px";
+}
 $("resetOverflowDrops").addEventListener("click",()=>{$("overflowResetModal").hidden=false;$("overflowResetCancel").focus();});
 $("resetOverflowDrops").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("overflowResetModal").hidden=false;$("overflowResetCancel").focus();}});
 $("overflowResetCancel").onclick=()=>{$("overflowResetModal").hidden=true;};
