@@ -356,6 +356,61 @@ function managedParts(){
  return out;
 }
 function repairPart(p){const health=ownHealth(p.type,p.index,p.part),fee=Math.ceil((100-health)*p.purchase/100);if(health>=100||!spendCredits(fee,"parts"))return;setHealth(p.type,p.index,p.part,100);recordEvent("Player repaired "+p.name+" for $"+fee);managementRefreshAt=-1;schematicRefresh=-1;save();render();}
+// Whole-topology resale uses cumulative historical tier prices, not next-upgrade prices.
+const resaleTotal=(base,count)=>Array.from({length:Math.max(0,count)},(_,i)=>price(base,i)).reduce((a,b)=>a+b,0);
+function boardResaleDetails(b){
+ const h=s.boardHardware[b],cores=ownedOn(b),slot=s.boardSlots[b];
+ const parts=[["Motherboard",price(600,Math.max(0,b-1))],["CPU cores ("+cores+")",resaleTotal(30,cores)],["RAM ("+h.ram+")",resaleTotal(35,h.ram)],["GPU cards ("+h.gpu+")",resaleTotal(75,h.gpu)],["Clock upgrades ("+(h.clock-1)+")",Array.from({length:Math.max(0,h.clock-1)},(_,i)=>Math.round(45*Math.pow(1.7,i))).reduce((a,v)=>a+v,0)]];
+ return {parts,total:parts.reduce((a,p)=>a+p[1],0),label:"Board "+(b+1)+" (Rack "+(Math.floor(slot/2)+1)+")"};
+}
+function rackResaleDetails(r){
+ const boards=s.boardSlots.map((slot,b)=>Math.floor(slot/2)===r?b:-1).filter(b=>b>=0);
+ const h=s.rackHardware[r],boardParts=boards.map(b=>boardResaleDetails(b));
+ const parts=[["Rack",price(3000,Math.max(0,r-1))],["Power supplies ("+h.power+")",resaleTotal(90,h.power)],["Radiator fans ("+h.cooling+")",resaleTotal(40,h.cooling)],...boardParts.map(p=>[p.label+" and contents",p.total])];
+ return {parts,total:parts.reduce((a,p)=>a+p[1],0),label:"Rack "+(r+1),boards};
+}
+function removeBoardContents(b){
+ const gpuOffset=s.boardHardware.slice(0,b).reduce((sum,h)=>sum+h.gpu,0),gpuCount=s.boardHardware[b].gpu;
+ const coreIds=s.coreBoards.map((board,i)=>board===b?i:-1).filter(i=>i>=0);
+ if(s.eventActive){
+  const incidentCore=s.eventType==="cpuReseat"&&coreIds.includes(s.eventTarget);
+  const incidentGpu=s.eventType==="gpuReseat"&&s.eventTarget>=gpuOffset&&s.eventTarget<gpuOffset+gpuCount;
+  if(incidentCore||incidentGpu){s.eventActive=false;s.eventType="";s.eventTarget=-1;s.eventCooldown=0;s.eventNext=45+Math.random()*140;}
+  else if(s.eventType==="cpuReseat")s.eventTarget-=coreIds.filter(i=>i<s.eventTarget).length;
+  else if(s.eventType==="gpuReseat"&&s.eventTarget>=gpuOffset+gpuCount)s.eventTarget-=gpuCount;
+ }
+ for(const i of coreIds.reverse()){s.coreBoards.splice(i,1);s.coreSlots.splice(i,1);s.active.splice(i,1);s.maintenance.cores.splice(i,1);s.cores--;}
+ for(let i=0;i<s.coreBoards.length;i++)if(s.coreBoards[i]>b)s.coreBoards[i]--;
+ s.gpuActive.splice(gpuOffset,gpuCount);s.gpuSources.splice(gpuOffset,gpuCount);
+ s.boardSlots.splice(b,1);s.boardHardware.splice(b,1);s.boardFractions.splice(b,1);s.maintenance.boards.splice(b,1);s.boards--;
+ s.dispatchCursor=0;
+ selectedBoard=Math.max(0,Math.min(selectedBoard>=b?selectedBoard-1:selectedBoard,s.boards-1));
+}
+function sellTopology(kind,index){
+ if(s.maintenance?.bankrupt)return;
+ const last=kind==="rack"?s.racks<=1:s.boards<=1;
+ if(last)return;
+ const details=kind==="rack"?rackResaleDetails(index):boardResaleDetails(index);
+ const refund=Math.round(details.total*.5);
+ const description="Sell the entire "+details.label+" including all installed hardware.\n"+details.parts.map(([name,value])=>name+": $"+value.toLocaleString()).join("\n")+"\nTotal original tier value: $"+details.total.toLocaleString()+"\n50% refund: $"+refund.toLocaleString()+"\nAny active workloads on removed equipment will be lost; contracts remain active.";
+ const allowed=()=>!s.maintenance.bankrupt&&(kind==="rack"?s.racks>1&&index<s.racks:s.boards>1&&index<s.boards);
+ beginHardwareTransaction("sell",details.label,description,()=>{
+  if(!allowed())return;
+  if(kind==="rack"){
+   const boards=rackResaleDetails(index).boards.sort((a,b)=>b-a);
+   for(const board of boards)removeBoardContents(board);
+   s.rackHardware.splice(index,1);s.maintenance.racks.splice(index,1);s.racks--;
+   for(let b=0;b<s.boardSlots.length;b++)if(s.boardSlots[b]>=2*(index+1))s.boardSlots[b]-=2;
+   if(s.eventActive){if(s.eventRack===index){s.eventActive=false;s.eventType="";s.eventTarget=-1;s.eventCooldown=0;s.eventNext=45+Math.random()*140;}else if(s.eventRack>index)s.eventRack--;}
+   selectedRack=Math.max(0,Math.min(index,s.racks-1));
+  }else removeBoardContents(index);
+  selectedRack=Math.floor(s.boardSlots[selectedBoard]/2);
+  s.credits+=refund;s.gpuSources.length=gpuTotal();s.gpuActive.length=gpuTotal();
+  s.activeContract=s.activeContracts[0]||null;
+  recordEvent("Sold "+details.label+" with contents for $"+refund);
+  navigationSignature="";schematicRefresh=-1;managementRefreshAt=-1;save();render();
+ },()=>refund,allowed);
+}
 function sellPart(p,confirmed=false){if(s.maintenance.bankrupt)return;
  const value=Math.round(p.cost*.5);
  if(!confirmed&&!confirm("Sell "+p.name+" for $"+value+"? Processing may stop."))return;
@@ -1207,6 +1262,7 @@ if(signature!==navigationSignature){
    const meta=document.createElement("span");meta.textContent=ownedOn(b)+"/"+coreCapacity()+" CPU cores";info.append(meta);
    btn.append(thumb,info);btn.setAttribute("aria-pressed",String(b===selectedBoard));applyIssue(btn,boardIssue(b));navRefs.boards.push({button:btn,index:b});
    btn.onclick=()=>{selectedBoard=b;selectedRack=Math.floor(s.boardSlots[b]/2);navigationSignature="";render();};actions.append(btn);
+   if(s.boards>1){const sell=document.createElement("button");sell.type="button";sell.textContent="Sell Board "+(b+1)+" + contents";sell.title="Itemized 50% resale";sell.onclick=()=>sellTopology("board",b);actions.append(sell);}
  }
  if(emptySlot!==undefined){
    const info=document.createElement("span");info.textContent="EMPTY SLOT • ";
@@ -1230,6 +1286,7 @@ if(signature!==navigationSignature){
  const count=document.createElement("span");count.textContent=s.boardSlots.filter(v=>Math.floor(v/2)===rack).length+"/2 motherboards";
  info.append(name,count);btn.append(icon,info);applyIssue(btn,rackIssue(rack));navRefs.racks.push({button:btn,index:rack});
   btn.setAttribute("aria-pressed",String(rack===selectedRack));btn.onclick=()=>{selectedRack=rack;const first=s.boardSlots.findIndex(slot=>Math.floor(slot/2)===rack);if(first>=0)selectedBoard=first;navigationSignature="";render();};topology.append(btn);
+  if(s.racks>1){const sell=document.createElement("button");sell.type="button";sell.textContent="Sell Rack "+(rack+1)+" + contents";sell.title="Itemized 50% resale";sell.onclick=()=>sellTopology("rack",rack);topology.append(sell);}
  }
  if(s.racks<researchLimit("racks")){
  const add=document.createElement("button");add.type="button";
