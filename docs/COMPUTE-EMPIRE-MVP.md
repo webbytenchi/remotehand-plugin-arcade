@@ -805,3 +805,7 @@ Papa noticed RAM box `QUEUE 33 • 4/s` differs from footer `RAM 8 dispatch/s`. 
 - User approved separating OVERFLOW from RAM/QUEUE in the schematic. OVERFLOW is now its own red upper panel at x174 y121 with live loss/s and lifetime overflow total; RAM/QUEUE moved to lower open area x174 y283 (no changes to hardware or queues). Ingress panel remains at x18; existing PSU/source icons unchanged.
 - New independent red ingress→overflow lane and capped red packet animation for rejected live jobs; cyan ingress→RAM and RAM→CPU routes are rerouted to the lower panel. Queue dots are moved into the gap above RAM; empty-slot overlay follows RAM. GPU routing remains unchanged.
 - Game commits 743d944 and 0b915f5; embedded sync 483f403 and d7e3e79. Source parity verified during edits. Windows build/visual and animation acceptance pending; Draft PR #1 remains unmerged, no tag/release.
+
+
+### Overflow and RAM layout correction — 2026-11-01
+After Windows visual testing, shortened the OVERFLOW box to 84 SVG units, removed duplicated overflow text from INGRESS, moved RAM health and repair controls to the lower RAM panel, and positioned the ten yellow queue markers below RAM. Code commit c33fa97; embedded sync e50ff32. Saved game and queue processing unchanged. Windows acceptance pending, Draft PR #1 unmerged.
