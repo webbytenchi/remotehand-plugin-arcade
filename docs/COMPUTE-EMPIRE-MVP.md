@@ -684,3 +684,7 @@ Simulation advances for up to 24 hours per absence; elapsed time beyond the maxi
 
 ## Windows acceptance checkpoint — 2026-10-31
 Papa confirmed: Compute Empire restores after RemoteHand tab switching; credits and processed tokens advance during absence; explicit `← Arcade` navigation works; Welcome Back report works; and detached Arcade Home ↔ Compute Empire navigation retains styling with updated RemoteHand host. RemoteHand popout CSS fix merged through host PR #30, commit `ef39abdda45029935cc69f533ed9964880938dac`, test tag `v1.3.8-popout-test.1`, Windows EXE/ZIP/SHA staged and verified locally. RemoteHand public release on hold pending extended testing. Arcade Draft PR #1 on `emma/compute-empire-core-prototype` remains unmerged and unreleased. Full 24-hour offline simulation and outstanding incident variants still need extended acceptance. Keep saved games intact.
+
+## Compact live-board status heading — 2026-10-31
+
+The active-pipeline/bottleneck hint now shares the `LIVE BOARD DIAGRAM` heading row, above the separator, instead of occupying a separate row below it. The SVG board begins immediately below the heading, reclaiming vertical space. CSS permits the message to wrap on narrow screens. Standalone `ui/compute-empire.html` commit `2a1668c` and synchronized embedded `ui/index.html` commit `399e6a5` were read back with exact embedded parity verified. Windows visual acceptance is pending; no gameplay, save, or SVG geometry change. Arcade Draft PR #1 remains unmerged and unreleased.
