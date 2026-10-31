@@ -100,6 +100,11 @@ main{max-width:1740px;margin:0 auto;padding:10px 12px 14px}
 .diagram-help-bubble{visibility:hidden;pointer-events:none}
 .diagram-help-target:hover .diagram-help-bubble,.diagram-help-target:focus .diagram-help-bubble{visibility:visible}
 .diagram-help-target:hover>.diagram-help-hit,.diagram-help-target:focus>.diagram-help-hit{stroke:#8aeedb;stroke-width:1.5}
+/* Hardware hotspots may cover just the readable center; frame the actual component instead. */
+.diagram-help-target.hardware-help-target>.diagram-help-hit{stroke:none}
+.diagram-help-target.hardware-help-target:hover>.diagram-help-hit,.diagram-help-target.hardware-help-target:focus>.diagram-help-hit{stroke:none}
+.diagram-help-outline{fill:none;stroke:#8aeedb;stroke-width:1.5;visibility:hidden;pointer-events:none}
+.hardware-help-target:hover>.diagram-help-outline,.hardware-help-target:focus>.diagram-help-outline{visibility:visible}
 body,body *{user-select:none;-webkit-user-select:none}
 input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-select:text!important}
 @media(max-width:680px){.rack-sidebar{height:auto;min-height:0;max-height:42vh}}
@@ -673,8 +678,11 @@ function renderHardwareControls(){
  };
  const hover=(kind,x,y,w,h,heading)=>{const [defaultHeading,line1,line2,tipX,tipY,tipWidth]=helpCopy[kind],title=heading||defaultHeading,key=[kind,title,x,y,w,h].join("|");activeHoverKeys.add(key);
   if(Array.from(hoverLayer.children).some(area=>area.dataset.hoverKey===key))return;
-  const area=node("g",{"class":"diagram-help-target",tabindex:0,"aria-label":title+" — "+line1+" "+line2});area.dataset.hoverKey=key;
+  const area=node("g",{"class":"diagram-help-target hardware-help-target",tabindex:0,"aria-label":title+" — "+line1+" "+line2});area.dataset.hoverKey=key;
   area.append(node("rect",{"class":"diagram-help-hit",x,y,width:w,height:h,rx:4,fill:"transparent","pointer-events":"all"}));
+   const frame=kind==="cpu"?[x-2,compactCores()?y-12:y-24,69,compactCores()?44:88,6]:
+    ({clock:[411,334,204,38,7],ram:[174,239,130,103,9],ingress:[18,121,129,153,9],gpu:[792,310,165,161,10],power:[18,380,129,69,8],cooling:[725,89,119,141,9]})[kind];
+   area.append(node("rect",{"class":"diagram-help-outline",x:frame[0],y:frame[1],width:frame[2],height:frame[3],rx:frame[4]}));
   const bubble=node("g",{"class":"diagram-help-bubble",transform:"translate("+tipX+","+tipY+")","pointer-events":"none"});
   bubble.append(node("rect",{width:tipWidth,height:65,rx:8,fill:"#102d3c",stroke:"#4ea5bc","stroke-width":1.5}));
   for(const [i,message] of [title,line1,line2].entries())bubble.append(node("text",{x:12,y:[20,39,55][i],fill:i===0?"#e3fcff":"#d5f7fa","font-size":i===0?13:11,...(i===0?{"font-weight":"bold"}:{})},message));
