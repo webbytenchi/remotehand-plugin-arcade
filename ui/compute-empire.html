@@ -731,8 +731,21 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
       s.workloadPreset=(x.workloadPreset==="Custom"||x.workloadPreset==="Auto"||Object.hasOwn(WORKLOAD_PRESETS,x.workloadPreset))?x.workloadPreset:"Balanced";s.autoMix=Array.isArray(x.autoMix)&&x.autoMix.length===3&&x.autoMix.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&x.autoMix.reduce((a,b)=>a+b,0)===100?x.autoMix:[50,35,15];s.autoTick=0;s.customMix=Array.isArray(x.customMix)&&x.customMix.length===3&&x.customMix.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&x.customMix.reduce((a,b)=>a+b,0)===100?x.customMix:[50,35,15];s.hybridQueue=Array.isArray(x.hybridQueueJobs)?x.hybridQueueJobs.slice(0,10000).map(v=>v&&typeof v==="object"&&[0,1,2].includes(v.sourceType)?{id:v.id,sourceType:v.sourceType,contractId:v.contractId??null}:0):Array.from({length:Math.min(10000,Math.max(0,Math.floor(x.hybridQueueCount||0)))},(_,i)=>-1-i);s.hybridArrival=Number.isFinite(x.hybridArrival)?x.hybridArrival:0;
       s.researchUnlocks=x.researchUnlocks&&typeof x.researchUnlocks==="object"?{...x.researchUnlocks}:{cpu:s.research>=2?3:s.research>=1?2:1};
       for(const key of Object.keys(RESEARCH_PATHS))if(!Number.isInteger(s.researchUnlocks[key]))s.researchUnlocks[key]=0;
-      initializeManagement(x);reconcileHardwareHealth();s.researchActive=validResearchJob(x.researchActive)?{...x.researchActive}:null;s.researchParallel=Array.isArray(x.researchParallel)?x.researchParallel.filter(validResearchJob).slice(0,2):[];s.researchQueue=Array.isArray(x.researchQueue)?x.researchQueue.filter(validResearchJob).slice(0,5):[];startWaitingResearch();s.researchNotice=Math.floor(valid(x.researchNotice,0,999));s.paused=!!x.paused; if(typeof x.savedAt==="number"&&!s.paused){advanceResearch(Math.min(MAX_OFFLINE_SECONDS,Math.max(0,(Date.now()-x.savedAt)/1000)));}
-      if(typeof x.savedAt==="number"&&!s.activeContracts.length)offlineResume(x);
+      initializeManagement(x);reconcileHardwareHealth();s.researchActive=validResearchJob(x.researchActive)?{...x.researchActive}:null;s.researchParallel=Array.isArray(x.researchParallel)?x.researchParallel.filter(validResearchJob).slice(0,2):[];s.researchQueue=Array.isArray(x.researchQueue)?x.researchQueue.filter(validResearchJob).slice(0,5):[];startWaitingResearch();s.researchNotice=Math.floor(valid(x.researchNotice,0,999));s.paused=!!x.paused;
+      // Recreated plugin iframes restore the last saved empire. Replay elapsed
+      // time through the normal simulation, including active contracts.
+      if(typeof x.savedAt==="number"&&!s.paused&&!s.maintenance?.bankrupt){
+        const elapsed=Math.min(300,Math.max(0,(Date.now()-x.savedAt)/1000));
+        catchingUp=true;
+        try {
+          for(let remaining=elapsed;remaining>.00001;){
+            const dt=Math.min(.1,remaining);
+            step(dt);
+            remaining-=dt;
+            if(s.paused||s.maintenance?.bankrupt)break;
+          }
+        } finally {catchingUp=false;}
+      }
       save();
     }
   }catch(e){console.warn("Save restore unavailable",e);}
