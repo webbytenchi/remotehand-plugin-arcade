@@ -300,7 +300,7 @@ function initializeManagement(x={}){
   logs:Array.isArray(x.maintenance?.logs)?x.maintenance.logs.slice(-2000):[],
   expenses:valid(x.maintenance?.expenses,0,1e12),wages:valid(x.maintenance?.wages,0,1e12),
   parts:valid(x.maintenance?.parts,0,1e12),expenseFraction:valid(x.maintenance?.expenseFraction,0,.9999),
-  incidentDelay:valid(x.maintenance?.incidentDelay,0,10000),workSoundElapsed:0,failedAttempts:Math.floor(valid(x.maintenance?.failedAttempts,0,1e9)),debtTimer:valid(x.maintenance?.debtTimer,0,10000),
+  incidentDelay:valid(x.maintenance?.incidentDelay,0,10000),incidentWorkerId:x.maintenance?.incidentWorkerId??null,workSoundElapsed:0,failedAttempts:Math.floor(valid(x.maintenance?.failedAttempts,0,1e9)),debtTimer:valid(x.maintenance?.debtTimer,0,10000),
   bankrupt:Boolean(x.maintenance?.bankrupt),
   playSeconds:valid(x.maintenance?.playSeconds,0,1e9),resignFraction:valid(x.maintenance?.resignFraction,0,1),roundSaved:Boolean(x.maintenance?.roundSaved),roundReport:x.maintenance?.roundReport||null
  };
@@ -399,18 +399,21 @@ const amount=wages+utility;m.expenses+=amount;m.wages+=wages;s.credits-=amount;
  if(s.eventActive&&(m.employees.length||m.people.length)){
   m.incidentDelay+=dt;m.workSoundElapsed=(m.workSoundElapsed||0)+dt;
   if(m.workSoundElapsed>=7){m.workSoundElapsed=0;audioPlay("working");}
-  const staff=[...m.employees.map(id=>({...staffTypes[id],name:staffTypes[id].name})),...m.people].sort((a,b)=>a.response-b.response),worker=staff[0];
+  const staff=[...m.employees.map((id,i)=>({...staffTypes[id],name:staffTypes[id].name,id:"legacy-"+i})),...m.people];
+  // Assign one technician per incident, rotating by fewest attempts; retain assigned worker until resolved.
+  let worker=staff.find(p=>String(p.id)===String(m.incidentWorkerId));
+  if(!worker){worker=staff.sort((a,b)=>((a.incidentsFixed||0)+(a.incidentsFailed||0))-((b.incidentsFixed||0)+(b.incidentsFailed||0))||a.response-b.response)[0];m.incidentWorkerId=worker.id;m.incidentDelay=0;}
   if(m.incidentDelay>=worker.response&&s.credits>=75){
    s.credits-=75;m.parts+=75;m.expenses+=75;m.incidentDelay=0;m.workSoundElapsed=0;
    if(Math.random()<worker.failChance){
-    m.failedAttempts++;if(worker.id)worker.incidentsFailed=(worker.incidentsFailed||0)+1;recordEvent(worker.name+" failed to repair "+s.eventType+" in Rack "+(s.eventRack+1)+" ($75 lost; retry pending)");
+    m.failedAttempts++;if(worker.id&&!String(worker.id).startsWith("legacy-"))worker.incidentsFailed=(worker.incidentsFailed||0)+1;recordEvent(worker.name+" failed to repair "+s.eventType+" in Rack "+(s.eventRack+1)+" ($75 lost; retry pending)");
     audioPlay("repairFail");
    }else{
-    if(worker.id)worker.incidentsFixed=(worker.incidentsFixed||0)+1;recordEvent(worker.name+" resolved "+s.eventType+" in Rack "+(s.eventRack+1)+" ($75)");
-    audioPlay("repairSuccess");s.eventActive=false;s.eventCooldown=0;s.eventNext=45+Math.random()*140;s.incidents++;
+    if(worker.id&&!String(worker.id).startsWith("legacy-"))worker.incidentsFixed=(worker.incidentsFixed||0)+1;recordEvent(worker.name+" resolved "+s.eventType+" in Rack "+(s.eventRack+1)+" ($75)");
+    audioPlay("repairSuccess");m.incidentWorkerId=null;s.eventActive=false;s.eventCooldown=0;s.eventNext=45+Math.random()*140;s.incidents++;
    }
   }
- }else {m.incidentDelay=0;m.workSoundElapsed=0;}
+ }else {m.incidentDelay=0;m.workSoundElapsed=0;m.incidentWorkerId=null;}
 }
 let managementRefreshAt=-1;
 let schematicRefresh=-1;
