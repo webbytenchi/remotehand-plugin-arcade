@@ -806,6 +806,7 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
       s.researchUnlocks=x.researchUnlocks&&typeof x.researchUnlocks==="object"?{...x.researchUnlocks}:{cpu:s.research>=2?3:s.research>=1?2:1};
       for(const key of Object.keys(RESEARCH_PATHS))if(!Number.isInteger(s.researchUnlocks[key]))s.researchUnlocks[key]=0;
       initializeManagement(x);reconcileHardwareHealth();s.researchActive=validResearchJob(x.researchActive)?{...x.researchActive}:null;s.researchParallel=Array.isArray(x.researchParallel)?x.researchParallel.filter(validResearchJob).slice(0,2):[];s.researchQueue=Array.isArray(x.researchQueue)?x.researchQueue.filter(validResearchJob).slice(0,5):[];startWaitingResearch();s.researchNotice=Math.floor(valid(x.researchNotice,0,999));s.paused=!!x.paused;
+      normalizeIncidentTarget();
       // Recreated plugin iframes restore the last saved empire. Replay elapsed
       // time through the normal simulation, including active contracts.
       if(typeof x.savedAt==="number"&&!s.paused&&!s.maintenance?.bankrupt){
