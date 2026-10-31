@@ -716,8 +716,13 @@ function offlineStep(dt){
  const gpuRate=Array.from({length:gpuTotal()},(_,i)=>gpuOperational(i)?Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu))/gpuJobSeconds():0).reduce((a,b)=>a+b,0);
  const totalCpu=Math.min(cpuArrivals+s.queue.length,Math.max(0,cpuRate*dt));
  const totalGpu=Math.min(gpuArrivals+s.gpuQueue.length,Math.max(0,gpuRate*dt));
- s.queue.length=Math.min(10000,Math.max(0,Math.round(s.queue.length+cpuArrivals-totalCpu)));
- s.gpuQueue.length=Math.min(5000,Math.max(0,Math.round(s.gpuQueue.length+gpuArrivals-totalGpu)));
+ const cpuBacklog=Math.min(10000,Math.max(0,Math.round(s.queue.length+cpuArrivals-totalCpu)));
+ const gpuBacklog=Math.min(5000,Math.max(0,Math.round(s.gpuQueue.length+gpuArrivals-totalGpu)));
+ // Preserve real queue entries; never introduce sparse arrays that break live dispatch.
+ if(s.queue.length>cpuBacklog)s.queue.splice(0,s.queue.length-cpuBacklog);
+ while(s.queue.length<cpuBacklog)s.queue.push({id:++s.nextId,sourceType:0,contractId:null});
+ if(s.gpuQueue.length>gpuBacklog)s.gpuQueue.splice(0,s.gpuQueue.length-gpuBacklog);
+ while(s.gpuQueue.length<gpuBacklog)s.gpuQueue.push({id:++s.nextId,sourceType:0,contractId:null});
  const cpuDone=Math.floor(totalCpu+(s.offlineCpuFraction||0));
  const gpuDone=Math.floor(totalGpu+(s.offlineGpuFraction||0));
  s.offlineCpuFraction=totalCpu+(s.offlineCpuFraction||0)-cpuDone;
