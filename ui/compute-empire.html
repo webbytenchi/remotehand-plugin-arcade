@@ -430,10 +430,11 @@ function upgradeCost(id){
  if(id==="buyPower")return price(90,Math.max(0,selectedUtility().power-1));
  return costCore();
 }
+function transactionChange(label){const h=selectedHardware(),u=selectedUtility();if(label==="RAM")return "Current: "+(h.ram>0?4+4*h.ram:0)+" GB → next: "+(8+4*h.ram)+" GB (+4 GB).";if(label==="GPU")return "Current: "+h.gpu+" GPU → next: "+(h.gpu+1)+" GPU (+1).";if(label==="PSU")return "Current: level "+u.power+" → next: level "+(u.power+1)+" (+1).";if(label==="Radiator")return "Current: cooling level "+u.cooling+" → next: level "+(u.cooling+1)+" (+1).";if(label==="Clock Level")return "Current: level "+h.clock+" → next: level "+(h.clock+1)+" (+1).";if(label==="Ingress")return "Current: "+ingressCapacity()+" req/s → next: "+(ingressCapacity()+4)+" req/s (+4 req/s).";if(label.startsWith("CPU core"))return "Current: "+s.cores+" cores → next: "+(s.cores+1)+" cores (+1).";return "";}
 function beginHardwareTransaction(kind,label,description,operation,amount,allowed){
  pendingHardwareTransaction={kind,operation,amount,allowed};
  $("hardwareTransactionTitle").textContent=(kind==="sell"?"Sell / downgrade ":"Install / upgrade ")+label;
- $("hardwareTransactionDetails").textContent=description+(kind==="sell"?" Selling may reduce throughput or take this board/rack offline.":" The upgrade increases this component's capacity or level.");
+ $("hardwareTransactionDetails").textContent=description+(kind==="sell"?" Selling may reduce throughput or take this board/rack offline.":" "+transactionChange(label));
  $("hardwareTransactionAmount").textContent=(kind==="sell"?"You receive: $":"Upgrade cost: $")+amount().toLocaleString();
  $("hardwareTransactionModal").hidden=false;refreshHardwareTransaction();$("hardwareTransactionCancel").focus();
 }
@@ -754,7 +755,7 @@ const contractDemand=c=>c?.reqPerSecond||(CONTRACT_TIERS[c?.tier]?.req??18);
 const incomingDemand=()=>s.backgroundTraffic+s.activeContracts.reduce((total,c)=>total+contractDemand(c),0);
 const effectiveIngress=()=>Math.min(incomingDemand(),ingressCapacity()*(s.eventActive&&s.eventType==="network"?.5:1));
 const ingressDroppedRate=()=>Math.max(0,incomingDemand()-ingressCapacity()*(s.eventActive&&s.eventType==="network"?.5:1));
-const CONTRACT_NAMES=["Website Hosting","Desktop Analytics","Mobile Game Backend","Rendering Service","Online Store","AI Processing","Streaming Platform","Cloud Backup"];
+const CONTRACT_NAMES=["Website Hosting","Desktop Analytics","Mobile Game Backend","Rendering Service","Online Store","AI Processing","Streaming Platform","Cloud Backup","Inventory Sync","Photo Gallery CDN","Payment Gateway","Log Aggregation","Video Transcoding","Realtime Chat","Document Indexing","Recommendation Engine","Weather API","IoT Telemetry","Research Simulation","Image Classification","Backup Verification","Database Hosting","Multiplayer Lobby","Search Index","Media Archive"];
 const SOURCE_NAMES=["Internet","Desktop","Mobile"];
 const contractBonus=()=>s.activeContracts.reduce((sum,c)=>sum+c.reward,0);
 const contractTarget=()=>s.activeContract?Math.max(1,s.activeContract.cpu+s.activeContract.gpu):1;
@@ -766,7 +767,7 @@ function newOffer(preferredTier){
  const tier=preferredTier??[3,3,0,0,1,2,4][Math.floor(Math.random()*7)];
  const small=tier===3, name=small?["Small Website Hosting","Personal Backup","Starter Blog","Tiny API Hosting"][Math.floor(Math.random()*4)]:CONTRACT_NAMES[Math.floor(Math.random()*CONTRACT_NAMES.length)];
  const source=Math.floor(Math.random()*3),scale={3:1,0:2,1:5,2:11,4:18}[tier],total=Math.round((30+Math.random()*50)*scale);
- const gpuShare=small?0:name.includes("Rendering")||name.includes("AI")?.65:.2+Math.random()*.3;
+ const gpuShare=small?0:/Rendering|AI |Video Transcoding|Research Simulation|Image Classification/.test(name)?.65:.2+Math.random()*.3;
  const gpu=Math.round(total*gpuShare),cpu=total-gpu,reward=Math.max(65,Math.round((cpu*.9+gpu*2.4)*(1+tier*.13)*(source===2?1.1:1)));
  const config=CONTRACT_TIERS[tier];const reqPerSecond=small?2+Math.floor(Math.random()*4):config.req;
  return {id:Date.now()+"-"+Math.floor(Math.random()*1e9),name,source,cpu,gpu,cpuDone:0,gpuDone:0,reward,tier,reqPerSecond,maxDropPercent:config.drop,received:0,dropped:0};
@@ -812,7 +813,7 @@ if(!Number.isFinite(s.ramFraction))s.ramFraction=0;
 if(!Number.isFinite(s.dispatchCursor))s.dispatchCursor=0;
 optimizeWorkloadMix(dt);
 s.backgroundTrafficTimer+=dt;while(s.backgroundTrafficTimer>=5){s.backgroundTrafficTimer-=5;s.backgroundTraffic=1+Math.floor(Math.random()*15);}
-const arrivals=effectiveIngress(),mix=workloadMix();s.droppedFraction+=ingressDroppedRate()*dt;const newlyDropped=Math.floor(s.droppedFraction);s.droppedFraction-=newlyDropped;s.droppedRequests+=newlyDropped;contractTraffic(dt);
+const arrivals=effectiveIngress(),mix=workloadMix();s.droppedFraction+=ingressDroppedRate()*dt;const newlyDropped=Math.floor(s.droppedFraction);s.droppedFraction-=newlyDropped;s.droppedRequests+=newlyDropped;contractTraffic(dt);if(newlyDropped>0&&s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particle(140,203,159,224,"#ff6573");
 if(!Array.isArray(s.sourcePulse))s.sourcePulse=[0,0,0];
 s.sourcePulse=s.sourcePulse.map(v=>Math.max(0,v-dt));if(!Array.isArray(s.sourceCooldown))s.sourceCooldown=[0,0,0];s.sourceCooldown=s.sourceCooldown.map(v=>Math.max(0,v-dt));
 const newSource=()=>{const roll=Math.random()*incomingDemand();let position=s.backgroundTraffic,selected=null;for(const c of s.activeContracts){position+=contractDemand(c);if(roll<position){selected=c;break;}}const sourceType=selected?selected.source:Math.floor(Math.random()*3);if(s.sourceCooldown[sourceType]<=0){s.sourcePulse[sourceType]=0.35;s.sourceCooldown[sourceType]=1.0+Math.random()*.5;}return {id:++s.nextId,sourceType,contractId:selected?.id??null};};
@@ -833,9 +834,9 @@ for(let rack=0;rack<s.racks;rack++){
  const fanPower=fans>0?8+fans*4:0;
  const equipmentPower=Math.max(0,draw-fanPower);
  const generatedHeat=8+equipmentPower*.09+32*cpuUtil+24*gpuUtil;
- const effectiveFans=Math.max(0,fans)*healthRate(s.maintenance?.racks[rack]?.cooling??100);
- const coolingMultiplier=1/(1+0.17*effectiveFans);
  const thermalFault=s.eventActive&&s.eventType==="thermal"&&rack===s.eventRack;
+ const effectiveFans=thermalFault?0:Math.max(0,fans)*healthRate(s.maintenance?.racks[rack]?.cooling??100);
+ const coolingMultiplier=1/(1+0.17*effectiveFans);
  const target=Math.max(ambient,Math.min(110,ambient+generatedHeat*coolingMultiplier+(thermalFault?22:0)));
  s.rackHardware[rack].heat=Math.max(25,Math.min(110,s.rackHardware[rack].heat+(target-s.rackHardware[rack].heat)*Math.min(1,dt*.27)));
 }
