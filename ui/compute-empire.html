@@ -974,13 +974,16 @@ const price=(base,level)=>Math.round(base*Math.pow(1.6,level));
 const duration=()=>boardDuration(selectedBoard),costCore=(board=selectedBoard)=>Math.round(30*Math.pow(1.6,Math.max(0,ownedOn(board)))),costClock=()=>Math.round(45*Math.pow(1.7,selectedHardware().clock-1));
 function particleRoute(points,color){if(catchingUp)return;if(s.particles.length<140)s.particles.push({points,color,t:0});}
 function particle(x,y,x2,y2,color){if(catchingUp)return;if(s.particles.length<140)s.particles.push({x,y,x2,y2,color,t:0});}
-let liveDispatchSeconds=0,liveCpuStarts=0,liveGpuStarts=0,liveCpuPerSecond=0,liveGpuPerSecond=0;
+let liveDispatchSeconds=0,liveCpuStarts=0,liveGpuStarts=0;
+let liveCpuStartsByBoard={},liveGpuStartsByBoard={},liveCpuPerSecondByBoard={},liveGpuPerSecondByBoard={};
 function updateLiveDispatchRates(dt){
  liveDispatchSeconds+=dt;
  if(liveDispatchSeconds>=1){
-  liveCpuPerSecond=liveCpuStarts/liveDispatchSeconds;
-  liveGpuPerSecond=liveGpuStarts/liveDispatchSeconds;
+  liveCpuPerSecondByBoard={};liveGpuPerSecondByBoard={};
+  for(const [board,count] of Object.entries(liveCpuStartsByBoard))liveCpuPerSecondByBoard[board]=count/liveDispatchSeconds;
+  for(const [board,count] of Object.entries(liveGpuStartsByBoard))liveGpuPerSecondByBoard[board]=count/liveDispatchSeconds;
   liveDispatchSeconds=0;liveCpuStarts=0;liveGpuStarts=0;
+  liveCpuStartsByBoard={};liveGpuStartsByBoard={};
  }
 }
 function step(dt){audioAmbientUpdate(dt);
@@ -1042,9 +1045,10 @@ while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
  const queued=pick(hybrid?s.hybridQueue:s.queue);s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*(hybrid?1.5:1)*rackPowerFactor(rackForBoard(coreBoard(chosen))),rateFactor:1,hybrid,id:typeof queued==="object"?queued.id:queued,sourceType:typeof queued==="object"?queued.sourceType:0,contractId:typeof queued==="object"?queued.contractId??null:null};
  if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(chosen)===selectedBoard)particle(322,177,389+(coreSlot(chosen)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(chosen)/4)*(compactCores()?49:102),"#50cbff");
  if(coreBoard(chosen)===selectedBoard&&rackForBoard(coreBoard(chosen))===selectedRack)audioProcessing("cpu",coreBoard(chosen));permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;liveCpuStarts++;
+ liveCpuStartsByBoard[coreBoard(chosen)]=(liveCpuStartsByBoard[coreBoard(chosen)]||0)+1;
 }
 for(let i=0;i<gpuTotal();i++){if(s.gpuActive[i]&&gpuOperational(i)){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;countContractJob("gpu",s.gpuSources[i]?.sourceType??s.gpuSources[i]??0,s.gpuSources[i]?.contractId);s.gpuSources[i]=null;s.credits+=0.75;if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[957,382],[988,382],[988,228],[922,228],[922,208]],"#57e5a4");}}
-if(!s.gpuActive[i]&&s.gpuQueue.length&&gpuOperational(i)){const gpuJob=s.gpuQueue.shift();s.gpuSources[i]=typeof gpuJob==="object"?{sourceType:gpuJob.sourceType,contractId:gpuJob.contractId??null}:0;s.gpuActive[i]=gpuJobSeconds()/Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu));liveGpuStarts++;if(gpuOwner(i)===selectedBoard&&rackForBoard(gpuOwner(i))===selectedRack)audioProcessing("gpu",gpuOwner(i));if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[147,177],[163,177],[163,397],[793,397],[812,381]],"#b49fff");}}
+if(!s.gpuActive[i]&&s.gpuQueue.length&&gpuOperational(i)){const gpuJob=s.gpuQueue.shift();s.gpuSources[i]=typeof gpuJob==="object"?{sourceType:gpuJob.sourceType,contractId:gpuJob.contractId??null}:0;s.gpuActive[i]=gpuJobSeconds()/Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu));liveGpuStarts++;liveGpuStartsByBoard[gpuOwner(i)]=(liveGpuStartsByBoard[gpuOwner(i)]||0)+1;if(gpuOwner(i)===selectedBoard&&rackForBoard(gpuOwner(i))===selectedRack)audioProcessing("gpu",gpuOwner(i));if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[147,177],[163,177],[163,397],[793,397],[812,381]],"#b49fff");}}
 for(let source=0;source<3;source++){const el=$("origin"+["Web","Desktop","Mobile"][source]);if(el){el.setAttribute("opacity",s.sourcePulse[source]>0?"1":".72");const rect=el.children[0];if(rect){rect.setAttribute("stroke",s.sourcePulse[source]>0?"#acffde":"#317e99");rect.setAttribute("stroke-width",s.sourcePulse[source]>0?"3":"1");rect.setAttribute("fill",s.sourcePulse[source]>0?"#1c9b7b":"#0b2c3d");}}}
 for(const p of s.particles)p.t+=dt/.5;s.particles=s.particles.filter(p=>p.t<1);
 s.eventCooldown+=dt;
@@ -1125,7 +1129,7 @@ $("healthLabel").textContent=networkIssue&&!statusReason?"NET FAULT • 50% INGR
 $("healthLabel").setAttribute("fill",tint);$("healthDot").setAttribute("fill",tint);
 $("healthBox").setAttribute("stroke",tint);$("healthBox").setAttribute("fill",state==="ONLINE"?"#0b3129":state==="DEGRADED"?"#38291b":"#391c25");
 $("boardClockLabel").textContent="CLOCK L"+selectedHardware().clock+" • "+(2*Math.pow(1.25,selectedHardware().clock-1)).toFixed(2)+" GHz";
-$("qLabel").textContent="QUEUE "+s.queue.length.toLocaleString()+" • "+Math.round(liveCpuPerSecond).toLocaleString()+"/s";
+$("qLabel").textContent="SHARED "+s.queue.length.toLocaleString()+" • "+Math.round(liveCpuPerSecondByBoard[selectedBoard]||0).toLocaleString()+"/s";
 $("cpuLabel").textContent=installed?(statusReason||s.cores+" TOTAL CORES • "+(Number.isFinite(duration())?1/duration():0).toFixed(2)+" REQ/S/CORE"):"EMPTY RACK — INSTALL A BOARD";
 const capCPU=s.cores/duration(),capRAM=ramRate(),input=effectiveIngress();
 const limiting=Math.min(capCPU,capRAM,input);
@@ -1176,7 +1180,7 @@ $("ramStats").textContent=(selectedHardware().ram>0?4*selectedHardware().ram+4:0
 $("thermalStats").textContent="Rack "+(selectedRack+1)+" • "+selectedUtility().heat.toFixed(0)+"°C • cooling L"+selectedUtility().cooling+(thermalFactor()<1?" THROTTLED":"");
 $("gpuStats").textContent="Board "+(selectedBoard+1)+" • "+selectedHardware().gpu+" GPU • "+s.gpuCompleted+" jobs done";
 $("gpuLabel").textContent=selectedHardware().gpu?selectedHardware().gpu+" GPU • "+Array.from({length:gpuTotal()},(_,i)=>i).filter(i=>gpuOwner(i)===selectedBoard&&!gpuEnabled(i)).length+" THROTTLED":"LOCKED • 0 CARDS";
-$("gpuQueueLabel").textContent="QUEUE "+s.gpuQueue.length.toLocaleString()+" • "+Math.round(liveGpuPerSecond).toLocaleString()+"/s";
+$("gpuQueueLabel").textContent="SHARED "+s.gpuQueue.length.toLocaleString()+" • "+Math.round(liveGpuPerSecondByBoard[selectedBoard]||0).toLocaleString()+"/s";
 $("ramLabel").textContent="RAM "+(selectedHardware().ram>0?4*selectedHardware().ram+4:0)+" GB";
 $("heatLabel").textContent="THERMAL "+selectedUtility().heat.toFixed(0)+"°C";$("throttleLabel").textContent=thermalFactor()<1?"THROTTLED":"";
 $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
@@ -1262,7 +1266,7 @@ $("emptyRackOverlay").setAttribute("visibility",hasBoard?"hidden":"visible");
 if(!$("managementPanel").hidden&&(managementRefreshAt<0||s.maintenance.playSeconds-managementRefreshAt>=4||navigationSignature==="")&&$("hiringView").hidden)renderManagement();
 if(schematicRefresh<0||s.maintenance.playSeconds-schematicRefresh>=2||navigationSignature===""){renderHardwareControls();schematicRefresh=s.maintenance.playSeconds;}
 const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
-$("runStatus").textContent=s.maintenance.bankrupt?"BANKRUPT — Start New Empire to play again":s.paused?"⏸ PAUSED — select Resume to restart processing":statusReason?statusReason+" • Other racks continue processing":"● RUNNING • "+s.active.filter((job,i)=>job&&coreEnabled(i)).length+" cores busy • RAM CAPACITY "+ramRate()+"/s";
+$("runStatus").textContent=s.maintenance.bankrupt?"BANKRUPT — Start New Empire to play again":s.paused?"⏸ PAUSED — select Resume to restart processing":statusReason?statusReason+" • Other racks continue processing":"● RUNNING • "+s.active.filter((job,i)=>job&&coreEnabled(i)).length+" cores busy • BOARD RAM CAPACITY "+boardRamRate(selectedBoard)+"/s";
 const signature=[selectedRack,selectedBoard,s.boards,s.racks,s.cores,s.boardSlots.join(","),s.coreBoards.join(",")].join(":");
 if(signature!==navigationSignature){
  navigationSignature=signature;navRefs.boards=[];navRefs.racks=[];navRefs.install=null;navRefs.addRack=null;
