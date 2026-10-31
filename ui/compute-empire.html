@@ -991,7 +991,7 @@ $("ingressLabel").textContent=Math.round(incomingDemand())+"/"+Math.round(ingres
 $("ramStats").textContent=(selectedHardware().ram>0?4*selectedHardware().ram+4:0)+" GB • Board "+(selectedBoard+1)+" • "+boardRamRate(selectedBoard)+" req/s";
 $("thermalStats").textContent="Rack "+(selectedRack+1)+" • "+selectedUtility().heat.toFixed(0)+"°C • cooling L"+selectedUtility().cooling+(thermalFactor()<1?" THROTTLED":"");
 $("gpuStats").textContent="Board "+(selectedBoard+1)+" • "+selectedHardware().gpu+" GPU • "+s.gpuCompleted+" jobs done";
-$("gpuLabel").textContent=selectedHardware().gpu?selectedHardware().gpu+" GPU(S) • "+s.gpuActive.filter((v,i)=>v&&gpuOwner(i)===selectedBoard&&gpuOperational(i)).length+" BUSY • "+Array.from({length:gpuTotal()},(_,i)=>i).filter(i=>gpuOwner(i)===selectedBoard&&!gpuEnabled(i)).length+" THROTTLED":"LOCKED • 0 CARDS";
+$("gpuLabel").textContent=selectedHardware().gpu?selectedHardware().gpu+" GPU • "+Array.from({length:gpuTotal()},(_,i)=>i).filter(i=>gpuOwner(i)===selectedBoard&&!gpuEnabled(i)).length+" THROTTLED":"LOCKED • 0 CARDS";
 $("gpuQueueLabel").textContent="GPU QUEUE "+s.gpuQueue.length;
 $("ramLabel").textContent="RAM "+(selectedHardware().ram>0?4*selectedHardware().ram+4:0)+" GB";
 $("heatLabel").textContent="THERMAL "+selectedUtility().heat.toFixed(0)+"°C";$("throttleLabel").textContent=thermalFactor()<1?"THROTTLED":"";
