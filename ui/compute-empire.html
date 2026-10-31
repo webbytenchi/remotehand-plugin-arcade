@@ -745,9 +745,9 @@ function offlineStep(dt){
  if(s.backgroundTrafficTimer>=5){s.backgroundTrafficTimer%=5;s.backgroundTraffic=1+Math.floor(Math.random()*15);}
  if(!s.eventActive){s.eventCooldown+=dt;if(s.eventCooldown>=s.eventNext){
   s.eventActive=true;s.eventCooldown=0;s.eventRack=Math.floor(Math.random()*s.racks);
-  const types=["thermal","network","psu","fan1","fan2","cpuReseat","gpuReseat"];
-  s.eventType=types.filter(t=>!t.startsWith("gpu")||gpuTotal()>0)[Math.floor(Math.random()*(gpuTotal()>0?7:6))];
-  s.eventTarget=-1;recordEvent("Incident detected: "+s.eventType+" in Rack "+(s.eventRack+1));
+  const incident=chooseIncident(s.eventRack);
+  s.eventType=incident.type;s.eventTarget=incident.target;
+  recordEvent("Incident detected: "+s.eventType+" in Rack "+(s.eventRack+1));
  }}
  operateManagement(dt);
  s.maintenance.playSeconds=Math.max(0,s.maintenance.playSeconds);
@@ -813,6 +813,7 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
         const simulated=replayAwayTime(actual);
         showAwayReport(actual,simulated,before);
       }
+      normalizeIncidentTarget();
       save();
     }
   }catch(e){console.warn("Save restore unavailable",e);}
@@ -979,16 +980,40 @@ if(!s.eventActive&&s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventActive
 operateManagement(dt);s.saveTime+=dt;if(s.saveTime>5){save();s.saveTime=0;}
 }
 function node(name,attrs,content){let e=document.createElementNS(NS,name);for(let [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(content!==undefined)e.textContent=content;return e;}
+function incidentCandidates(type,rack){
+ if(type==="cpuReseat")return s.coreBoards.map((b,i)=>rackForBoard(b)===rack?i:-1).filter(i=>i>=0);
+ if(type==="gpuReseat")return Array.from({length:gpuTotal()},(_,i)=>rackForBoard(gpuOwner(i))===rack?i:-1).filter(i=>i>=0);
+ if(type==="fan1"||type==="fan2")return Array.from({length:Math.max(0,s.rackHardware[rack]?.cooling||0)},(_,i)=>i);
+ return [];
+}
+function chooseIncident(rack){
+ const types=["thermal","network","psu"];
+ if((s.rackHardware[rack]?.cooling||0)>=1)types.push("fan1","fan1");
+ if((s.rackHardware[rack]?.cooling||0)>=2)types.push("fan2");
+ if(incidentCandidates("cpuReseat",rack).length)types.push("cpuReseat","cpuReseat");
+ if(incidentCandidates("gpuReseat",rack).length)types.push("gpuReseat","gpuReseat");
+ const type=types[Math.floor(Math.random()*types.length)],candidates=incidentCandidates(type,rack);
+ return {type,target:candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:-1};
+}
+function normalizeIncidentTarget(){
+ if(!s.eventActive)return;
+ const candidates=incidentCandidates(s.eventType,s.eventRack);
+ if(candidates.length&&!candidates.includes(s.eventTarget))s.eventTarget=candidates[Math.floor(Math.random()*candidates.length)];
+}
 function boardIssue(b){
  const rack=rackForBoard(b),h=s.boardHardware[b],u=s.rackHardware[rack];
- if(s.eventActive&&s.eventRack===rack&&(s.eventType==="psu"||s.eventType==="thermal"))return {level:2,label:"Active "+s.eventType+" fault"};
+ if(s.eventActive&&s.eventRack===rack){
+  if(s.eventType==="cpuReseat"&&s.coreBoards[s.eventTarget]===b)return {level:2,label:"CPU reseat required"};
+  if(s.eventType==="gpuReseat"&&gpuOwner(s.eventTarget)===b)return {level:2,label:"GPU reseat required"};
+  if(["psu","thermal","fan1","fan2"].includes(s.eventType))return {level:2,label:"Active "+s.eventType+" fault"};
+ }
  if(u.power===0||u.cooling===0||h.ram===0||(ownedOn(b)>0&&rackPowerFactor(rack)===0))return {level:1,label:"Hardware installation required"};
  if(rackPowerFactor(rack)<.99||u.heat>85)return {level:2,label:"Power shortage or severe overheating"};
  if(u.heat>72)return {level:1,label:"High temperature"};
  return {level:0,label:"Nominal"};
 }
 function rackIssue(r){
- if(s.eventActive&&s.eventRack===r&&s.eventType==="network")return {level:2,label:"Active network fault"};
+ if(s.eventActive&&s.eventRack===r)return {level:2,label:"Active "+s.eventType+" fault"};
  let level=0,label="Nominal";
  for(let b=0;b<s.boards;b++)if(rackForBoard(b)===r){const issue=boardIssue(b);if(issue.level>level){level=issue.level;label=issue.label;}}
  return {level,label};
