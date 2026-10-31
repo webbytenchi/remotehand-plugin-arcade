@@ -849,3 +849,7 @@ Corrected the purple Ingress→GPU path to exit Ingress at x147/y237, turn at x1
 
 ### Ingress to RAM fine adjustment — 2026-11-01
 Moved only the cyan INGRESS→RAM horizontal segment from y214 to y218 (4 SVG units lower), preserving top-center RAM destination y239. Its CPU request particle waypoints match. Standalone a977523, embedded 18ee81b, parity verified. Windows acceptance pending; no other routes or gameplay changes.
+
+
+### Overflow inlet centered — 2026-11-01
+Moved only red INGRESS→OVERFLOW horizontal route from y157 to y163, matching the vertical center of OVERFLOW (top 121, height 84). Animated overflow particle inlet follows. Game d775da2, embedded c73d070, exact content parity verified; Windows acceptance pending. Other routes and gameplay unchanged; Draft PR #1 unmerged.
