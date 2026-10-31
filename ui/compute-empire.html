@@ -388,12 +388,13 @@ function removeBoardContents(b){
 }
 function sellTopology(kind,index){
  if(s.maintenance?.bankrupt)return;
- const last=kind==="rack"?s.racks<=1:s.boards<=1;
+ const last=kind==="rack"?s.racks<=1||s.boards<=s.boardSlots.filter(slot=>Math.floor(slot/2)===index).length:s.boards<=1;
  if(last)return;
  const details=kind==="rack"?rackResaleDetails(index):boardResaleDetails(index);
  const refund=Math.round(details.total*.5);
  const description="Sell the entire "+details.label+" including all installed hardware.\n"+details.parts.map(([name,value])=>name+": $"+value.toLocaleString()).join("\n")+"\nTotal original tier value: $"+details.total.toLocaleString()+"\n50% refund: $"+refund.toLocaleString()+"\nAny active workloads on removed equipment will be lost; contracts remain active.";
- const allowed=()=>!s.maintenance.bankrupt&&(kind==="rack"?s.racks>1&&index<s.racks:s.boards>1&&index<s.boards);
+ const allowed=()=>!s.maintenance.bankrupt&&(kind==="rack"?s.racks>1&&index<s.racks&&s.boards>s.boardSlots.filter(slot=>Math.floor(slot/2)===index).length:s.boards>1&&index<s.boards);
+ $("hardwareTransactionDetails").style.whiteSpace="pre-line";
  beginHardwareTransaction("sell",details.label,description,()=>{
   if(!allowed())return;
   if(kind==="rack"){
