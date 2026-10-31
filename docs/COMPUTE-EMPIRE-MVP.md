@@ -757,3 +757,6 @@ Papa reported sold board/rack topology not persisting after reload. Confirmed lo
 
 ## November 1 incident marker vertical alignment
 Papa accepted board/rack sale persistence and requested incident dots be moved from upper-right to middle-right to avoid conflict with small PSU-style minus controls. Updated shared `.board-card.issue-* :after` / `.rack-card.issue-* :after` styling (actual selectors without space) from top:10px to top:50%; transform:translateY(-50%). Preserves glowing warning/critical colors and sale button placement. Standalone game 1438997, embedded 954ce28, exact source parity verified. Windows visual acceptance pending. Draft PR #1 unmerged, no release.
+
+## November 1 hardware controls visibility toggle
+Papa requested a switch between Reset and Pause to hide/show the numerous hardware `+` / `−` buttons. Added `hardwareVisibilityToggle` in header with active pressed state and label switching. Default controls visible, toggle hides all SVG `.hardware-control` upgrade/sell elements and sidebar `.topology-sale-minus` actions via `#rig.hardware-controls-hidden` CSS, preserving game state and incident markers. This is view-only (does not pause or change hardware); resets to shown on new page load. Game f975af3, embedded 9e35c63, exact source parity checked. Windows visual acceptance pending; Draft PR #1 unmerged.
