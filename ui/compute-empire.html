@@ -41,7 +41,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 .expansion h3{color:#6eeaf1}.expansion button:not(:disabled),.subsystem button:not(:disabled),.below button:not(:disabled){border-color:#4298ab}
 .fan-rotor{transform-box:fill-box;transform-origin:center}
 
-.topology-sale-card{position:relative;min-width:0;width:100%}.topology-sale-card>.board-card,.topology-sale-card>.rack-card{width:100%;padding-right:48px!important}.topology-sale-minus{position:absolute;right:9px;top:9px;z-index:2;min-width:30px;width:30px;height:30px;padding:0;line-height:1;font-size:20px;color:#ffb2a6;border:1px solid #cd786e;border-radius:6px;background:#3b242c}.topology-sale-minus:hover:not(:disabled){background:#72343b}.topology-sale-minus:disabled{opacity:.35}
+.topology-sale-card{display:flex;align-items:center;gap:6px;min-width:0;width:100%}.topology-sale-card>.board-card,.topology-sale-card>.rack-card{flex:1;min-width:0;width:auto}.topology-sale-minus{position:static;flex:0 0 30px;min-width:30px;width:30px;height:30px;padding:0;line-height:1;font-size:20px;color:#ffb2a6;border:1px solid #cd786e;border-radius:6px;background:#3b242c}.topology-sale-minus:hover:not(:disabled){background:#72343b}.topology-sale-minus:disabled{opacity:.35}
 /* v0.4 visual details */
 #rackDetail .buttons{gap:8px}#rackDetail button.board-card{display:grid;grid-template-columns:42px 1fr;gap:10px;align-items:center;min-height:72px;padding:8px;text-align:left;background:#0b2635;border:1px solid #347086}
 #rackDetail button.board-card[aria-pressed=true]{border:2px solid #55e5bc;background:#123f3a;box-shadow:0 0 13px #116b57}
@@ -389,12 +389,12 @@ function removeBoardContents(b){
 }
 function sellTopology(kind,index){
  if(s.maintenance?.bankrupt)return;
- const last=kind==="rack"?s.racks<=1||s.boards<=s.boardSlots.filter(slot=>Math.floor(slot/2)===index).length:s.boards<=1;
+ const last=index===0||(kind==="rack"?s.racks<=1||s.boards<=s.boardSlots.filter(slot=>Math.floor(slot/2)===index).length:s.boards<=1);
  if(last)return;
  const details=kind==="rack"?rackResaleDetails(index):boardResaleDetails(index);
  const refund=Math.round(details.total*.5);
  const description="Sell the entire "+details.label+" including all installed hardware.\n"+details.parts.map(([name,value])=>name+": $"+value.toLocaleString()).join("\n")+"\nTotal original tier value: $"+details.total.toLocaleString()+"\n50% refund: $"+refund.toLocaleString()+"\nAny active workloads on removed equipment will be lost; contracts remain active.";
- const allowed=()=>!s.maintenance.bankrupt&&(kind==="rack"?s.racks>1&&index<s.racks&&s.boards>s.boardSlots.filter(slot=>Math.floor(slot/2)===index).length:s.boards>1&&index<s.boards);
+ const allowed=()=>!s.maintenance.bankrupt&&index>0&&(kind==="rack"?s.racks>1&&index<s.racks&&s.boards>s.boardSlots.filter(slot=>Math.floor(slot/2)===index).length:s.boards>1&&index<s.boards);
  $("hardwareTransactionDetails").style.whiteSpace="pre-line";
  beginHardwareTransaction("sell",details.label,description,()=>{
   if(!allowed())return;
@@ -1264,7 +1264,7 @@ if(signature!==navigationSignature){
    const meta=document.createElement("span");meta.textContent=ownedOn(b)+"/"+coreCapacity()+" CPU cores";info.append(meta);
    btn.append(thumb,info);btn.setAttribute("aria-pressed",String(b===selectedBoard));applyIssue(btn,boardIssue(b));navRefs.boards.push({button:btn,index:b});
    btn.onclick=()=>{selectedBoard=b;selectedRack=Math.floor(s.boardSlots[b]/2);navigationSignature="";render();};const card=document.createElement("div");card.className="topology-sale-card";card.append(btn);
-   if(s.boards>1){const sell=document.createElement("button");sell.type="button";sell.className="topology-sale-minus";sell.textContent="−";sell.title="Sell Board "+(b+1)+" with all contents (50% refund)";sell.setAttribute("aria-label",sell.title);sell.onclick=()=>sellTopology("board",b);card.append(sell);}actions.append(card);
+   if(b>0&&s.boards>1){const sell=document.createElement("button");sell.type="button";sell.className="topology-sale-minus";sell.textContent="−";sell.title="Sell Board "+(b+1)+" with all contents (50% refund)";sell.setAttribute("aria-label",sell.title);sell.onclick=()=>sellTopology("board",b);card.append(sell);}actions.append(card);
  }
  if(emptySlot!==undefined){
    const info=document.createElement("span");info.textContent="EMPTY SLOT • ";
@@ -1288,7 +1288,7 @@ if(signature!==navigationSignature){
  const count=document.createElement("span");count.textContent=s.boardSlots.filter(v=>Math.floor(v/2)===rack).length+"/2 motherboards";
  info.append(name,count);btn.append(icon,info);applyIssue(btn,rackIssue(rack));navRefs.racks.push({button:btn,index:rack});
   btn.setAttribute("aria-pressed",String(rack===selectedRack));btn.onclick=()=>{selectedRack=rack;const first=s.boardSlots.findIndex(slot=>Math.floor(slot/2)===rack);if(first>=0)selectedBoard=first;navigationSignature="";render();};const card=document.createElement("div");card.className="topology-sale-card";card.append(btn);
-  if(s.racks>1){const sell=document.createElement("button");sell.type="button";sell.className="topology-sale-minus";sell.textContent="−";sell.title="Sell Rack "+(rack+1)+" with all contents (50% refund)";sell.setAttribute("aria-label",sell.title);sell.disabled=s.boards<=s.boardSlots.filter(slot=>Math.floor(slot/2)===rack).length;card.append(sell);sell.onclick=()=>sellTopology("rack",rack);}topology.append(card);
+  if(rack>0&&s.racks>1){const sell=document.createElement("button");sell.type="button";sell.className="topology-sale-minus";sell.textContent="−";sell.title="Sell Rack "+(rack+1)+" with all contents (50% refund)";sell.setAttribute("aria-label",sell.title);sell.disabled=s.boards<=s.boardSlots.filter(slot=>Math.floor(slot/2)===rack).length;card.append(sell);sell.onclick=()=>sellTopology("rack",rack);}topology.append(card);
  }
  if(s.racks<researchLimit("racks")){
  const add=document.createElement("button");add.type="button";
