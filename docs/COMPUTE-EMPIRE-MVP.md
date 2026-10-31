@@ -748,3 +748,6 @@ Papa reported top-right overlaid minus controls on board/rack cards obscure inci
 
 ## November 1 PSU-style rack and board sell controls
 Papa preferred existing PSU/Power small cyan edge-mounted minus styling over beside-card minus that shrank layout. Updated topology-sale-card to full-width relative; minus is a 22px cyan outlined control mounted above upper-right card edge, does not consume card text space. Board 1/Rack 1 continue to have no minus; sale protection intact. Game 63898dc, embedded 2ecf235, exact source parity verified. Windows visual acceptance pending, Draft PR #1 unmerged.
+
+## November 1 topology minus CSS specificity fix
+Papa screenshot showed Rack 2 minus stretched across card because `#rackTopology button{width:100%}` overrode generic `.topology-sale-minus` width rule; sidebar similarly styles `#rackDetail button`. Applied specific selectors `#rackTopology .topology-sale-card>button.topology-sale-minus` and `#rackDetail .topology-sale-card>button.topology-sale-minus` to force 20x20 cyan control, centered and no stretching. Board 1 and Rack 1 remain protected. Game a49dd12; embedded 05e83ad; exact source parity verified; Windows acceptance pending, PR #1 unmerged.
