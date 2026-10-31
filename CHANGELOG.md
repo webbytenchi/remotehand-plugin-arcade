@@ -82,3 +82,8 @@ The format follows Keep a Changelog and Semantic Versioning.
 - Refined game layout with responsive toolbar, narrower rack sidebar matching diagram height, themed conditional scrollbars, and no unused gutter when the list fits.
 - Added no-select/right-click protection and confirmation-dialog keyboard/backdrop handling; adjusted dismissal so drags from within a dialog do not count as outside clicks.
 - Most recent rack gutter correction visually accepted by the user. Testing on the user's actual RemoteHand installation remains pending; no merge, version bump, or release.
+
+
+### Backlog fixes (unreleased)
+- Expand employee candidate names and limit newly generated gender values to Male/Female.
+- Show manual incident resolution cost, close Sysadmin Events after successful resolution, and refresh offer button state when a contract finishes.
