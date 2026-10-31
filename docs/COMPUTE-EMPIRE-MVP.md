@@ -616,3 +616,7 @@ Repeated Chrome screenshots showed overlapping headers and Sales content (includ
 
 ## Sales table header and cell collision follow-up — October 31, 2026
 Papa's latest screenshot still showed `Prospecting 69%` touching `0 / 0` and header Status/Contracts touching. Updated Sales to use an explicit eleven-column `<colgroup>` with reserved widths, a 1310px fixed table layout, and scrolling inside the Sales table container when its viewport is narrower. This avoids compressing Status and Contracts into one visual area. Source game commit `ccdb6b6`, embedded host synchronized. No gameplay or save changes. Actual RemoteHand visual acceptance pending, as earlier spacing passes failed in Windows screenshots.
+
+
+## Per-motherboard CPU prices — 2026-10-31
+Papa found first CPU core on new Rack 2/Board 3 cost $141,671 because price used total empire cores. Changed core purchase cost from global `round(30*1.6^(s.cores-2))` to per-selected-board `round(30*1.6^ownedOn(board))`, so first new CPU core on each motherboard costs $30 and later cores scale within that board ($48 second, $77 third, etc). Applied to slot-based purchases, the sidebar core button, transaction preview and core purchase cost references. Total empire cores still determine overall capacity, count and maximum 256. Existing installed hardware and money are not modified, and no refund is calculated. Game commit `3415a4b`, embedded Arcade synchronized. JavaScript syntax parsed; live Windows acceptance pending. No merge or release.
