@@ -112,7 +112,7 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 <text id="boardLabel" x="506" y="27" fill="#7ee7bf" text-anchor="middle" font-size="14">BOARD 1 / 1</text>
 <rect id="healthBox" x="770" y="7" width="214" height="33" rx="7" fill="#0c302b" stroke="#3bce9b"/><circle id="healthDot" cx="787" cy="23" r="5" fill="#56f0ac"/><text id="healthLabel" x="800" y="27" font-size="13" fill="#b7ffde">ONLINE • 100% PERF</text>
 <!-- CPU (cyan): ingress -> RAM scheduler -> core input bus -> billing -->
-<path d="M147 157H174" stroke="#ff7777" stroke-width="2.5" stroke-dasharray="4 6" stroke-linecap="round" fill="none"/>
+<path d="M147 163H174" stroke="#ff7777" stroke-width="2.5" stroke-dasharray="4 6" stroke-linecap="round" fill="none"/>
 <path d="M147 218H239V239" stroke="#37c9e7" stroke-width="2.5" stroke-dasharray="5 7" stroke-linecap="round" fill="none"/>
 <path d="M304 281H322V205H345" stroke="#37c9e7" stroke-width="2.5" stroke-dasharray="5 7" stroke-linecap="round" fill="none"/>
 
@@ -998,7 +998,7 @@ function updateLiveDispatchRates(dt){
 }
 let overflowSampleSeconds=0,overflowSampleCount=0,overflowPerSecond=0;
 function recordQueueOverflow(kind,count=1){if(!Number.isFinite(count)||count<=0)return;s.queueOverflow[kind]=(s.queueOverflow[kind]||0)+count;if(!catchingUp)overflowSampleCount+=count;}
-function rejectOverflowJob(kind,job){recordQueueOverflow(kind);if(!catchingUp&&s.particles.length<110)particleRoute([[147,157],[174,157],[210,165],[239,196]],"#ff7777");const c=s.activeContracts.find(v=>job?.contractId!=null&&String(v.id)===String(job.contractId));if(c)c.dropped+=1;}
+function rejectOverflowJob(kind,job){recordQueueOverflow(kind);if(!catchingUp&&s.particles.length<110)particleRoute([[147,163],[174,163],[210,165],[239,196]],"#ff7777");const c=s.activeContracts.find(v=>job?.contractId!=null&&String(v.id)===String(job.contractId));if(c)c.dropped+=1;}
 function updateOverflowRate(dt){overflowSampleSeconds+=dt;if(overflowSampleSeconds>=1){overflowPerSecond=overflowSampleCount/overflowSampleSeconds;overflowSampleSeconds=0;overflowSampleCount=0;}}
 function step(dt){audioAmbientUpdate(dt);
 reconcileHardwareHealth();
