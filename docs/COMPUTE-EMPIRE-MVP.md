@@ -769,3 +769,6 @@ Papa tested the fixed Welcome Back report on Windows: after 3m15s away it displa
 
 ## November 1 RAM and GPU queue throughput labels
 Papa approved consistent `QUEUE X • Y/s` format in RAM and GPU panels. X is queued requests/jobs; Y measures actual live CPU dispatch and GPU job starts per elapsed second, updated over roughly one-second windows; it is not theoretical capacity. Added `liveCpuStarts` increments on CPU dispatch and `liveGpuStarts` increments on GPU job assignment, rate collector `updateLiveDispatchRates(dt)` in live step, label formatting with comma separators, and GPU SVG initial text shortened to QUEUE. Preserved hardware utilization bars, no save schema change. Standalone game 5f9b987, embedded synchronized; Windows acceptance pending, Draft PR #1 unmerged.
+
+## November 1 RAM actual dispatch vs capacity labeling
+Papa noticed RAM box `QUEUE 33 • 4/s` differs from footer `RAM 8 dispatch/s`. The box measures actual jobs started per second; footer formerly showed theoretical `ramRate()` capacity but mislabeled it as dispatch. Changed footer to `RAM CAPACITY 8/s` (dynamic) without changing measurements/gameplay. Game 55addd0, embedded aa3d1a5, parity checked; Windows acceptance pending.
