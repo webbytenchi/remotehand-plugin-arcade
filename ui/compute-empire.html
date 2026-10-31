@@ -220,13 +220,13 @@ function workloadAnalytics(){
  const activeCpu=s.active.filter(Boolean).length,cores=Math.max(1,s.cores),activeGpu=s.gpuActive.filter(Boolean).length,gpus=gpuTotal();
  const cpuQueue=s.queue.length,hybridQueue=s.hybridQueue.length,gpuQueue=s.gpuQueue.length;
  const cpuRate=Math.max(.01,Math.min(ramRate(),s.cores/duration()));
- const gpuRate=gpus?Math.max(.01,gpus/gpuJobSeconds()):0;
+ const gpuRate=gpus?Math.max(.01,gpuCapacity()):0;
  return {cpuUtil:Math.round(100*activeCpu/cores),gpuUtil:gpus?Math.round(100*activeGpu/gpus):0,cpuQueue,hybridQueue,gpuQueue,cpuWait:Math.round((cpuQueue+hybridQueue)/cpuRate),gpuWait:gpuRate?Math.round(gpuQueue/gpuRate):null,hasGpu:gpus>0};
 }
 function optimizeWorkloadMix(dt){
  if(s.workloadPreset!=="Auto"||researchTier("scheduling")<3)return;
  s.autoTick=(s.autoTick||0)+dt;if(s.autoTick<5)return;s.autoTick=0;
- const a=workloadAnalytics(),input=Math.max(.1,effectiveIngress()),cpuRate=Math.max(.1,Math.min(ramRate(),s.cores/duration())),gpuRate=gpuTotal()?gpuTotal()/gpuJobSeconds():0;
+ const a=workloadAnalytics(),input=Math.max(.1,effectiveIngress()),cpuRate=Math.max(.1,Math.min(ramRate(),s.cores/duration())),gpuRate=gpuTotal()?gpuCapacity():0;
  const cpuPressure=(a.cpuQueue+a.hybridQueue)/Math.max(1,cpuRate),gpuPressure=a.gpuQueue/Math.max(.1,gpuRate);
  // Reserve a small hybrid share when both processor types exist; otherwise route to supported processors.
  let hybrid=gpuRate&&s.cores?Math.min(20,Math.max(5,Math.floor(12-gpuPressure/15))):0;
@@ -685,7 +685,7 @@ function offlineResume(x){
   s.queue=s.queue.concat(Array(Math.min(10000-s.queue.length,pendingActive+remainingNew)).fill(0));
   const gpuIncoming=Math.floor(elapsed*effectiveIngress()*workloadMix()[1]/100);
   const gpuPrior=s.gpuQueue.length+s.gpuActive.filter(Boolean).length;
-  const gpuDone=Math.min(gpuPrior+gpuIncoming,Math.floor(elapsed*s.boardHardware.reduce((n,b,i)=>n+(rackPowerFactor(rackForBoard(i))>0&&rackThermalFactor(rackForBoard(i))>0?b.gpu:0),0)/gpuJobSeconds()),Math.floor((1e12-s.credits)/0.75));
+  const gpuDone=Math.min(gpuPrior+gpuIncoming,Math.floor(elapsed*gpuCapacity()),Math.floor((1e12-s.credits)/0.75));
   s.gpuCompleted+=gpuDone;s.credits+=gpuDone*0.75;
   s.gpuQueue=s.gpuQueue.slice(0,Math.max(0,gpuPrior+gpuIncoming-gpuDone));while(s.gpuQueue.length<Math.min(5000,gpuPrior+gpuIncoming-gpuDone))s.gpuQueue.push(0);s.gpuActive=[];
   s.eventCooldown=Math.min(s.eventNext,s.eventCooldown+elapsed);
@@ -747,8 +747,11 @@ function save(){
 }
 
 const gpuTotal=()=>s.boardHardware.reduce((v,b)=>v+b.gpu,0);
-const gpuOperational=i=>{const b=gpuOwner(i);return b>=0&&rackPowerFactor(rackForBoard(b))>0&&rackThermalFactor(rackForBoard(b))>0&&healthRate(s.maintenance?.boards[b]?.gpu??100)>0;};
+const gpuOperational=i=>{const b=gpuOwner(i);return b>=0&&gpuEnabled(i)&&rackPowerFactor(rackForBoard(b))>0&&healthRate(s.maintenance?.boards[b]?.gpu??100)>0;};
 const gpuOwner=i=>{for(let b=0,offset=0;b<s.boardHardware.length;b++){offset+=s.boardHardware[b].gpu;if(i<offset)return b;}return -1;};
+// Use the same rack thermal factor as CPUs, limiting schedulable GPU cards rather than slowing every card.
+const gpuEnabled=i=>{const b=gpuOwner(i);if(b<0)return false;const rack=rackForBoard(b);let ordinal=0,total=0;for(let j=0;j<gpuTotal();j++){const owner=gpuOwner(j);if(owner>=0&&rackForBoard(owner)===rack){if(j<i)ordinal++;total++;}}return ordinal<Math.max(0,Math.min(total,Math.round(total*rackThermalFactor(rack))));};
+const gpuCapacity=()=>Array.from({length:gpuTotal()},(_,i)=>gpuOperational(i)?1/gpuJobSeconds():0).reduce((a,b)=>a+b,0);
 const cpuCapacity=()=>s.coreBoards.reduce((sum,b,i)=>sum+(coreEnabled(i)&&Number.isFinite(boardDuration(b))?healthRate(s.maintenance.cores[i])/boardDuration(b):0),0);
 const boardRamRate=b=>s.boardHardware[b]?.ram>0?(4+s.boardHardware[b].ram*4)*healthRate(s.maintenance?.boards?.[b]?.ram??100):0;
 const rackDemand=r=>{
@@ -847,7 +850,7 @@ for(let rack=0;rack<s.racks;rack++){
  const coreIndices=s.coreBoards.map((b,i)=>rackForBoard(b)===rack?i:-1).filter(i=>i>=0);
  const cpuUtil=coreIndices.length?coreIndices.filter(i=>coreEnabled(i)&&!!s.active[i]).length/coreIndices.length:0;
  const rackGpuIndices=Array.from({length:gpuTotal()},(_,i)=>i).filter(i=>rackForBoard(gpuOwner(i))===rack);
- const gpuUtil=rackGpuIndices.length?rackGpuIndices.filter(i=>!!s.gpuActive[i]).length/rackGpuIndices.length:0;
+ const gpuUtil=rackGpuIndices.length?rackGpuIndices.filter(i=>gpuOperational(i)&&!!s.gpuActive[i]).length/rackGpuIndices.length:0;
  const fans=s.rackHardware[rack].cooling;
  // Cooling removes a fraction of heat above ambient; it must never erase idle/power heat.
  const ambient=25;
@@ -883,7 +886,7 @@ while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
  if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(chosen)===selectedBoard)particle(322,177,389+(coreSlot(chosen)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(chosen)/4)*(compactCores()?49:102),"#50cbff");
  permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
-for(let i=0;i<gpuTotal();i++){if(s.gpuActive[i]){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;countContractJob("gpu",s.gpuSources[i]?.sourceType??s.gpuSources[i]??0,s.gpuSources[i]?.contractId);s.gpuSources[i]=null;s.credits+=0.75;if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[957,382],[988,382],[988,228],[922,228],[922,208]],"#57e5a4");}}
+for(let i=0;i<gpuTotal();i++){if(s.gpuActive[i]&&gpuOperational(i)){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;s.gpuCompleted++;countContractJob("gpu",s.gpuSources[i]?.sourceType??s.gpuSources[i]??0,s.gpuSources[i]?.contractId);s.gpuSources[i]=null;s.credits+=0.75;if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[957,382],[988,382],[988,228],[922,228],[922,208]],"#57e5a4");}}
 if(!s.gpuActive[i]&&s.gpuQueue.length&&gpuOperational(i)){const gpuJob=s.gpuQueue.shift();s.gpuSources[i]=typeof gpuJob==="object"?{sourceType:gpuJob.sourceType,contractId:gpuJob.contractId??null}:0;s.gpuActive[i]=gpuJobSeconds()/Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu));if(rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[147,177],[163,177],[163,397],[793,397],[812,381]],"#b49fff");}}
 for(let source=0;source<3;source++){const el=$("origin"+["Web","Desktop","Mobile"][source]);if(el){el.setAttribute("opacity",s.sourcePulse[source]>0?"1":".72");const rect=el.children[0];if(rect){rect.setAttribute("stroke",s.sourcePulse[source]>0?"#acffde":"#317e99");rect.setAttribute("stroke-width",s.sourcePulse[source]>0?"3":"1");rect.setAttribute("fill",s.sourcePulse[source]>0?"#1c9b7b":"#0b2c3d");}}}
 for(const p of s.particles)p.t+=dt/.5;s.particles=s.particles.filter(p=>p.t<1);
@@ -988,7 +991,7 @@ $("ingressLabel").textContent=Math.round(incomingDemand())+"/"+Math.round(ingres
 $("ramStats").textContent=(selectedHardware().ram>0?4*selectedHardware().ram+4:0)+" GB • Board "+(selectedBoard+1)+" • "+boardRamRate(selectedBoard)+" req/s";
 $("thermalStats").textContent="Rack "+(selectedRack+1)+" • "+selectedUtility().heat.toFixed(0)+"°C • cooling L"+selectedUtility().cooling+(thermalFactor()<1?" THROTTLED":"");
 $("gpuStats").textContent="Board "+(selectedBoard+1)+" • "+selectedHardware().gpu+" GPU • "+s.gpuCompleted+" jobs done";
-$("gpuLabel").textContent=selectedHardware().gpu?selectedHardware().gpu+" GPU(S) • "+s.gpuActive.filter((v,i)=>v&&gpuOwner(i)===selectedBoard).length+" BUSY":"LOCKED • 0 CARDS";
+$("gpuLabel").textContent=selectedHardware().gpu?selectedHardware().gpu+" GPU(S) • "+s.gpuActive.filter((v,i)=>v&&gpuOwner(i)===selectedBoard&&gpuOperational(i)).length+" BUSY • "+Array.from({length:gpuTotal()},(_,i)=>i).filter(i=>gpuOwner(i)===selectedBoard&&!gpuEnabled(i)).length+" THROTTLED":"LOCKED • 0 CARDS";
 $("gpuQueueLabel").textContent="GPU QUEUE "+s.gpuQueue.length;
 $("ramLabel").textContent="RAM "+(selectedHardware().ram>0?4*selectedHardware().ram+4:0)+" GB";
 $("heatLabel").textContent="THERMAL "+selectedUtility().heat.toFixed(0)+"°C";$("throttleLabel").textContent=thermalFactor()<1?"THROTTLED":"";
@@ -1031,10 +1034,11 @@ const gpuCards=$("gpuCards");if(gpuCards){
  const count=Math.min(selectedHardware().gpu,8),columns=2,cellWidth=66,cellHeight=15;
  for(let k=0;k<count;k++){
   const x=803+(k%columns)*70,y=358+Math.floor(k/columns)*19;
-  const globalIndex=s.boardHardware.slice(0,selectedBoard).reduce((n,b)=>n+b.gpu,0)+k,busy=!!s.gpuActive[globalIndex],progress=busy?Math.max(0,Math.min(1,1-s.gpuActive[globalIndex]/gpuJobSeconds())):0;
-  gpuCards.append(node("rect",{x,y,width:cellWidth,height:cellHeight,rx:3,fill:"#283155",stroke:busy?"#d6a8ff":"#675a92","stroke-width":1}));
+  const globalIndex=s.boardHardware.slice(0,selectedBoard).reduce((n,b)=>n+b.gpu,0)+k,throttled=!gpuEnabled(globalIndex),busy=!throttled&&!!s.gpuActive[globalIndex],progress=busy?Math.max(0,Math.min(1,1-s.gpuActive[globalIndex]/gpuJobSeconds())):0;
+  gpuCards.append(node("rect",{x,y,width:cellWidth,height:cellHeight,rx:3,fill:throttled?"#35262b":"#283155",stroke:throttled?"#dc8d67":busy?"#d6a8ff":"#675a92","stroke-width":1}));
   gpuCards.append(node("rect",{x:x+3,y:y+3,width:busy?Math.max(3,60*progress):0,height:9,rx:2,fill:"#c695ff"}));
   if(busy)gpuCards.append(node("circle",{cx:x+3+Math.max(3,60*progress),cy:y+7.5,r:2,fill:"#edc9ff"}));
+   if(throttled)gpuCards.append(node("text",{x:x+cellWidth/2,y:y+11,"text-anchor":"middle","font-size":9,fill:"#ffb18f"},"THROTTLED"));
  }
 }
 const g=$("cores"),p=$("particles");
