@@ -947,6 +947,7 @@ $("eventRepairCost").textContent=s.eventActive?"Manual resolution cost: $75"+(s.
 $("powerNode").setAttribute("stroke",powerFactor()<1?"#ff8555":"#48c49d");$("powerNode").setAttribute("fill",powerFactor()<1?"#553025":"#10372f");
 $("powerLabel").textContent=Math.round(powerDemand())+"W / "+Math.round(powerSupply())+"W";
 
+const active=s.activeContract,last=s.lastContractResult,lastJob=last?.contract,progress=contractProgress();
 $("contractLabel").textContent=active?active.name.toUpperCase()+" • "+progress.done+"/"+progress.target+" • $"+active.reward:lastJob?(last.status==="completed"?"✓ COMPLETED — +$"+last.rewardPaid:"✕ FAILED — SLA EXCEEDED")+" • "+lastJob.name.toUpperCase():"NO ACTIVE CONTRACT • OPEN CONTRACTS ▤";
 $("contractProgressBar").setAttribute("width",active?220*progress.done/progress.target:lastJob?220*(Math.min(lastJob.cpu,lastJob.cpuDone)+Math.min(lastJob.gpu,lastJob.gpuDone))/(lastJob.cpu+lastJob.gpu):0);
 $("contractProgressBar").setAttribute("fill",!active&&last?.status==="failed"?"#ff7182":"#45d7ad");
