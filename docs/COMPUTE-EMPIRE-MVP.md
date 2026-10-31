@@ -742,3 +742,6 @@ Papa approved selling a motherboard or rack with all installed contents for 50% 
 
 ## November 1 rack/board minus button UX
 Papa reported missing '-' controls for whole-topology resale. Changed navigation layout to give every sellable Board and Rack card its own top-right '−' button (accessible label/tooltip clarifies contents and 50% refund). Last protected board/rack lack minus; rack sale disabled when it would leave zero boards. Preserved existing itemized resale confirmation. Game 1f4c4d6, embedded 1524e56, source parity verified; Windows visual acceptance pending; Draft PR #1 unmerged.
+
+## November 1 topology sell controls follow-up
+Papa reported top-right overlaid minus controls on board/rack cards obscure incident markers, and requested NO minus for Board 1 and Rack 1. Changed `topology-sale-card` to horizontal flex: separate minus control beside (outside) each card, not overlaying incident marker; removed padding reserved for overlay. Only boards with index >0 and racks with index >0 get minus buttons. Sale action guard also rejects index 0, even when invoked programmatically. Existing last-board/rack protections and 50% itemized confirmation remain. Game f338395, embedded 9cf3991, parity verified; Windows acceptance pending; Draft PR #1 unmerged.
