@@ -749,7 +749,7 @@ function save(){
 const gpuTotal=()=>s.boardHardware.reduce((v,b)=>v+b.gpu,0);
 const gpuOperational=i=>{const b=gpuOwner(i);return b>=0&&rackPowerFactor(rackForBoard(b))>0&&rackThermalFactor(rackForBoard(b))>0&&healthRate(s.maintenance?.boards[b]?.gpu??100)>0;};
 const gpuOwner=i=>{for(let b=0,offset=0;b<s.boardHardware.length;b++){offset+=s.boardHardware[b].gpu;if(i<offset)return b;}return -1;};
-const cpuCapacity=()=>s.coreBoards.reduce((sum,b,i)=>sum+(Number.isFinite(boardDuration(b))?healthRate(s.maintenance.cores[i])/boardDuration(b):0),0);
+const cpuCapacity=()=>s.coreBoards.reduce((sum,b,i)=>sum+(coreEnabled(i)&&Number.isFinite(boardDuration(b))?healthRate(s.maintenance.cores[i])/boardDuration(b):0),0);
 const boardRamRate=b=>s.boardHardware[b]?.ram>0?(4+s.boardHardware[b].ram*4)*healthRate(s.maintenance?.boards?.[b]?.ram??100):0;
 const rackDemand=r=>{
  const hardware=s.boardSlots.reduce((sum,slot,b)=>{
@@ -764,7 +764,9 @@ const rackDemand=r=>{
 const rackSupply=r=>(s.rackHardware[r].power>0?85+s.rackHardware[r].power*25:0)*(s.eventActive&&s.eventType==="psu"&&r===s.eventRack?.65:1);
 const rackPowerFactor=r=>rackSupply(r)>0?Math.min(1,rackSupply(r)*healthRate(s.maintenance?.racks[r]?.power??100)/Math.max(1,rackDemand(r))):0;
 const rackThermalFactor=r=>s.rackHardware[r].cooling<1?0:(s.rackHardware[r].heat>85?.45:s.rackHardware[r].heat>72?.7:1)*healthRate(s.maintenance?.racks[r]?.cooling??100);
-const boardDuration=b=>{const factor=rackThermalFactor(rackForBoard(b))*rackPowerFactor(rackForBoard(b));return factor>0&&boardRamRate(b)>0?.5/Math.pow(1.25,s.boardHardware[b].clock-1)/factor/researchFactor():Infinity;};
+const boardDuration=b=>{const factor=rackPowerFactor(rackForBoard(b));return factor>0&&boardRamRate(b)>0?.5/Math.pow(1.25,s.boardHardware[b].clock-1)/factor/researchFactor():Infinity;};
+// Thermally unavailable cores pause their jobs; surviving cores keep their normal speed.
+const coreEnabled=i=>{const rack=rackForBoard(coreBoard(i));const indices=s.coreBoards.map((b,j)=>rackForBoard(b)===rack?j:-1).filter(j=>j>=0);const permitted=Math.max(0,Math.min(indices.length,Math.round(indices.length*rackThermalFactor(rack))));return indices.indexOf(i)<permitted;};
 const powerDemand=()=>rackDemand(selectedRack);
 const powerSupply=()=>rackSupply(selectedRack);
 const powerFactor=()=>rackPowerFactor(selectedRack);
@@ -843,7 +845,7 @@ s.gpuArrival+=gpuArrivals*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue
 s.hybridArrival+=hybridArrivals*dt;while(s.hybridArrival>=1){s.hybridArrival--;if(s.hybridQueue.length<5000)s.hybridQueue.push(newSource());}
 for(let rack=0;rack<s.racks;rack++){
  const coreIndices=s.coreBoards.map((b,i)=>rackForBoard(b)===rack?i:-1).filter(i=>i>=0);
- const cpuUtil=coreIndices.length?coreIndices.filter(i=>!!s.active[i]).length/coreIndices.length:0;
+ const cpuUtil=coreIndices.length?coreIndices.filter(i=>coreEnabled(i)&&!!s.active[i]).length/coreIndices.length:0;
  const rackGpuIndices=Array.from({length:gpuTotal()},(_,i)=>i).filter(i=>rackForBoard(gpuOwner(i))===rack);
  const gpuUtil=rackGpuIndices.length?rackGpuIndices.filter(i=>!!s.gpuActive[i]).length/rackGpuIndices.length:0;
  const fans=s.rackHardware[rack].cooling;
@@ -864,20 +866,20 @@ let dispatchBudget=Math.floor(ramRate()*dt+s.ramFraction);const permits=s.boardH
 s.ramFraction=(ramRate()*dt+s.ramFraction)%1;
 for(let i=0;i<s.cores;i++){
  const job=s.active[i];
- if(job){const b=coreBoard(i),rack=rackForBoard(b),factor=rackPowerFactor(rack)*rackThermalFactor(rack)*healthRate(s.maintenance.cores[i]);if(factor<=0)continue;job.remaining-=dt*factor;if(job.remaining<=0){if(job.hybrid){if(s.gpuQueue.length<5000)s.gpuQueue.push({id:job.id,hybrid:true,sourceType:job.sourceType,contractId:job.contractId??null});}else{s.completed++;countContractJob("cpu",job.sourceType,job.contractId);audioPlay("processing");s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);}s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[389+(coreSlot(i)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(i)/4)*(compactCores()?49:102)],[694,250],[710,250],[710,56],[923,56],[923,89]],"#57e5a4");}}
+ if(job){const b=coreBoard(i),rack=rackForBoard(b),factor=coreEnabled(i)?rackPowerFactor(rack)*healthRate(s.maintenance.cores[i]):0;if(factor<=0)continue;job.remaining-=dt*factor;if(job.remaining<=0){if(job.hybrid){if(s.gpuQueue.length<5000)s.gpuQueue.push({id:job.id,hybrid:true,sourceType:job.sourceType,contractId:job.contractId??null});}else{s.completed++;countContractJob("cpu",job.sourceType,job.contractId);audioPlay("processing");s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);}s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[389+(coreSlot(i)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(i)/4)*(compactCores()?49:102)],[694,250],[710,250],[710,56],[923,56],[923,89]],"#57e5a4");}}
 }
 // Distribute RAM permits fairly: sparse budgets must not always favor Core 1.
 while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
  let chosen=-1;
  for(let offset=0;offset<s.cores;offset++){
    const i=(s.dispatchCursor+offset)%s.cores;
-   if(!s.active[i]&&permits[coreBoard(i)]>0&&Number.isFinite(boardDuration(coreBoard(i)))){chosen=i;break;}
+   if(coreEnabled(i)&&!s.active[i]&&permits[coreBoard(i)]>0&&Number.isFinite(boardDuration(coreBoard(i)))){chosen=i;break;}
  }
  if(chosen<0)break;
  const hybrid=s.hybridQueue.length>0&&(!s.queue.length||s.dispatchCursor%3===0);
  // Contract-tagged arrivals must not remain permanently behind pre-contract backlog.
  const pick=items=>{const j=items.findIndex(v=>v&&typeof v==="object"&&s.activeContracts.some(c=>String(c.id)===String(v.contractId)&&c.source===v.sourceType));return j>=0?items.splice(j,1)[0]:items.shift();};
- const queued=pick(hybrid?s.hybridQueue:s.queue);s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*(hybrid?1.5:1)*rackPowerFactor(rackForBoard(coreBoard(chosen)))*rackThermalFactor(rackForBoard(coreBoard(chosen))),rateFactor:1,hybrid,id:typeof queued==="object"?queued.id:queued,sourceType:typeof queued==="object"?queued.sourceType:0,contractId:typeof queued==="object"?queued.contractId??null:null};
+ const queued=pick(hybrid?s.hybridQueue:s.queue);s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*(hybrid?1.5:1)*rackPowerFactor(rackForBoard(coreBoard(chosen))),rateFactor:1,hybrid,id:typeof queued==="object"?queued.id:queued,sourceType:typeof queued==="object"?queued.sourceType:0,contractId:typeof queued==="object"?queued.contractId??null:null};
  if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(chosen)===selectedBoard)particle(322,177,389+(coreSlot(chosen)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(chosen)/4)*(compactCores()?49:102),"#50cbff");
  permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;
 }
@@ -1039,10 +1041,10 @@ const g=$("cores"),p=$("particles");
 if(g){
  g.replaceChildren();
  for(let slot=0;slot<(compactCores()?16:8);slot++){
-  const i=s.coreBoards.findIndex((v,j)=>v===selectedBoard&&coreSlot(j)===slot),pos=corePosition(slot),x=pos.x,y=pos.y,on=i>=0,busy=on&&!!s.active[i],compact=compactCores(),locked=slot>=coreCapacity(),height=compact?44:88;
-  g.append(node("rect",{x,y,width:69,height,rx:6,fill:!on?"#111d27":busy?"#185f4b":"#19403d",stroke:!on?"#3a5360":busy?"#60ffb5":"#4ca49a","stroke-width":2}));
+  const i=s.coreBoards.findIndex((v,j)=>v===selectedBoard&&coreSlot(j)===slot),pos=corePosition(slot),x=pos.x,y=pos.y,on=i>=0,throttled=on&&!coreEnabled(i),busy=on&&!throttled&&!!s.active[i],compact=compactCores(),locked=slot>=coreCapacity(),height=compact?44:88;
+  g.append(node("rect",{x,y,width:69,height,rx:6,fill:!on?"#111d27":throttled?"#35262b":busy?"#185f4b":"#19403d",stroke:!on?"#3a5360":throttled?"#dc8d67":busy?"#60ffb5":"#4ca49a","stroke-width":2}));
   g.append(node("text",{x:x+34,y:y+(compact?14:30),fill:on?"#b8ffdb":"#647c85","text-anchor":"middle","font-size":compact?11:15},(compact?"C":"CORE ")+(slot+1)));
-  g.append(node("text",{x:x+34,y:y+(compact?27:61),fill:busy?"#61ffba":"#77989c","text-anchor":"middle","font-size":compact?10:13},on?(busy?"● BUSY":"IDLE"):(locked?"LOCKED":"EMPTY")));
+  g.append(node("text",{x:x+34,y:y+(compact?27:61),fill:busy?"#61ffba":"#77989c","text-anchor":"middle","font-size":compact?10:13},on?(throttled?"THROTTLED":busy?"● BUSY":"IDLE"):(locked?"LOCKED":"EMPTY")));
  }
 }
 if(p){
@@ -1057,7 +1059,7 @@ $("emptyRackOverlay").setAttribute("visibility",hasBoard?"hidden":"visible");
 if(!$("managementPanel").hidden&&(managementRefreshAt<0||s.maintenance.playSeconds-managementRefreshAt>=4||navigationSignature==="")&&$("hiringView").hidden)renderManagement();
 if(schematicRefresh<0||s.maintenance.playSeconds-schematicRefresh>=2||navigationSignature===""){renderHardwareControls();schematicRefresh=s.maintenance.playSeconds;}
 const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
-$("runStatus").textContent=s.maintenance.bankrupt?"BANKRUPT — Start New Empire to play again":s.paused?"⏸ PAUSED — select Resume to restart processing":statusReason?statusReason+" • Other racks continue processing":"● RUNNING • "+s.active.filter(Boolean).length+" cores busy • RAM "+ramRate()+" dispatch/s";
+$("runStatus").textContent=s.maintenance.bankrupt?"BANKRUPT — Start New Empire to play again":s.paused?"⏸ PAUSED — select Resume to restart processing":statusReason?statusReason+" • Other racks continue processing":"● RUNNING • "+s.active.filter((job,i)=>job&&coreEnabled(i)).length+" cores busy • RAM "+ramRate()+" dispatch/s";
 const signature=[selectedRack,selectedBoard,s.boards,s.racks,s.cores,s.boardSlots.join(","),s.coreBoards.join(",")].join(":");
 if(signature!==navigationSignature){
  navigationSignature=signature;navRefs.boards=[];navRefs.racks=[];navRefs.install=null;navRefs.addRack=null;
