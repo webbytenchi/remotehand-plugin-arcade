@@ -833,3 +833,7 @@ After Windows screenshot showed green paths bending awkwardly beside the radiato
 
 ### Left inlet routing correction — 2026-11-01
 Papa identified missed crossings left of RAM/QUEUE. Routed cyan ingress through (147,255)→(157,255)→(157,290)→(174,290), centered at RAM entry; moved purple GPU inlet below RAM-entry line to (147,345)→(163,345)→GPU lane y397. Both moving particle paths use matching waypoints. Standalone d1fdcf9; embedded fd52fe8, exact parity verified after writes. No save, queue or economy changes; Windows visual testing pending, Draft PR #1 still unmerged.
+
+
+### Ingress-to-RAM route, one line at a time — 2026-11-01
+Following Papa's green screenshot markup, only the cyan INGRESS→RAM dotted path and matching animation changed: it now goes horizontally from Ingress x147/y214, under OVERFLOW to x239, then vertically down to the top center of RAM (x239/y239). GPU and other paths untouched. Game 1742f4c; embedded 609e8ef; Windows acceptance pending; Draft PR #1 remains unmerged.
