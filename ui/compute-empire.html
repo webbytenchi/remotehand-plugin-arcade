@@ -41,7 +41,7 @@ header{background:#05121e;border-bottom:2px solid #135a69}header h1{font-size:cl
 .expansion h3{color:#6eeaf1}.expansion button:not(:disabled),.subsystem button:not(:disabled),.below button:not(:disabled){border-color:#4298ab}
 .fan-rotor{transform-box:fill-box;transform-origin:center}
 
-.topology-sale-card{display:flex;align-items:center;gap:6px;min-width:0;width:100%}.topology-sale-card>.board-card,.topology-sale-card>.rack-card{flex:1;min-width:0;width:auto}.topology-sale-minus{position:static;flex:0 0 30px;min-width:30px;width:30px;height:30px;padding:0;line-height:1;font-size:20px;color:#ffb2a6;border:1px solid #cd786e;border-radius:6px;background:#3b242c}.topology-sale-minus:hover:not(:disabled){background:#72343b}.topology-sale-minus:disabled{opacity:.35}
+.topology-sale-card{position:relative;min-width:0;width:100%;overflow:visible}.topology-sale-card>.board-card,.topology-sale-card>.rack-card{width:100%;min-width:0}.topology-sale-minus{position:absolute;right:8px;top:-10px;z-index:3;min-width:22px;width:22px;height:22px;padding:0;line-height:1;font-size:18px;color:#b8f9ff;border:1px solid #5be0ef;border-radius:4px;background:#0c3448;box-shadow:0 0 0 2px #082330}.topology-sale-minus:hover:not(:disabled){background:#72343b}.topology-sale-minus:disabled{opacity:.35}
 /* v0.4 visual details */
 #rackDetail .buttons{gap:8px}#rackDetail button.board-card{display:grid;grid-template-columns:42px 1fr;gap:10px;align-items:center;min-height:72px;padding:8px;text-align:left;background:#0b2635;border:1px solid #347086}
 #rackDetail button.board-card[aria-pressed=true]{border:2px solid #55e5bc;background:#123f3a;box-shadow:0 0 13px #116b57}
