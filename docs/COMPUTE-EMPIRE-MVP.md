@@ -745,3 +745,6 @@ Papa reported missing '-' controls for whole-topology resale. Changed navigation
 
 ## November 1 topology sell controls follow-up
 Papa reported top-right overlaid minus controls on board/rack cards obscure incident markers, and requested NO minus for Board 1 and Rack 1. Changed `topology-sale-card` to horizontal flex: separate minus control beside (outside) each card, not overlaying incident marker; removed padding reserved for overlay. Only boards with index >0 and racks with index >0 get minus buttons. Sale action guard also rejects index 0, even when invoked programmatically. Existing last-board/rack protections and 50% itemized confirmation remain. Game f338395, embedded 9cf3991, parity verified; Windows acceptance pending; Draft PR #1 unmerged.
+
+## November 1 PSU-style rack and board sell controls
+Papa preferred existing PSU/Power small cyan edge-mounted minus styling over beside-card minus that shrank layout. Updated topology-sale-card to full-width relative; minus is a 22px cyan outlined control mounted above upper-right card edge, does not consume card text space. Board 1/Rack 1 continue to have no minus; sale protection intact. Game 63898dc, embedded 2ecf235, exact source parity verified. Windows visual acceptance pending, Draft PR #1 unmerged.
