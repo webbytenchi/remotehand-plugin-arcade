@@ -1135,7 +1135,7 @@ $("gameOverRestart").onclick=()=>{$("reset").onclick();};
 $("hardwareTransactionCancel").onclick=()=>{$("hardwareTransactionModal").hidden=true;pendingHardwareTransaction=null;};
 $("hardwareTransactionConfirm").onclick=()=>{const p=pendingHardwareTransaction;if(!p||!p.allowed()||(p.kind!=="sell"&&s.credits<p.amount()))return;$("hardwareTransactionModal").hidden=true;pendingHardwareTransaction=null;audioPlay(p.kind==="sell"?"sell":"upgrade");p.operation();};
 $("closeOperations").onclick=()=>{$("managementPanel").hidden=true;};
-function operationTab(name){for(const [tab,view] of [["overviewTab","overviewView"],["manageTab","manageView"],["salesTab","salesView"],["hiringTab","hiringView"],["reportTab","reportView"]]){$(view).hidden=tab!==name;$(tab).classList.toggle("active-tab",tab===name);}renderManagement();}
+function operationTab(name){for(const [tab,view] of [["overviewTab","overviewView"],["manageTab","manageView"],["salesTab","salesView"],["hiringTab","hiringView"],["reportTab","reportView"]]){$(view).hidden=tab!==name;if(tab===name&&($("salesView")=== $(view)||$("manageView")=== $(view)))$(view).scrollLeft=0;$(tab).classList.toggle("active-tab",tab===name);}renderManagement();}
 for(const name of ["overviewTab","manageTab","salesTab","hiringTab","reportTab"])$(name).onclick=()=>operationTab(name);
 $("refreshCandidates").onclick=()=>{const m=s.maintenance;if(!m||m.bankrupt)return;m.candidates=[];for(let i=0;i<12;i++)m.candidates.push(candidate(i%2?"sales":"sysadmin"));$("hiringSearch").value="";save();renderManagement();};$("hiringSearch").addEventListener("input",()=>renderManagement());$("hiringRole").addEventListener("change",()=>renderManagement());
 $("newEmpire").onclick=()=>{$("reset").onclick();};
