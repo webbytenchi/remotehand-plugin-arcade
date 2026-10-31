@@ -853,3 +853,7 @@ Moved only the cyan INGRESS→RAM horizontal segment from y214 to y218 (4 SVG un
 
 ### Overflow inlet centered — 2026-11-01
 Moved only red INGRESS→OVERFLOW horizontal route from y157 to y163, matching the vertical center of OVERFLOW (top 121, height 84). Animated overflow particle inlet follows. Game d775da2, embedded c73d070, exact content parity verified; Windows acceptance pending. Other routes and gameplay unchanged; Draft PR #1 unmerged.
+
+
+### GPU completed-work to Billing bottom center — 2026-11-01
+At Papa's request, only green GPU completion path was changed to M957 390H975V228H922V208, ending at Billing bottom-center x922/y208. Particle route uses same coordinates. Game 77984e0, embedded 1e9a841; exact source parity checked. Windows acceptance pending, Draft PR #1 unmerged.
