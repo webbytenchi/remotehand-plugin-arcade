@@ -785,3 +785,9 @@ Papa noticed RAM box `QUEUE 33 • 4/s` differs from footer `RAM 8 dispatch/s`. 
 - RAM `SHARED N • Y/s` label now uses `font-size=11`, matching the GPU Accelerator shared queue label, so long values fit the box. Standalone game a62839c and embedded sync 9d2ead6; exact parity validated before commit. Windows visual acceptance pending.
 - Source inspection: CPU queue is capped at 10,000, GPU queue at 5,000 and hybrid queue at 5,000. New arrivals are not enqueued when their queue is full; currently these overflow discards are not counted in `droppedRequests`, which counts ingress drops. With all CPU cores removed, GPU-only processing may continue independently while CPU and CPU-dependent hybrid jobs cannot progress. Avoid claiming CPU overflow is reflected in DROPPED.
 - Suggested future feature, not implemented: track queue-overflow drops by job type, include appropriate status/reporting, and test offline accounting. No simulation or save changes made in this typography fix.
+
+
+### RAM shared-queue compact formatting — 2026-11-01
+- Only the RAM shared queue SVG label uses compact value formatting and dynamic text fitting (up to 11px, down to 8px) within its panel. GPU label intentionally unchanged per Papa.
+- Values below 10,000 remain fully comma-formatted (9,999 remains 9,999); 10,000 is 10K; larger values truncate toward zero at selected K/M/B/T precision, never round upward across unit boundaries. Full exact shared queue and selected-board dispatch appear in SVG title hover and aria-label.
+- UI-only change; queue limits, workload routing, saves and economy are untouched. Standalone commit de15533; embedded commit 129e8a2; source parity validated before committing. Windows visual acceptance pending, Draft PR #1 unmerged/no release.
