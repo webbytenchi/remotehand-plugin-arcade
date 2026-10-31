@@ -644,3 +644,7 @@ Processing sounds now play only for dispatches originating on the motherboard cu
 - CPU and GPU thermal disabled-slot visualizations: observed in Windows screenshots. Per-rack board distribution fix implemented afterward; detailed recovery and performance checks still pending.
 - CPU and GPU processing audio: user initially reported low volume; stronger tones added, then selected-board-only playback implemented. **User accepted latest sound quality and board-local behavior** (“sounds good now”). Processing sound toggles remain OFF by default; audio preferences are separate from game saves.
 - Feature branch and Draft PR #1 remain open/unmerged. No tag/release authorization.
+
+
+## Radiator fan animation stability — 2026-10-31
+Papa reported rare shaking rather than continuous rotation in live RemoteHand recording. The fan SVG renderer had been rewriting `animationDuration` for every fan at each render tick. Now fan speed/phase style is written only when a new fan layout is created or cooling speed changes; each fan receives a deterministic slight speed variation and negative animation offset so rotor blades are not phase-locked. Existing failed-fan CSS pause remains unchanged; reduced-motion behavior remains honored. Standalone commit `6798a3c`, embedded copy `882d4c4`; GitHub marker readback passed. Windows visual acceptance and rare-jitter regression testing remain pending. No merge, tag or release.
