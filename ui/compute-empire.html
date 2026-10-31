@@ -1262,7 +1262,7 @@ $("emptyRackOverlay").setAttribute("visibility",hasBoard?"hidden":"visible");
 if(!$("managementPanel").hidden&&(managementRefreshAt<0||s.maintenance.playSeconds-managementRefreshAt>=4||navigationSignature==="")&&$("hiringView").hidden)renderManagement();
 if(schematicRefresh<0||s.maintenance.playSeconds-schematicRefresh>=2||navigationSignature===""){renderHardwareControls();schematicRefresh=s.maintenance.playSeconds;}
 const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
-$("runStatus").textContent=s.maintenance.bankrupt?"BANKRUPT — Start New Empire to play again":s.paused?"⏸ PAUSED — select Resume to restart processing":statusReason?statusReason+" • Other racks continue processing":"● RUNNING • "+s.active.filter((job,i)=>job&&coreEnabled(i)).length+" cores busy • RAM "+ramRate()+" dispatch/s";
+$("runStatus").textContent=s.maintenance.bankrupt?"BANKRUPT — Start New Empire to play again":s.paused?"⏸ PAUSED — select Resume to restart processing":statusReason?statusReason+" • Other racks continue processing":"● RUNNING • "+s.active.filter((job,i)=>job&&coreEnabled(i)).length+" cores busy • RAM CAPACITY "+ramRate()+"/s";
 const signature=[selectedRack,selectedBoard,s.boards,s.racks,s.cores,s.boardSlots.join(","),s.coreBoards.join(",")].join(":");
 if(signature!==navigationSignature){
  navigationSignature=signature;navRefs.boards=[];navRefs.racks=[];navRefs.install=null;navRefs.addRack=null;
