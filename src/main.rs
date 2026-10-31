@@ -320,6 +320,30 @@ mod tests {
     }
 
     #[test]
+    fn playable_compute_empire_matches_standalone_source() {
+        // Arcade launches this JSON-escaped HTML copy from ui/index.html,
+        // not ui/compute-empire.html directly. Keep both in sync.
+        let index = include_str!("../ui/index.html");
+        let declaration = index
+            .lines()
+            .find(|line| line.trim_start().starts_with("const embeddedComputeEmpire = "))
+            .expect("Arcade embedded Compute Empire declaration must exist");
+        let literal = declaration
+            .trim()
+            .strip_prefix("const embeddedComputeEmpire = ")
+            .and_then(|line| line.strip_suffix(';'))
+            .expect("embedded Compute Empire must be a JSON string declaration");
+        let embedded: String =
+            serde_json::from_str(literal).expect("embedded Compute Empire must decode");
+        let source = include_str!("../ui/compute-empire.html");
+        assert_eq!(
+            embedded.replace("\r\n", "\n"),
+            source.replace("\r\n", "\n"),
+            "Embedded playable Compute Empire is stale; sync ui/index.html with ui/compute-empire.html"
+        );
+    }
+
+    #[test]
     fn payload_limit_accepts_normal_score_data() {
         let value = json!({
             "version": 1,
