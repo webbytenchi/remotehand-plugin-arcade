@@ -704,20 +704,59 @@ function showAwayReport(actual,processed,before){
  $("welcomeDetail").textContent="Time away: "+welcomeDuration(actual)+". Simulated: "+welcomeDuration(processed)+" (24-hour maximum). "+(actual>processed?"Beyond cap, not processed: "+welcomeDuration(actual-processed)+". ":"")+"Net credits: "+(money>=0?"+":"")+"$"+money.toFixed(2)+". CPU requests: +"+Math.max(0,cpu).toLocaleString()+". GPU jobs: +"+Math.max(0,gpu).toLocaleString()+". Contracts completed: +"+Math.max(0,s.contract-before.contract)+". Incidents: +"+Math.max(0,s.incidents-before.incidents)+".";
  $("welcome").hidden=false;
 }
+// Fast offline accounting uses bounded time slices instead of materializing every request.
+function offlineStep(dt){
+ if(s.maintenance?.bankrupt||s.paused)return;
+ advanceResearch(dt);
+ const demand=incomingDemand(),arrivalRate=effectiveIngress(),mix=workloadMix();
+ const cpuShare=(mix[0]+mix[2])/100,gpuShare=(mix[1]+mix[2])/100;
+ const cpuArrivals=arrivalRate*cpuShare*dt,gpuArrivals=arrivalRate*gpuShare*dt;
+ // Approximate processing capacity while keeping outstanding queues bounded.
+ const cpuRate=s.coreBoards.reduce((sum,b,i)=>sum+(coreEnabled(i)?Math.max(0,rackPowerFactor(rackForBoard(b))*healthRate(s.maintenance.cores[i]))/Math.max(.01,boardDuration(b)):0),0);
+ const gpuRate=Array.from({length:gpuTotal()},(_,i)=>gpuOperational(i)?Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu))/gpuJobSeconds():0).reduce((a,b)=>a+b,0);
+ const totalCpu=Math.min(cpuArrivals+s.queue.length,Math.max(0,cpuRate*dt));
+ const totalGpu=Math.min(gpuArrivals+s.gpuQueue.length,Math.max(0,gpuRate*dt));
+ s.queue.length=Math.min(10000,Math.max(0,Math.round(s.queue.length+cpuArrivals-totalCpu)));
+ s.gpuQueue.length=Math.min(5000,Math.max(0,Math.round(s.gpuQueue.length+gpuArrivals-totalGpu)));
+ const cpuDone=Math.floor(totalCpu+(s.offlineCpuFraction||0));
+ const gpuDone=Math.floor(totalGpu+(s.offlineGpuFraction||0));
+ s.offlineCpuFraction=totalCpu+(s.offlineCpuFraction||0)-cpuDone;
+ s.offlineGpuFraction=totalGpu+(s.offlineGpuFraction||0)-gpuDone;
+ s.completed+=cpuDone;s.gpuCompleted+=gpuDone;
+ s.credits+=cpuDone*CREDITS_PER_REQUEST*(1+s.contract*.1)+gpuDone*.75;
+ const dropped=ingressDroppedRate()*dt+(s.droppedFraction||0);
+ s.droppedRequests+=Math.floor(dropped);s.droppedFraction=dropped%1;
+ contractTraffic(dt);
+ // Allocate completed requests to contracts using their traffic shares, limited by each contract's targets.
+ for(const c of [...s.activeContracts]){
+  if(!s.activeContracts.includes(c))continue;
+  const share=contractDemand(c)/Math.max(1,demand);
+  c.cpuDone=Math.min(c.cpu,c.cpuDone+Math.floor(cpuDone*share));
+  c.gpuDone=Math.min(c.gpu,c.gpuDone+Math.floor(gpuDone*share));
+  if(c.cpuDone>=c.cpu&&c.gpuDone>=c.gpu)finishContract("completed",c);
+ }
+ s.backgroundTrafficTimer+=dt;
+ if(s.backgroundTrafficTimer>=5){s.backgroundTrafficTimer%=5;s.backgroundTraffic=1+Math.floor(Math.random()*15);}
+ if(!s.eventActive){s.eventCooldown+=dt;if(s.eventCooldown>=s.eventNext){
+  s.eventActive=true;s.eventCooldown=0;s.eventRack=Math.floor(Math.random()*s.racks);
+  const types=["thermal","network","psu","fan1","fan2","cpuReseat","gpuReseat"];
+  s.eventType=types.filter(t=>!t.startsWith("gpu")||gpuTotal()>0)[Math.floor(Math.random()*(gpuTotal()>0?7:6))];
+  s.eventTarget=-1;recordEvent("Incident detected: "+s.eventType+" in Rack "+(s.eventRack+1));
+ }}
+ operateManagement(dt);
+ s.maintenance.playSeconds=Math.max(0,s.maintenance.playSeconds);
+}
 function replayAwayTime(seconds){
  const elapsed=Math.min(MAX_OFFLINE_SECONDS,Math.max(0,seconds));
  if(s.paused||s.maintenance?.bankrupt||elapsed<=0)return 0;
  const previousCatchup=catchingUp;
  catchingUp=document.hidden||seconds>.25;
  try{
-  // Detailed first five minutes; coarser steps thereafter avoid millions of DOM updates.
+  // Use live semantics for short gaps; aggregate long absences in at most 2,880 slices.
   let remaining=elapsed;
-  for(let count=0;remaining>.00001;count++){
-   const dt=Math.min(remaining,elapsed-remaining>=300?1:.1);
-   step(dt);
-   remaining-=dt;
-   if(s.paused||s.maintenance?.bankrupt)break;
-  }
+  if(elapsed<=30){while(remaining>.00001){const dt=Math.min(remaining,.1);step(dt);remaining-=dt;}}
+  else {while(remaining>.00001){const dt=Math.min(remaining,30);offlineStep(dt);remaining-=dt;if(s.paused||s.maintenance?.bankrupt)break;}}
+
  }finally{catchingUp=previousCatchup;}
  return elapsed;
 }
@@ -836,8 +875,8 @@ function newOffer(preferredTier){
 }
 function replenishOffers(){while(s.contractOffers.length<3){const hasStarter=s.contractOffers.some(c=>c.tier===3);s.contractOffers.push(newOffer(hasStarter?undefined:3));}}
 function contractProgress(){const c=s.activeContract;if(!c)return {target:1,done:0,complete:false,percent:0};const target=c.cpu+c.gpu,done=Math.min(c.cpu,c.cpuDone)+Math.min(c.gpu,c.gpuDone);return {target,done,complete:done>=target,percent:Math.round(done/target*100)};}
-function acceptContract(id,seller=null){if(s.activeContracts.length>=5||s.maintenance?.bankrupt)return;const index=s.contractOffers.findIndex(c=>String(c.id)===String(id));if(index<0)return;const contract=normalizeOffer(s.contractOffers.splice(index,1)[0]);contract.received=0;contract.dropped=0;contract.securedById=seller?.id??null;contract.securedByName=seller?.name||"Player";s.activeContracts.push(contract);s.activeContract=s.activeContracts[0];if(seller){seller.contractsSecured=(seller.contractsSecured||0)+1;recordEvent(seller.name+" secured "+contract.name+" ("+(CONTRACT_TIERS[contract.tier]?.name||"CONTRACT")+", reward $"+contract.reward+")");}else recordEvent("Player accepted "+contract.name);replenishOffers();if(!$("contractsModal").hidden)renderContractOffers();audioPlay("upgrade");save();render();}
-function finishContract(status,contract){const c=contract||s.activeContract;if(!c)return;s.lastContractResult={status,contract:{...c},rewardPaid:status==="completed"?c.reward:0};if(status==="completed"){s.credits+=c.reward;s.contract++;const seller=s.maintenance?.salespeople.find(p=>c.securedById!=null&&String(p.id)===String(c.securedById));if(seller){seller.creditsContributed=(seller.creditsContributed||0)+c.reward;seller.contractsCompleted=(seller.contractsCompleted||0)+1;}recordEvent("Completed "+c.name+" contract ($"+c.reward+" paid automatically; secured by "+(c.securedByName||"Unknown")+")");audioPlay("contract");}else{const seller=s.maintenance?.salespeople.find(p=>c.securedById!=null&&String(p.id)===String(c.securedById));if(seller)seller.contractsFailed=(seller.contractsFailed||0)+1;recordEvent("FAILED "+c.name+" SLA: "+(100*c.dropped/Math.max(1,c.received)).toFixed(1)+"% drops > "+contractSla(c)+"% allowed; no reward");audioPlay("contractFail");}s.activeContracts=s.activeContracts.filter(v=>String(v.id)!==String(c.id));s.activeContract=s.activeContracts[0]||null;replenishOffers();if(!$("contractsModal").hidden)renderContractOffers();save();}
+function acceptContract(id,seller=null){if(s.activeContracts.length>=5||s.maintenance?.bankrupt)return;const index=s.contractOffers.findIndex(c=>String(c.id)===String(id));if(index<0)return;const contract=normalizeOffer(s.contractOffers.splice(index,1)[0]);contract.received=0;contract.dropped=0;contract.securedById=seller?.id??null;contract.securedByName=seller?.name||"Player";s.activeContracts.push(contract);s.activeContract=s.activeContracts[0];if(seller){seller.contractsSecured=(seller.contractsSecured||0)+1;recordEvent(seller.name+" secured "+contract.name+" ("+(CONTRACT_TIERS[contract.tier]?.name||"CONTRACT")+", reward $"+contract.reward+")");}else recordEvent("Player accepted "+contract.name);replenishOffers();if(!$("contractsModal").hidden)renderContractOffers();audioPlay("upgrade");if(!catchingUp){save();render();}}
+function finishContract(status,contract){const c=contract||s.activeContract;if(!c)return;s.lastContractResult={status,contract:{...c},rewardPaid:status==="completed"?c.reward:0};if(status==="completed"){s.credits+=c.reward;s.contract++;const seller=s.maintenance?.salespeople.find(p=>c.securedById!=null&&String(p.id)===String(c.securedById));if(seller){seller.creditsContributed=(seller.creditsContributed||0)+c.reward;seller.contractsCompleted=(seller.contractsCompleted||0)+1;}recordEvent("Completed "+c.name+" contract ($"+c.reward+" paid automatically; secured by "+(c.securedByName||"Unknown")+")");audioPlay("contract");}else{const seller=s.maintenance?.salespeople.find(p=>c.securedById!=null&&String(p.id)===String(c.securedById));if(seller)seller.contractsFailed=(seller.contractsFailed||0)+1;recordEvent("FAILED "+c.name+" SLA: "+(100*c.dropped/Math.max(1,c.received)).toFixed(1)+"% drops > "+contractSla(c)+"% allowed; no reward");audioPlay("contractFail");}s.activeContracts=s.activeContracts.filter(v=>String(v.id)!==String(c.id));s.activeContract=s.activeContracts[0]||null;replenishOffers();if(!catchingUp&&!$("contractsModal").hidden)renderContractOffers();if(!catchingUp)save();}
 function contractTraffic(dt){const demand=incomingDemand(),drop=ingressDroppedRate();for(const c of [...s.activeContracts]){const rate=contractDemand(c);c.received+=rate*dt;c.dropped+=drop*rate/Math.max(1,demand)*dt;if(c.received>=100&&c.dropped/c.received*100>contractSla(c))finishContract("failed",c);}}
 function countContractJob(type,source,contractId){const c=s.activeContracts.find(v=>contractId!=null&&String(v.id)===String(contractId));if(!c||c.source!==source)return;if(type==="cpu"&&c.cpuDone<c.cpu)c.cpuDone++;if(type==="gpu"&&c.gpuDone<c.gpu)c.gpuDone++;if(c.cpuDone>=c.cpu&&c.gpuDone>=c.gpu)finishContract("completed",c);}
 function activeContractDescription(c){const target=c.cpu+c.gpu,done=Math.min(c.cpu,c.cpuDone)+Math.min(c.gpu,c.gpuDone);return "● ACTIVE • "+c.name+" • "+SOURCE_NAMES[c.source]+" • CPU "+c.cpuDone+"/"+c.cpu+" • GPU "+c.gpuDone+"/"+c.gpu+" • "+Math.round(done/target*100)+"% • Drops "+Math.floor(c.dropped)+"/"+Math.floor(c.received)+" ("+(c.received?100*c.dropped/c.received:0).toFixed(1)+"% / max "+contractSla(c)+"%) • Reward $"+c.reward;}
@@ -863,8 +902,8 @@ const ramRate=()=>s.boardHardware.reduce((sum,_,i)=>sum+boardRamRate(i),0);
 const thermalFactor=()=>rackThermalFactor(selectedRack);
 const price=(base,level)=>Math.round(base*Math.pow(1.6,level));
 const duration=()=>boardDuration(selectedBoard),costCore=(board=selectedBoard)=>Math.round(30*Math.pow(1.6,Math.max(0,ownedOn(board)))),costClock=()=>Math.round(45*Math.pow(1.7,selectedHardware().clock-1));
-function particleRoute(points,color){if(s.particles.length<140)s.particles.push({points,color,t:0});}
-function particle(x,y,x2,y2,color){if(s.particles.length<140)s.particles.push({x,y,x2,y2,color,t:0});}
+function particleRoute(points,color){if(catchingUp)return;if(s.particles.length<140)s.particles.push({points,color,t:0});}
+function particle(x,y,x2,y2,color){if(catchingUp)return;if(s.particles.length<140)s.particles.push({x,y,x2,y2,color,t:0});}
 function step(dt){audioAmbientUpdate(dt);
 reconcileHardwareHealth();
 if(s.maintenance?.bankrupt)return;
@@ -1237,6 +1276,7 @@ function audioProcessing(kind,board){
  else if(kind==="gpu"){if(!audioSettings.gpuProcessing)return;const now=performance.now();if(now-lastGpuSound<205)return;lastGpuSound=now;audioTone(245,.105,"sawtooth",.13,0,190);}
 }
 function audioPlay(kind){
+ if(catchingUp)return;
  if(!audioSettings.enabled||!audioSettings.effects)return;
  if(kind==="click"){const now=performance.now();if(now-lastAudioClick<65)return;lastAudioClick=now;audioTone(540,.055,"triangle",.24,0,380);}
  
@@ -1253,6 +1293,7 @@ function audioPlay(kind){
  else if(kind==="gameover"){for(let i=0;i<4;i++)audioTone(370-i*65,.24,"sawtooth",.2,i*.23);}
 }
 function audioAmbientUpdate(dt){
+ if(catchingUp)return;
  if(!audioContext||!audioBus)return;
  audioBus.gain.setTargetAtTime(audioSettings.enabled?audioSettings.volume*.8:0,audioContext.currentTime,.08);
  if(!ambientOsc){ambientOsc=audioContext.createOscillator();ambientGain=audioContext.createGain();ambientOsc.type="triangle";ambientOsc.frequency.value=130;ambientGain.gain.value=0;ambientOsc.connect(ambientGain);ambientGain.connect(audioBus);ambientOsc.start();}
