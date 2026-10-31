@@ -186,11 +186,17 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 </g>
 <g id="workloadWidget"><rect x="18" y="43" width="274" height="57" rx="6" fill="#0a2b3b" stroke="#307d90"/><text id="workloadTitleLabel" x="30" y="60" fill="#a1e9ee" font-size="12">INCOMING WORKLOAD MIX</text><text id="workloadMixLabel" x="30" y="76" fill="#8dd6ea" font-size="11">CPU 50% • GPU 35% • Hybrid 15%</text><rect x="30" y="84" width="250" height="8" rx="4" fill="#173b4b"/><g id="workloadBoardSegments"><rect id="workloadCPUBar" x="30" y="84" width="125" height="8" rx="3" fill="#2bbbd3"/><rect id="workloadGPUBar" x="155" y="84" width="87.5" height="8" fill="#9f87ed"/><rect id="workloadHybridBar" x="242.5" y="84" width="37.5" height="8" rx="3" fill="#41c99a"/></g><rect id="workloadOpenArea" x="18" y="43" width="274" height="57" rx="6" fill="transparent" role="button" tabindex="0" aria-label="Open workload scheduling settings"/></g><g id="hardwareHoverAreas"></g><g id="hardwareControls"></g>
 <!-- Top-layer transparent hit areas keep hover descriptions reachable above live SVG text. -->
-<rect id="overflowHoverTarget" x="174" y="121" width="130" height="84" rx="9" fill="transparent" pointer-events="all" aria-label="QUEUE OVERFLOW — Requests are lost when CPU, GPU, or Hybrid queues reach capacity. Reset clears lifetime overflow counters only."/>
-<rect id="billingHoverTarget" x="865" y="89" width="115" height="119" rx="8" fill="transparent" pointer-events="all" aria-label="BILLING — Revenue earned from successfully completed processing work and contracts."/>
+
+
 <g id="resetOverflowDrops" role="button" tabindex="0" aria-label="Reset overflow total" style="cursor:pointer;pointer-events:all"><title>Reset CPU, GPU and Hybrid queue overflow totals</title><rect x="284" y="179" width="16" height="16" rx="4" fill="#472735" stroke="#ff8a89" pointer-events="all"/><text x="292" y="191" text-anchor="middle" font-size="12" fill="#ffd0c9" pointer-events="none">↻</text></g>
 <g id="resetIngressDrops" role="button" tabindex="0" aria-label="Reset total dropped requests" style="cursor:pointer;pointer-events:all"><title>Reset lifetime dropped requests</title><rect x="120" y="214" width="19" height="19" rx="4" fill="#10384a" stroke="#4ac9db" pointer-events="all"/><text x="129.5" y="228" text-anchor="middle" fill="#8cf3ed" font-size="13" pointer-events="none">↻</text></g>
-</svg><div id="diagramHoverTooltip" class="diagram-hover-tooltip" role="tooltip" hidden></div><div id="flowLegend" aria-label="Flow color legend"><span><i style="background:#45d9f3"></i>CPU requests</span><span><i style="background:#aa83f6"></i>GPU work</span><span><i style="background:#ffc04d"></i>Waiting</span><span><i style="background:#54f2ab"></i>Completed</span><span id="runStatus" role="status" aria-live="polite">Simulation starting…</span></div>
+<g id="diagramInfoTip" pointer-events="none" visibility="hidden" role="tooltip">
+<rect width="430" height="65" rx="8" fill="#102d3c" stroke="#4ea5bc" stroke-width="1.5"/>
+<text x="12" y="20" fill="#e3fcff" font-size="13" font-weight="bold" id="diagramInfoHeading">INFO</text>
+<text x="12" y="39" fill="#d5f7fa" font-size="11" id="diagramInfoLine1"></text>
+<text x="12" y="55" fill="#d5f7fa" font-size="11" id="diagramInfoLine2"></text>
+</g>
+</svg><div id="flowLegend" aria-label="Flow color legend"><span><i style="background:#45d9f3"></i>CPU requests</span><span><i style="background:#aa83f6"></i>GPU work</span><span><i style="background:#ffc04d"></i>Waiting</span><span><i style="background:#54f2ab"></i>Completed</span><span id="runStatus" role="status" aria-live="polite">Simulation starting…</span></div>
 </section></div>
 <div class="expansion">
 <div class="subsystem" id="ingressPanel" hidden>INGRESS <strong id="ingressStats">6 req/s</strong><p>Controls arrival throughput and visibly queues waiting requests.</p><button id="ingressBuy"></button></div>
@@ -1369,22 +1375,23 @@ $("claimContract").onclick=()=>{};
 $("resetIngressDrops").addEventListener("click",()=>{$("dropResetModal").hidden=false;$("dropResetCancel").focus();});
 $("resetIngressDrops").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("dropResetModal").hidden=false;$("dropResetCancel").focus();}});
 $("dropResetCancel").onclick=()=>{$("dropResetModal").hidden=true;};
-const diagramHoverTooltip=$("diagramHoverTooltip");
-for(const [targetId,description] of [
- ["overflowHoverTarget","QUEUE OVERFLOW — New requests are rejected when CPU (10,000), GPU (5,000), or Hybrid (5,000) queues are full. Reset clears lifetime overflow counters only."],
- ["billingHoverTarget","BILLING — Revenue earned from successfully completed processing work and contracts."]
-]){
- const target=$(targetId);
- target.addEventListener("pointerenter",event=>{diagramHoverTooltip.textContent=description;diagramHoverTooltip.hidden=false;moveDiagramTooltip(event);});
- target.addEventListener("pointermove",moveDiagramTooltip);
- target.addEventListener("pointerleave",()=>{diagramHoverTooltip.hidden=true;});
+// Resolve hover by SVG coordinates, not the changing child nodes or browser-native SVG title.
+const rig=$("rig"),infoTip=$("diagramInfoTip");
+function updateDiagramInfoHover(event){
+ const matrix=rig.getScreenCTM();if(!matrix){infoTip.setAttribute("visibility","hidden");return;}
+ const point=rig.createSVGPoint();point.x=event.clientX;point.y=event.clientY;
+ const pos=point.matrixTransform(matrix.inverse()),x=pos.x,y=pos.y;
+ const inBox=(left,top,width,height)=>x>=left&&x<=left+width&&y>=top&&y<=top+height;
+ let content=null;
+ if(inBox(174,121,130,84))content=["QUEUE OVERFLOW","CPU limit 10,000 • GPU limit 5,000 • Hybrid limit 5,000","Full queues reject new jobs. Reset clears lifetime totals only."];
+ else if(inBox(865,89,115,119))content=["BILLING","Revenue from successfully completed processing work","and contracts. Live earnings continue updating."];
+ if(!content){infoTip.setAttribute("visibility","hidden");return;}
+ $("diagramInfoHeading").textContent=content[0];$("diagramInfoLine1").textContent=content[1];$("diagramInfoLine2").textContent=content[2];
+ infoTip.setAttribute("transform","translate("+Math.max(8,Math.min(562,x+16))+","+Math.max(8,Math.min(407,y+18))+")");
+ infoTip.setAttribute("visibility","visible");
 }
-function moveDiagramTooltip(event){
- if(diagramHoverTooltip.hidden)return;
- const width=diagramHoverTooltip.offsetWidth,height=diagramHoverTooltip.offsetHeight;
- diagramHoverTooltip.style.left=Math.max(8,Math.min(event.clientX+14,window.innerWidth-width-8))+"px";
- diagramHoverTooltip.style.top=Math.max(8,Math.min(event.clientY+16,window.innerHeight-height-8))+"px";
-}
+rig.addEventListener("pointermove",updateDiagramInfoHover);
+rig.addEventListener("pointerleave",()=>infoTip.setAttribute("visibility","hidden"));
 $("resetOverflowDrops").addEventListener("click",()=>{$("overflowResetModal").hidden=false;$("overflowResetCancel").focus();});
 $("resetOverflowDrops").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("overflowResetModal").hidden=false;$("overflowResetCancel").focus();}});
 $("overflowResetCancel").onclick=()=>{$("overflowResetModal").hidden=true;};
