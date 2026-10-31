@@ -829,3 +829,7 @@ CPU green completion path now exits scheduler from y200 rather than y250, and GP
 
 ### Completed-work corridor routing refinement — 2026-11-01
 After Windows screenshot showed green paths bending awkwardly beside the radiator and GPU/Billing, shifted CPU completion corridor to x700 and aligned top Billing entrance x922, while GPU completion exits at y390, routes through right-side x975 and enters Billing at its right-center edge x980/y149. Matching packet animation waypoints changed. Standalone d87d567 and embedded e56f34a. UI only; Windows confirmation pending, Draft PR #1 unmerged.
+
+
+### Left inlet routing correction — 2026-11-01
+Papa identified missed crossings left of RAM/QUEUE. Routed cyan ingress through (147,255)→(157,255)→(157,290)→(174,290), centered at RAM entry; moved purple GPU inlet below RAM-entry line to (147,345)→(163,345)→GPU lane y397. Both moving particle paths use matching waypoints. Standalone d1fdcf9; embedded fd52fe8, exact parity verified after writes. No save, queue or economy changes; Windows visual testing pending, Draft PR #1 still unmerged.
