@@ -760,3 +760,6 @@ Papa accepted board/rack sale persistence and requested incident dots be moved f
 
 ## November 1 hardware controls visibility toggle
 Papa requested a switch between Reset and Pause to hide/show the numerous hardware `+` / `−` buttons. Added `hardwareVisibilityToggle` in header with active pressed state and label switching. Default controls visible, toggle hides all SVG `.hardware-control` upgrade/sell elements and sidebar `.topology-sale-minus` actions via `#rig.hardware-controls-hidden` CSS, preserving game state and incident markers. This is view-only (does not pause or change hardware); resets to shown on new page load. Game f975af3, embedded 9e35c63, exact source parity checked. Windows visual acceptance pending; Draft PR #1 unmerged.
+
+## November 1 Welcome Back completed contracts NaN fix
+Papa screenshot showed `Contracts completed: +NaN` after 36 minutes of catch-up. Root cause: `offlineSnapshot()` stores `contracts:s.contract`, while `showAwayReport()` mistakenly subtracts `before.contract` (undefined). Changed to numeric-safe `s.contract - before.contracts`, clamped at zero and comma-formatted; avoids altering underlying totals or save data. Game 1d78a84, embedded 4b31066, parity verified. Windows acceptance pending. Draft PR #1 unmerged.
