@@ -560,3 +560,15 @@ Papa reported `SIMULATION ERROR: active is not defined` and missing rack/CPU/fan
 
 ## Active-contract drop-rate presentation — October 31, 2026
 Active Contracts cards now show `Drops 15/5609 (0.3% / max 10%)`, displaying actual drops/received and one-decimal current drop rate next to the contract-specific SLA limit. For zero received requests, the rate displays 0.0%. This is display-only; SLA accounting and saved progress are unchanged. Game commit cf99293, embedded Arcade sync 05d1d75. JavaScript syntax checks passed; Windows UI acceptance pending. Draft PR #1 unmerged.
+
+
+## Remaining backlog implementation review — October 31, 2026
+Items #5–#9 and #13 have received a targeted code pass on the draft feature branch, pending live Windows acceptance:
+- #5: core/RAM/PSU/cooling health and repair meters already existed; added GPU-health wear while assigned GPU jobs are active, with extra heat wear above 80°C. Existing slow wear cadence is retained.
+- #6: existing visible source-to-ingress pulses and CPU/GPU animated packets are retained; red animation is now emitted at the ingress edge when actual dropped requests are counted, while existing rate and lifetime counters remain authoritative.
+- #7/#13: a thermal fan-failure incident now sets effective cooling fan capacity to zero for its affected rack, rather than continuing to cool despite visually stopped fans. Heat then rises according to rack load and throttling is applied via the existing thermal factor; other racks remain isolated. Normal cooling returns when the incident is resolved. Existing temperature/thermal balance is provisional, not a complete numerical balancing validation.
+- #8: upgrade confirmation shows a current-to-next quantity for RAM, GPU, PSU, radiator, clock, ingress or individual core installation. Cost/eligibility remain controlled by the existing confirmation flow.
+- #9: added variety to new contract offer names (25 total in the non-starter pool), preserving stored contracts/offers and the existing tier-specific SLA/request/reward formulas. Video/transcoding/research/image processing join AI/rendering in the GPU-heavy category. Reward/economic balancing requires hands-on acceptance.
+All changes are to the integrated source and synced embedded Arcade copy; standalone prototype remains separate. No save schema change, no main merge, no tag and no release. This is implementation progress, not verified runtime acceptance.
+
+Suggested first test: after pulling, open an existing company without resetting, intentionally produce an ingress overload and watch for red dropped packet indicators alongside a rising drop total. Then check a RAM/GPU/PSU/cooling upgrade preview without purchasing; later test fan failures and GPU wear over longer runs. Preserve existing saves and report screenshots/console errors.
