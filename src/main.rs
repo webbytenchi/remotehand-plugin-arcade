@@ -320,6 +320,18 @@ mod tests {
     }
 
     #[test]
+    fn compute_empire_hardware_economy_uses_tiered_capacity_and_safe_prices() {
+        let source = include_str!("../ui/compute-empire.html");
+        assert!(source.contains("const ingressCapacityAt=level=>"));
+        assert!(source.contains("const ramCapacityAt=level=>"));
+        assert!(source.contains("Math.pow(1+0.22*Math.max(0,level),1.65)"));
+        assert!(source.contains("const ingressCapacity=()=>ingressCapacityAt(s.ingress)"));
+        assert!(source.contains("ramCapacityAt(s.boardHardware[b].ram)*healthRate"));
+        assert!(source.contains("return ingressCapacity()<researchLimit(\"ingress\")"));
+        assert!(source.contains("selectedUtility().power<30"));
+    }
+
+    #[test]
     fn compute_empire_recruit_name_pools_are_gender_consistent() {
         let source = include_str!("../ui/compute-empire.html");
         for (name, expected) in [
