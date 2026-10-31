@@ -897,3 +897,8 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - Diagnosed Windows observation: Sales table snaps back to the left while the player scrolls horizontally. `renderManagement()` runs periodically and rebuilds `#salesView` with `replaceChildren()`, destroying its `.sales-team` scroll container.
 - Save both `#salesView.scrollLeft` and existing `.sales-team.scrollLeft` before rebuilding, restore both after constructing the replacement Sales table. Manual tab navigation's intentional scroll reset remains unchanged. No changes to sales contract logic, hiring, status values or payroll.
 - Source commit `31120a6`; embedded playable Arcade sync `de34d79`. Embedded/source parity and inline JavaScript syntax verified. Windows runtime acceptance pending.
+
+### Animated request-dot overlap mitigation — 2026-11-01
+- Windows screenshot showed overlapping cyan particles at INGRESS-to-RAM bend during high ingress. The existing animated request particle renderer could draw multiple independently simulated requests at practically identical screen coordinates.
+- Visual-only change in `ui/compute-empire.html`: during each frame, keep a set of already drawn particle positions and skip rendering a new circle within 12 SVG units of an existing rendered particle. Simulation `s.particles`, queue, throughput, accounting, and route geometry are untouched. All colors share the visual spacing rule.
+- Synced to playable embedded copy in `ui/index.html` (source e4b6bda; playable sync d0306e6). Runtime Windows visual acceptance pending. Keep Draft PR #1 unmerged.
