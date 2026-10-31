@@ -704,17 +704,18 @@ function showAwayReport(actual,processed,before){
 function replayAwayTime(seconds){
  const elapsed=Math.min(MAX_OFFLINE_SECONDS,Math.max(0,seconds));
  if(s.paused||s.maintenance?.bankrupt||elapsed<=0)return 0;
- catchingUp=true;
+ const previousCatchup=catchingUp;
+ catchingUp=document.hidden||seconds>.25;
  try{
   // Detailed first five minutes; coarser steps thereafter avoid millions of DOM updates.
   let remaining=elapsed;
   for(let count=0;remaining>.00001;count++){
-   const dt=Math.min(remaining,remaining>300?1:.1);
+   const dt=Math.min(remaining,elapsed-remaining>=300?1:.1);
    step(dt);
    remaining-=dt;
    if(s.paused||s.maintenance?.bankrupt)break;
   }
- }finally{catchingUp=false;}
+ }finally{catchingUp=previousCatchup;}
  return elapsed;
 }
 function load(){
