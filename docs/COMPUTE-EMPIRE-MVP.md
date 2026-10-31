@@ -751,3 +751,6 @@ Papa preferred existing PSU/Power small cyan edge-mounted minus styling over bes
 
 ## November 1 topology minus CSS specificity fix
 Papa screenshot showed Rack 2 minus stretched across card because `#rackTopology button{width:100%}` overrode generic `.topology-sale-minus` width rule; sidebar similarly styles `#rackDetail button`. Applied specific selectors `#rackTopology .topology-sale-card>button.topology-sale-minus` and `#rackDetail .topology-sale-card>button.topology-sale-minus` to force 20x20 cyan control, centered and no stretching. Board 1 and Rack 1 remain protected. Game a49dd12; embedded 05e83ad; exact source parity verified; Windows acceptance pending, PR #1 unmerged.
+
+## Nov 1 board resale persistence fix
+Papa reported sold board/rack topology not persisting after reload. Confirmed loader was recreating boards via `s.boards=Math.max(s.boards,Math.ceil(s.cores/8))` despite modern density research permitting up to 16 CPU cores per board. Now only applies this historical inference when saved boardSlots/coreBoards/coreSlots layout is missing. Modern saves use actual stored board/rack counts and slot assignments, preventing sold boards from reappearing. Existing sale explicitly calls save(). Game 5c2616c, embedded 0b30502, exact source parity verified; Windows save/restart acceptance pending. Draft PR #1 remains unmerged.
