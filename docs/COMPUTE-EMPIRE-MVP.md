@@ -813,3 +813,7 @@ After Windows visual testing, shortened the OVERFLOW box to 84 SVG units, remove
 
 ### RAM panel raised — 2026-11-01
 After Papa's Windows screenshot acceptance of the shortened OVERFLOW layout, RAM / QUEUE panel moved upward 26 SVG units; its text, health bar, repair/upgrade controls, ten yellow queue dots, empty-slot overlay, and cyan CPU request path were adjusted together. Standalone game 7774934, embedded sync ac87ca6; exact embedded parity confirmed. No saved-game or simulation changes. Windows visual acceptance pending; Draft PR #1 still unmerged.
+
+
+### RAM panel fine adjustment — 2026-11-01
+Papa requested another small upward nudge after Windows screenshot. Shifted RAM / QUEUE panel upward 12 SVG units with text, health/repair controls, ten queue dots, empty-slot overlay and cyan request routes. Standalone 7a106ef, embedded 16bf604; parity validated. Windows visual recheck pending. No simulation/save changes; Draft PR #1 remains unmerged.
