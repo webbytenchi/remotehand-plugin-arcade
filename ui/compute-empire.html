@@ -130,15 +130,15 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 <g id="originMobile"><rect x="112" y="261" width="34" height="36" rx="6" fill="#0b2c3d" stroke="#317e99"/><rect x="122" y="267" width="14" height="23" rx="3" stroke="#77cce0" fill="none" stroke-width="1.5"/><circle cx="129" cy="286" r="1" fill="#77cce0"/><title>Mobile — source 2</title></g></g>
 <rect id="ingressNode" x="18" y="121" width="129" height="153" rx="9" fill="#102f43" stroke="#3ac4e4" stroke-width="2"/>
 <text x="82" y="145" text-anchor="middle" fill="#90e9f9">INGRESS</text>
-<text id="ingressLabel" x="82" y="177" text-anchor="middle" fill="#65e8fa" font-size="15">10/46 req/s</text><text id="ingressDropsLabel" x="82" y="199" text-anchor="middle" fill="#ffb765" font-size="10">INGRESS 0/s</text><text id="overflowRateLabel" x="82" y="220" text-anchor="middle" fill="#ff8686" font-size="10">OVERFLOW 0/s</text><text id="ingressDropTotal" x="82" y="243" text-anchor="middle" fill="#ffb765" font-size="10">TOTAL 0</text><title id="overflowBreakdown">Overflow CPU 0 • GPU 0 • Hybrid 0</title>
-<rect id="overflowNode" x="174" y="121" width="130" height="112" rx="9" fill="#301f2c" stroke="#ef7777" stroke-width="2"/>
+<text id="ingressLabel" x="82" y="177" text-anchor="middle" fill="#65e8fa" font-size="15">10/46 req/s</text><text id="ingressDropsLabel" x="82" y="199" text-anchor="middle" fill="#ffb765" font-size="10">INGRESS 0/s</text><text id="ingressDropTotal" x="82" y="225" text-anchor="middle" fill="#ffb765" font-size="10">TOTAL 0</text><title id="overflowBreakdown">Overflow CPU 0 • GPU 0 • Hybrid 0</title>
+<rect id="overflowNode" x="174" y="121" width="130" height="84" rx="9" fill="#301f2c" stroke="#ef7777" stroke-width="2"/>
 <text x="239" y="145" text-anchor="middle" fill="#ffafaf" font-size="15">OVERFLOW</text>
-<text id="overflowPanelRate" x="239" y="180" text-anchor="middle" fill="#ff8585" font-size="13">0/s LOST</text>
-<text id="overflowPanelTotal" x="239" y="210" text-anchor="middle" fill="#ffd0a0" font-size="11">TOTAL 0</text>
-<rect id="ramNode" x="174" y="283" width="130" height="99" rx="9" fill="#123d35" stroke="#4ad5a8" stroke-width="2"/>
-<text x="239" y="306" text-anchor="middle" fill="#9ff1d0">RAM / QUEUE</text>
-<text id="ramLabel" x="239" y="337" text-anchor="middle" fill="#9ff1d0" font-size="16">RAM 8 GB</text>
-<text id="qLabel" x="239" y="366" text-anchor="middle" fill="#ffbd5a" font-size="11">QUEUE 0 • 0/s</text>
+<text id="overflowPanelRate" x="239" y="169" text-anchor="middle" fill="#ff8585" font-size="13">0/s LOST</text>
+<text id="overflowPanelTotal" x="239" y="190" text-anchor="middle" fill="#ffd0a0" font-size="11">TOTAL 0</text>
+<rect id="ramNode" x="174" y="277" width="130" height="103" rx="9" fill="#123d35" stroke="#4ad5a8" stroke-width="2"/>
+<text x="239" y="299" text-anchor="middle" fill="#9ff1d0">RAM / QUEUE</text>
+<text id="ramLabel" x="239" y="328" text-anchor="middle" fill="#9ff1d0" font-size="16">RAM 8 GB</text>
+<text id="qLabel" x="239" y="349" text-anchor="middle" fill="#ffbd5a" font-size="11">QUEUE 0 • 0/s</text>
 <g id="coolingAssembly" transform="translate(0,-30)"><rect id="radiatorNode" x="725" y="119" width="119" height="141" rx="9" fill="#102f36" stroke="#62adcb"/>
 <text x="784" y="139" text-anchor="middle" fill="#a0e6ef" font-size="12">RADIATOR</text>
 <g id="radiatorFins" stroke="#2e6674" stroke-width="2"><path d="M738 148V225"/><path d="M749 148V225"/><path d="M760 148V225"/><path d="M771 148V225"/><path d="M782 148V225"/><path d="M793 148V225"/><path d="M804 148V225"/><path d="M815 148V225"/><path d="M826 148V225"/></g>
@@ -161,9 +161,9 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 <g id="queueDots"></g>
 <g id="emptyRackOverlay" visibility="hidden" pointer-events="none">
  <!-- Placeholders align with the actual installed component boundaries. -->
- <rect x="174" y="283" width="130" height="99" rx="9" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5" stroke-width="2"/>
- <text x="239" y="314" text-anchor="middle" fill="#9bbdcb" font-size="14">RAM SLOT</text>
- <text x="239" y="348" text-anchor="middle" fill="#7295a6" font-size="12">NOT INSTALLED</text>
+ <rect x="174" y="277" width="130" height="103" rx="9" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5" stroke-width="2"/>
+ <text x="239" y="305" text-anchor="middle" fill="#9bbdcb" font-size="14">RAM SLOT</text>
+ <text x="239" y="343" text-anchor="middle" fill="#7295a6" font-size="12">NOT INSTALLED</text>
  <rect x="345" y="72" width="336" height="257" rx="12" fill="#0b1e2a" stroke="#53768a" stroke-width="2" stroke-dasharray="8 6"/>
  <text x="513" y="109" text-anchor="middle" fill="#b0d9e1" font-size="17">CPU / CORE SCHEDULER</text>
  <text x="513" y="186" text-anchor="middle" fill="#789fb1" font-size="15">EMPTY MOTHERBOARD SLOTS</text>
@@ -653,7 +653,7 @@ function renderHardwareControls(){
   hover(421,340,145,26,clockTip);
   control(573,324,"+",()=>beginHardwareTransaction("upgrade","Clock Level",clockTip,()=>{$("clockBuy").click();},()=>costClock(),()=>upgradeEligible("clockBuy")),false,"Upgrade clock",clockTip);
   control(596,324,"−",()=>beginClockDowngrade(),s.maintenance.bankrupt||selectedHardware().clock<=1,"Downgrade clock",clockTip);
-  const ram=part("board",b,"ram");hover(182,151,109,61,tips.ram);pair(174,121,130,ram,"ramBuy","RAM",tips.ram);if(ram)svgHealth(g,181,220,112,s.maintenance.boards[b].ram,"RAM",ram);
+  const ram=part("board",b,"ram");hover(182,285,109,61,tips.ram);pair(174,277,130,ram,"ramBuy","RAM",tips.ram);if(ram)svgHealth(g,181,368,112,s.maintenance.boards[b].ram,"RAM",ram);
   const ingressTip="Controls incoming request throughput and the number of jobs entering the queue.";
   const ingressLevel=s.ingress,ingressCost=price(30,Math.max(0,ingressLevel-1));
   hover(22,147,116,75,ingressTip);
@@ -1203,7 +1203,7 @@ $(button).disabled=s.credits<cost||!upgradeEligible(button);
 $(panel).classList.toggle("danger",reason.toLowerCase().includes(key)||key==="cooling"&&reason==="Cooling / thermal throttling");
 }
 $("ingressStats").textContent="Capacity "+Math.round(ingressCapacity())+" req/s • demand "+incomingDemand()+" req/s • dropped "+s.droppedRequests;
-$("ingressLabel").textContent=Math.round(incomingDemand())+"/"+Math.round(ingressCapacity())+" req/s";$("ingressDropsLabel").textContent="INGRESS "+Math.round(ingressDroppedRate())+"/s";$("overflowRateLabel").textContent="OVERFLOW "+Math.round(overflowPerSecond)+"/s";$("overflowPanelRate").textContent=Math.round(overflowPerSecond).toLocaleString()+"/s LOST";const queueOverflowTotal=Object.values(s.queueOverflow).reduce((sum,n)=>sum+n,0);$("ingressDropTotal").textContent="TOTAL "+(s.droppedRequests+queueOverflowTotal).toLocaleString();$("overflowPanelTotal").textContent="TOTAL "+compactRamNumber(queueOverflowTotal);$("ingressNode").append($("overflowBreakdown"));$("overflowBreakdown").textContent="Ingress drops: "+s.droppedRequests.toLocaleString()+" • Queue overflow CPU: "+s.queueOverflow.cpu.toLocaleString()+" • GPU: "+s.queueOverflow.gpu.toLocaleString()+" • Hybrid: "+s.queueOverflow.hybrid.toLocaleString();
+$("ingressLabel").textContent=Math.round(incomingDemand())+"/"+Math.round(ingressCapacity())+" req/s";$("ingressDropsLabel").textContent="INGRESS "+Math.round(ingressDroppedRate())+"/s";$("overflowPanelRate").textContent=Math.round(overflowPerSecond).toLocaleString()+"/s LOST";const queueOverflowTotal=Object.values(s.queueOverflow).reduce((sum,n)=>sum+n,0);$("ingressDropTotal").textContent="TOTAL "+(s.droppedRequests+queueOverflowTotal).toLocaleString();$("overflowPanelTotal").textContent="TOTAL "+compactRamNumber(queueOverflowTotal);$("ingressNode").append($("overflowBreakdown"));$("overflowBreakdown").textContent="Ingress drops: "+s.droppedRequests.toLocaleString()+" • Queue overflow CPU: "+s.queueOverflow.cpu.toLocaleString()+" • GPU: "+s.queueOverflow.gpu.toLocaleString()+" • Hybrid: "+s.queueOverflow.hybrid.toLocaleString();
 $("ramStats").textContent=(selectedHardware().ram>0?4*selectedHardware().ram+4:0)+" GB • Board "+(selectedBoard+1)+" • "+boardRamRate(selectedBoard)+" req/s";
 $("thermalStats").textContent="Rack "+(selectedRack+1)+" • "+selectedUtility().heat.toFixed(0)+"°C • cooling L"+selectedUtility().cooling+(thermalFactor()<1?" THROTTLED":"");
 $("gpuStats").textContent="Board "+(selectedBoard+1)+" • "+selectedHardware().gpu+" GPU • "+s.gpuCompleted+" jobs done";
@@ -1289,7 +1289,7 @@ if(p){
 }
 const hasBoard=rackForBoard(selectedBoard)===selectedRack;
 const queueDots=$("queueDots");queueDots.replaceChildren();
-if(hasBoard){for(let i=0;i<Math.min(s.queue.length,10);i++)queueDots.append(node("circle",{cx:207+(i%5)*16,cy:248+Math.floor(i/5)*13,r:4,fill:"#ffbf49"}));}
+if(hasBoard){for(let i=0;i<Math.min(s.queue.length,10);i++)queueDots.append(node("circle",{cx:207+(i%5)*16,cy:387+Math.floor(i/5)*20,r:4,fill:"#ffbf49"}));}
 $("emptyRackOverlay").setAttribute("visibility",hasBoard?"hidden":"visible");
 if(!$("managementPanel").hidden&&(managementRefreshAt<0||s.maintenance.playSeconds-managementRefreshAt>=4||navigationSignature==="")&&$("hiringView").hidden)renderManagement();
 if(schematicRefresh<0||s.maintenance.playSeconds-schematicRefresh>=2||navigationSignature===""){renderHardwareControls();schematicRefresh=s.maintenance.playSeconds;}
