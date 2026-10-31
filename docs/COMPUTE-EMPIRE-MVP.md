@@ -799,3 +799,9 @@ Papa noticed RAM box `QUEUE 33 • 4/s` differs from footer `RAM 8 dispatch/s`. 
 - Added persisted `queueOverflow: {cpu,gpu,hybrid}` with old-save zero fallback and new-run reset. Live CPU full at 10,000, GPU/Hybrid full at 5,000: rejected arrivals increment type-specific counter and contract-specific `dropped` where a live contract sourced that arrival. Existing contract completion and SLA behavior remains; no CPU/GPU automatic rerouting.
 - Fast offline replay remains aggregate/approximate: CPU/GPU overflow estimates added based on simulated backlog bounds, Hybrid incoming overflow estimate added based on its existing backlog; exact offline job identity and contract overflow attribution are NOT reconstructed. Offline overflow is intentionally excluded from the displayed live overflow/s sample. Verify before claiming exact 24-hour accounting.
 - Source commits 20ed133 / 7a1983d, follow-up 05ec5ef / 7291f24. Standalone and embedded exact content parity checked on each update. Windows build/browser/overflow and contract acceptance pending. Draft PR #1 unmerged, no release.
+
+
+### Dedicated OVERFLOW panel and relocated RAM diagram — 2026-11-01
+- User approved separating OVERFLOW from RAM/QUEUE in the schematic. OVERFLOW is now its own red upper panel at x174 y121 with live loss/s and lifetime overflow total; RAM/QUEUE moved to lower open area x174 y283 (no changes to hardware or queues). Ingress panel remains at x18; existing PSU/source icons unchanged.
+- New independent red ingress→overflow lane and capped red packet animation for rejected live jobs; cyan ingress→RAM and RAM→CPU routes are rerouted to the lower panel. Queue dots are moved into the gap above RAM; empty-slot overlay follows RAM. GPU routing remains unchanged.
+- Game commits 743d944 and 0b915f5; embedded sync 483f403 and d7e3e79. Source parity verified during edits. Windows build/visual and animation acceptance pending; Draft PR #1 remains unmerged, no tag/release.
