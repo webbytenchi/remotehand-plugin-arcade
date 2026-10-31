@@ -728,7 +728,7 @@ function load(){
       s.completed=Math.floor(valid(x.completed,0,1e12));
       if(Number.isInteger(x.cores))s.cores=Math.max(0,Math.min(256,x.cores));
       if(Number.isInteger(x.clock))s.clock=Math.max(1,Math.min(50,x.clock));
-      for(const [k,min,max] of [["ingress",1,20],["ram",1,64],["cooling",1,20],["gpu",0,8]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
+      for(const [k,min,max] of [["ingress",1,Math.ceil(Math.max(...RESEARCH_PATHS.ingress.levels)/4)],["ram",1,64],["cooling",1,20],["gpu",0,8]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
       for(const [k,min,max] of [["boards",1,16],["racks",1,8],["power",1,30],["research",0,20],["contract",0,100000],["incidents",0,100000]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
       s.boards=Math.max(s.boards,Math.ceil(s.cores/8));s.racks=Math.max(s.racks,Math.ceil(s.boards/2));
 const bs=x.boardSlots,cb=x.coreBoards,cs=x.coreSlots;
