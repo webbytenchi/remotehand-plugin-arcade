@@ -834,7 +834,7 @@ function load(){
       if(Number.isInteger(x.clock))s.clock=Math.max(1,Math.min(50,x.clock));
       for(const [k,min,max] of [["ingress",1,Math.ceil(Math.max(...RESEARCH_PATHS.ingress.levels)/4)],["ram",1,64],["cooling",1,20],["gpu",0,8]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
       for(const [k,min,max] of [["boards",1,16],["racks",1,8],["power",1,30],["research",0,20],["contract",0,100000],["incidents",0,100000]])if(Number.isInteger(x[k]))s[k]=Math.max(min,Math.min(max,x[k]));
-      s.boards=Math.max(s.boards,Math.ceil(s.cores/8));s.racks=Math.max(s.racks,Math.ceil(s.boards/2));
+      // Modern saves explicitly persist motherboard slots and core-to-board assignments.\n      // Never recreate sold boards based on the obsolete eight-cores-per-board assumption.\n      const hasBoardLayout=Array.isArray(x.boardSlots)&&Array.isArray(x.coreBoards)&&Array.isArray(x.coreSlots);\n      if(!hasBoardLayout)s.boards=Math.max(s.boards,Math.ceil(s.cores/8));\n      s.racks=Math.max(s.racks,Math.ceil(s.boards/2));
 const bs=x.boardSlots,cb=x.coreBoards,cs=x.coreSlots;
 s.boardSlots=Array.isArray(bs)&&bs.length===s.boards&&new Set(bs).size===bs.length&&bs.every(v=>Number.isInteger(v)&&v>=0&&v<s.racks*2)?bs.slice():Array.from({length:s.boards},(_,i)=>i);
 const good=Array.isArray(cb)&&Array.isArray(cs)&&cb.length===s.cores&&cs.length===s.cores&&cb.every((v,i)=>Number.isInteger(v)&&v>=0&&v<s.boards&&Number.isInteger(cs[i])&&cs[i]>=0&&cs[i]<16)&&new Set(cb.map((v,i)=>v+":"+cs[i])).size===s.cores;
