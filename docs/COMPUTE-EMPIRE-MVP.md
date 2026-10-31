@@ -754,3 +754,6 @@ Papa screenshot showed Rack 2 minus stretched across card because `#rackTopology
 
 ## Nov 1 board resale persistence fix
 Papa reported sold board/rack topology not persisting after reload. Confirmed loader was recreating boards via `s.boards=Math.max(s.boards,Math.ceil(s.cores/8))` despite modern density research permitting up to 16 CPU cores per board. Now only applies this historical inference when saved boardSlots/coreBoards/coreSlots layout is missing. Modern saves use actual stored board/rack counts and slot assignments, preventing sold boards from reappearing. Existing sale explicitly calls save(). Game 5c2616c, embedded 0b30502, exact source parity verified; Windows save/restart acceptance pending. Draft PR #1 remains unmerged.
+
+## November 1 incident marker vertical alignment
+Papa accepted board/rack sale persistence and requested incident dots be moved from upper-right to middle-right to avoid conflict with small PSU-style minus controls. Updated shared `.board-card.issue-* :after` / `.rack-card.issue-* :after` styling (actual selectors without space) from top:10px to top:50%; transform:translateY(-50%). Preserves glowing warning/critical colors and sale button placement. Standalone game 1438997, embedded 954ce28, exact source parity verified. Windows visual acceptance pending. Draft PR #1 unmerged, no release.
