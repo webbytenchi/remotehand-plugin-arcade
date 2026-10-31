@@ -1051,11 +1051,11 @@ const gpuCards=$("gpuCards");if(gpuCards){
  const count=Math.min(selectedHardware().gpu,8),columns=2,cellWidth=66,cellHeight=15;
  for(let k=0;k<count;k++){
   const x=803+(k%columns)*70,y=358+Math.floor(k/columns)*19;
-  const globalIndex=s.boardHardware.slice(0,selectedBoard).reduce((n,b)=>n+b.gpu,0)+k,throttled=!gpuEnabled(globalIndex),busy=!throttled&&!!s.gpuActive[globalIndex],progress=busy?Math.max(0,Math.min(1,1-s.gpuActive[globalIndex]/gpuJobSeconds())):0;
+  const globalIndex=s.boardHardware.slice(0,selectedBoard).reduce((n,b)=>n+b.gpu,0)+k,needsReseat=hardwareIncident("gpuReseat",globalIndex),throttled=needsReseat||!gpuEnabled(globalIndex),busy=!throttled&&!!s.gpuActive[globalIndex],progress=busy?Math.max(0,Math.min(1,1-s.gpuActive[globalIndex]/gpuJobSeconds())):0;
   gpuCards.append(node("rect",{x,y,width:cellWidth,height:cellHeight,rx:3,fill:throttled?"#35262b":"#283155",stroke:throttled?"#dc8d67":busy?"#d6a8ff":"#675a92","stroke-width":1}));
   gpuCards.append(node("rect",{x:x+3,y:y+3,width:busy?Math.max(3,60*progress):0,height:9,rx:2,fill:"#c695ff"}));
   if(busy)gpuCards.append(node("circle",{cx:x+3+Math.max(3,60*progress),cy:y+7.5,r:2,fill:"#edc9ff"}));
-   if(throttled)gpuCards.append(node("text",{x:x+cellWidth/2,y:y+11,"text-anchor":"middle","font-size":9,fill:"#ffb18f"},"THROTTLED"));
+   if(throttled)gpuCards.append(node("text",{x:x+cellWidth/2,y:y+11,"text-anchor":"middle","font-size":9,fill:"#ffb18f"},needsReseat?"RESEAT":"THROTTLED"));
  }
 }
 const g=$("cores"),p=$("particles");
