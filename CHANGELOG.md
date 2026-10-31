@@ -87,3 +87,10 @@ The format follows Keep a Changelog and Semantic Versioning.
 ### Backlog fixes (unreleased)
 - Expand employee candidate names and limit newly generated gender values to Male/Female.
 - Show manual incident resolution cost, close Sysadmin Events after successful resolution, and refresh offer button state when a contract finishes.
+
+
+### Concurrent contracts and finance indicators (unreleased)
+- Up to five active client contracts with separate CPU/GPU progress, dropped traffic/SLA and payouts, including legacy-save migration and persisted active contracts.
+- Live active-contract progress rows in Client Contracts while offers remain selectable up to the limit.
+- Income/s green/red/neutral relative to payroll; Credits color tracks increasing/decreasing/stable balance.
+- Pending actual RemoteHand acceptance; feature branch remains unmerged.
