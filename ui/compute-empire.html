@@ -869,7 +869,7 @@ let dispatchBudget=Math.floor(ramRate()*dt+s.ramFraction);const permits=s.boardH
 s.ramFraction=(ramRate()*dt+s.ramFraction)%1;
 for(let i=0;i<s.cores;i++){
  const job=s.active[i];
- if(job){const b=coreBoard(i),rack=rackForBoard(b),factor=coreEnabled(i)?rackPowerFactor(rack)*healthRate(s.maintenance.cores[i]):0;if(factor<=0)continue;job.remaining-=dt*factor;if(job.remaining<=0){if(job.hybrid){if(s.gpuQueue.length<5000)s.gpuQueue.push({id:job.id,hybrid:true,sourceType:job.sourceType,contractId:job.contractId??null});}else{s.completed++;countContractJob("cpu",job.sourceType,job.contractId);audioPlay("processing");s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);}s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[389+(coreSlot(i)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(i)/4)*(compactCores()?49:102)],[694,250],[710,250],[710,56],[923,56],[923,89]],"#57e5a4");}}
+ if(job){const b=coreBoard(i),rack=rackForBoard(b),factor=coreEnabled(i)?rackPowerFactor(rack)*healthRate(s.maintenance.cores[i]):0;if(factor<=0)continue;job.remaining-=dt*factor;if(job.remaining<=0){if(job.hybrid){if(s.gpuQueue.length<5000)s.gpuQueue.push({id:job.id,hybrid:true,sourceType:job.sourceType,contractId:job.contractId??null});}else{s.completed++;countContractJob("cpu",job.sourceType,job.contractId);audioPlay("processing");s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);}s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[694,250],[710,250],[710,56],[923,56],[923,89]],"#57e5a4");}}
 }
 // Distribute RAM permits fairly: sparse budgets must not always favor Core 1.
 while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
