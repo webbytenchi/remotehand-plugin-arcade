@@ -978,7 +978,7 @@ const configs=[["ingress","ingressBuy","ingressStats","ingressPanel",30,4,"req/s
 for(const [key,button,stat,panel,base,step,unit] of configs){
 const target=key==="ram"||key==="gpu"?selectedHardware():key==="cooling"?selectedUtility():s;const cost=price(base,Math.max(0,key==="gpu"?target[key]:target[key]-1));
 $(button).textContent="UPGRADE "+key.toUpperCase()+" • $"+cost.toLocaleString();
-$(button).disabled=s.credits<cost||target[key]>=(key==="gpu"?8:key==="ram"?64:20)||((key==="ram"||key==="gpu")&&rackForBoard(selectedBoard)!==selectedRack)||(key==="cooling"&&!s.boardSlots.some(slot=>Math.floor(slot/2)===selectedRack));
+$(button).disabled=s.credits<cost||!upgradeEligible(button);
 $(panel).classList.toggle("danger",reason.toLowerCase().includes(key)||key==="cooling"&&reason==="Cooling / thermal throttling");
 }
 $("ingressStats").textContent="Capacity "+Math.round(ingressCapacity())+" req/s • demand "+incomingDemand()+" req/s • dropped "+s.droppedRequests;
