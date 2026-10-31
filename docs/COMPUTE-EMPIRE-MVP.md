@@ -809,3 +809,7 @@ Papa noticed RAM box `QUEUE 33 • 4/s` differs from footer `RAM 8 dispatch/s`. 
 
 ### Overflow and RAM layout correction — 2026-11-01
 After Windows visual testing, shortened the OVERFLOW box to 84 SVG units, removed duplicated overflow text from INGRESS, moved RAM health and repair controls to the lower RAM panel, and positioned the ten yellow queue markers below RAM. Code commit c33fa97; embedded sync e50ff32. Saved game and queue processing unchanged. Windows acceptance pending, Draft PR #1 unmerged.
+
+
+### RAM panel raised — 2026-11-01
+After Papa's Windows screenshot acceptance of the shortened OVERFLOW layout, RAM / QUEUE panel moved upward 26 SVG units; its text, health bar, repair/upgrade controls, ten yellow queue dots, empty-slot overlay, and cyan CPU request path were adjusted together. Standalone game 7774934, embedded sync ac87ca6; exact embedded parity confirmed. No saved-game or simulation changes. Windows visual acceptance pending; Draft PR #1 still unmerged.
