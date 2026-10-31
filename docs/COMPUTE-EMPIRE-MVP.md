@@ -871,3 +871,11 @@ Added small reset control beside OVERFLOW TOTAL, with dedicated confirmation. It
 
 ### OVERFLOW hover explanation — 2026-11-01
 Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover explains CPU/GPU/Hybrid queue capacities, rejection of requests on full queues, exact cumulative lost counts by type, and that resetting does not alter contracts. OVERFLOW reset icon retains its own tooltip. Standalone game 538a51f; embedded c488ac3, source parity verified. Windows hover acceptance pending; Draft PR #1 remains unmerged.
+
+### Unified schematic hover descriptions — 2026-11-01
+- Operator-confirmed: the CSS-only SVG hover bubbles on OVERFLOW and BILLING are visible in the playable RemoteHand Arcade game.
+- Standardized those same bordered, persistent-on-hover descriptions on INGRESS, RAM / QUEUE, each CPU core, CLOCK, GPU, PSU / POWER and RADIATOR / COOLING. Each retains a distinct explanation; gameplay and live counters are unchanged.
+- The hardware help targets have stable identities across periodic control rebuilds; popover groups are layered above the hardware graphics while existing increment/decrement and reset controls retain priority.
+- The existing separate OVERFLOW and BILLING help popovers remain unchanged. Keyboard focus also reveals the standardized help descriptions.
+- IMPORTANT: The actual Play button loads the JSON-escaped `embeddedComputeEmpire` game in `ui/index.html`, not `ui/compute-empire.html` directly. Both copies must match exactly. The Rust `playable_compute_empire_matches_standalone_source` regression test guards against stale embedded content.
+- HTML inline JavaScript syntax and embedded/source parity checked. RemoteHand Windows hover acceptance pending for the newly standardized components; development branch not merged.
