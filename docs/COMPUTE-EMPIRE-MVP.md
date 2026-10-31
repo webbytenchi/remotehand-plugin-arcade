@@ -837,3 +837,7 @@ Papa identified missed crossings left of RAM/QUEUE. Routed cyan ingress through 
 
 ### Ingress-to-RAM route, one line at a time — 2026-11-01
 Following Papa's green screenshot markup, only the cyan INGRESS→RAM dotted path and matching animation changed: it now goes horizontally from Ingress x147/y214, under OVERFLOW to x239, then vertically down to the top center of RAM (x239/y239). GPU and other paths untouched. Game 1742f4c; embedded 609e8ef; Windows acceptance pending; Draft PR #1 remains unmerged.
+
+
+### GPU ingress path — 2026-11-01
+At Papa's request, changed only the purple INGRESS→GPU static path from M147 345H163V397H792 to M147 300V397H792 and its matching animated GPU request particle waypoints to [[147,300],[147,397],[793,397],[812,381]]. Other dotted lines and game logic unchanged. Standalone f290057, embedded 8fb6cfc; GitHub readback confirms parity. Windows visual acceptance pending; Draft PR #1 unmerged.
