@@ -345,7 +345,7 @@ function setHealth(category,index,part,value){const m=s.maintenance,v=Math.max(0
 function managedParts(){
  const out=[],rack=selectedRack,b=selectedBoard;
  if(rackForBoard(b)===rack){
-  for(let i=0;i<s.cores;i++)if(coreBoard(i)===b)out.push({type:"core",index:i,part:"cpu",name:"CPU core "+(coreSlot(i)+1),cost:costCore(),purchase:30});
+  for(let i=0;i<s.cores;i++)if(coreBoard(i)===b)out.push({type:"core",index:i,part:"cpu",name:"CPU core "+(coreSlot(i)+1),cost:costCore(b),purchase:30});
   for(const [name,part,base] of [["RAM","ram",35],["GPU","gpu",75]])if(s.boardHardware[b][part]>0)out.push({type:"board",index:b,part,name:name+" L"+s.boardHardware[b][part],cost:price(base,Math.max(0,s.boardHardware[b][part]-1)),purchase:base});
  }
  for(const [name,part,base] of [["PSU","power",90],["Radiator","cooling",40]])if(s.rackHardware[rack][part]>0)out.push({type:"rack",index:rack,part,name:name+" L"+s.rackHardware[rack][part],cost:price(base,Math.max(0,s.rackHardware[rack][part]-1)),purchase:base});
@@ -437,7 +437,7 @@ function svgHealth(group,x,y,width,health,label,repair=null){
 }
 function purchaseCoreSlot(board,slot){
  if(s.maintenance.bankrupt||s.cores>=256||ownedOn(board)>=coreCapacity()||s.coreBoards.some((v,i)=>v===board&&coreSlot(i)===slot))return;
- const cost=costCore();if(s.credits<cost||rackForBoard(board)!==selectedRack)return;
+ const cost=costCore(board);if(s.credits<cost||rackForBoard(board)!==selectedRack)return;
  s.credits-=cost;s.coreBoards.push(board);s.coreSlots.push(slot);s.cores++;s.active.push(null);s.maintenance.cores.push(100);
  recordEvent("Installed CPU core "+(slot+1)+" on Board "+(board+1)+" ($"+cost+")");schematicRefresh=-1;navigationSignature="";save();render();
 }
@@ -579,7 +579,7 @@ function renderHardwareControls(){
    const i=s.coreBoards.findIndex((v,j)=>v===b&&coreSlot(j)===slot),{x,y}=corePosition(slot),owned=i>=0,item=owned?part("core",i,"cpu"):null,compact=compactCores();
    hover(x+2,y+(compact?12:24),65,compact?22:45,tips.cpu);
    if(owned)control(x+49,y-(compact?4:12),"−",()=>beginHardwareTransaction("sell","CPU core "+(slot+1),tips.cpu,()=>sellPart(item,true),()=>Math.round(item.cost*.5),()=>!s.maintenance.bankrupt),s.maintenance.bankrupt,"Sell CPU core "+(slot+1),tips.cpu);
-   else control(x+49,y-(compact?4:12),"+",()=>beginHardwareTransaction("upgrade","CPU core "+(slot+1),tips.cpu,()=>purchaseCoreSlot(b,slot),()=>costCore(),()=>!s.maintenance.bankrupt&&ownedOn(b)<coreCapacity()&&slot<coreCapacity()&&s.cores<256),slot>=coreCapacity(),"Install CPU core "+(slot+1),tips.cpu);
+   else control(x+49,y-(compact?4:12),"+",()=>beginHardwareTransaction("upgrade","CPU core "+(slot+1),tips.cpu,()=>purchaseCoreSlot(b,slot),()=>costCore(b),()=>!s.maintenance.bankrupt&&ownedOn(b)<coreCapacity()&&slot<coreCapacity()&&s.cores<256),slot>=coreCapacity(),"Install CPU core "+(slot+1),tips.cpu);
    if(owned)svgHealth(g,x+7,y+(compact?39:78),55,s.maintenance.cores[i],"CPU",item);
   }
   const clockTip="Clock speed increases processing throughput for CPU cores on this motherboard.";
@@ -819,7 +819,7 @@ const researchFactor=()=>1+s.research*.08;
 const ramRate=()=>s.boardHardware.reduce((sum,_,i)=>sum+boardRamRate(i),0);
 const thermalFactor=()=>rackThermalFactor(selectedRack);
 const price=(base,level)=>Math.round(base*Math.pow(1.6,level));
-const duration=()=>boardDuration(selectedBoard),costCore=()=>Math.round(30*Math.pow(1.6,s.cores-2)),costClock=()=>Math.round(45*Math.pow(1.7,selectedHardware().clock-1));
+const duration=()=>boardDuration(selectedBoard),costCore=(board=selectedBoard)=>Math.round(30*Math.pow(1.6,Math.max(0,ownedOn(board)))),costClock=()=>Math.round(45*Math.pow(1.7,selectedHardware().clock-1));
 function particleRoute(points,color){if(s.particles.length<140)s.particles.push({points,color,t:0});}
 function particle(x,y,x2,y2,color){if(s.particles.length<140)s.particles.push({x,y,x2,y2,color,t:0});}
 function step(dt){audioAmbientUpdate(dt);
@@ -952,7 +952,7 @@ for(const [id,key,normal] of [["cpu","cpu","#45e6a2"],["ramNode","ram","#4ad5a8"
 const ingressRect=$("ingressNode");if(ingressRect){ingressRect.setAttribute("stroke",bottleneck&&focus==="ingress"?"#ffb447":"#3ac4e4");ingressRect.setAttribute("stroke-width",bottleneck&&focus==="ingress"?3:2);}
 const radiator=$("radiatorNode");if(radiator){radiator.setAttribute("stroke",bottleneck&&focus==="cooling"?"#ffb447":"#62adcb");radiator.setAttribute("stroke-width",bottleneck&&focus==="cooling"?3:1);}
 $("hint").textContent=bottleneck?"⚠ "+reason+" bottleneck. Inspect the highlighted subsystem and upgrade when affordable.":"✓ Active pipeline keeping up. More ingress can provide additional workloads and income.";
-let cc=costCore(),ck=costClock();$("coreBuy").innerHTML="ADD CORE ("+s.cores+" → "+(s.cores+1)+")<strong>$"+cc+"</strong>";$("clockBuy").innerHTML="CLOCK LEVEL ("+selectedHardware().clock+" → "+(selectedHardware().clock+1)+")<strong>$"+ck+"</strong>";
+let cc=costCore(selectedBoard),ck=costClock();$("coreBuy").innerHTML="ADD CORE ("+ownedOn(selectedBoard)+" → "+(ownedOn(selectedBoard)+1)+")<strong>$"+cc+"</strong>";$("clockBuy").innerHTML="CLOCK LEVEL ("+selectedHardware().clock+" → "+(selectedHardware().clock+1)+")<strong>$"+ck+"</strong>";
 $("coreBuy").disabled=Math.floor(s.boardSlots[selectedBoard]/2)!==selectedRack||ownedOn(selectedBoard)>=coreCapacity()||s.cores>=256||s.credits<cc;$("clockBuy").disabled=s.credits<ck||rackForBoard(selectedBoard)!==selectedRack||ownedOn(selectedBoard)===0;$("pause").textContent=s.paused?"▶":"⏸";$("pause").setAttribute("aria-label",s.paused?"Resume simulation":"Pause simulation");$("pause").title=s.paused?"Resume simulation":"Pause simulation";
 const powerCost=price(90,Math.max(0,selectedUtility().power-1)),researchCost=price(400,s.research);
 $("openContracts").textContent="▤";
@@ -1126,7 +1126,7 @@ $("resetIngressDrops").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key=
 $("dropResetCancel").onclick=()=>{$("dropResetModal").hidden=true;};
 $("dropResetConfirm").onclick=()=>{s.droppedRequests=0;s.droppedFraction=0;$("dropResetModal").hidden=true;save();render();};
 $("eventButton").onclick=()=>{if(s.eventActive)buy(75,()=>{s.eventActive=false;s.eventCooldown=0;s.eventNext=45+Math.random()*140;s.eventType="";s.incidents++;$("eventsModal").hidden=true;recordEvent("Player resolved incident in Rack "+(s.eventRack+1)+" for $75");});};
-$("coreBuy").onclick=()=>{let c=costCore();if(Math.floor(s.boardSlots[selectedBoard]/2)===selectedRack&&s.cores<256&&ownedOn(selectedBoard)<coreCapacity()&&s.credits>=c){const slot=Array.from({length:coreCapacity()},(_,i)=>i).find(v=>!s.coreBoards.some((b,i)=>b===selectedBoard&&coreSlot(i)===v));if(slot!==undefined){s.credits-=c;s.coreBoards.push(selectedBoard);s.coreSlots.push(slot);s.cores++;s.active.push(null);s.maintenance.cores.push(100);save();render();}}};
+$("coreBuy").onclick=()=>{let c=costCore(selectedBoard);if(Math.floor(s.boardSlots[selectedBoard]/2)===selectedRack&&s.cores<256&&ownedOn(selectedBoard)<coreCapacity()&&s.credits>=c){const slot=Array.from({length:coreCapacity()},(_,i)=>i).find(v=>!s.coreBoards.some((b,i)=>b===selectedBoard&&coreSlot(i)===v));if(slot!==undefined){s.credits-=c;s.coreBoards.push(selectedBoard);s.coreSlots.push(slot);s.cores++;s.active.push(null);s.maintenance.cores.push(100);save();render();}}};
 $("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c&&rackForBoard(selectedBoard)===selectedRack&&ownedOn(selectedBoard)>0&&2*Math.pow(1.25,selectedHardware().clock)<researchLimit("clock")){s.credits-=c;selectedHardware().clock++;save();render();}};
 $("pause").onclick=()=>{s.paused=!s.paused;last=performance.now();render();};
 $("devCredits").onclick=()=>{if(s.maintenance.bankrupt)return;s.credits=Math.min(1e12,s.credits+1000000);save();render();};
