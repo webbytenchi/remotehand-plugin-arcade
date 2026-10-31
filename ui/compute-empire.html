@@ -113,8 +113,8 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 <rect id="healthBox" x="770" y="7" width="214" height="33" rx="7" fill="#0c302b" stroke="#3bce9b"/><circle id="healthDot" cx="787" cy="23" r="5" fill="#56f0ac"/><text id="healthLabel" x="800" y="27" font-size="13" fill="#b7ffde">ONLINE • 100% PERF</text>
 <!-- CPU (cyan): ingress -> RAM scheduler -> core input bus -> billing -->
 <path d="M147 157H174" stroke="#ff7777" stroke-width="2.5" stroke-dasharray="4 6" stroke-linecap="round" fill="none"/>
-<path d="M147 254H174" stroke="#37c9e7" stroke-width="2.5" stroke-dasharray="5 7" stroke-linecap="round" fill="none"/>
-<path d="M304 293H322V205H345" stroke="#37c9e7" stroke-width="2.5" stroke-dasharray="5 7" stroke-linecap="round" fill="none"/>
+<path d="M147 242H174" stroke="#37c9e7" stroke-width="2.5" stroke-dasharray="5 7" stroke-linecap="round" fill="none"/>
+<path d="M304 281H322V205H345" stroke="#37c9e7" stroke-width="2.5" stroke-dasharray="5 7" stroke-linecap="round" fill="none"/>
 
 <path d="M681 250H710V56H923V89" stroke="#4ce3ab" stroke-width="3" fill="none" stroke-dasharray="7 5"/>
 <!-- GPU (purple) routed to GPU lane without crossing CPU tile region -->
@@ -135,10 +135,10 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 <text x="239" y="145" text-anchor="middle" fill="#ffafaf" font-size="15">OVERFLOW</text>
 <text id="overflowPanelRate" x="239" y="169" text-anchor="middle" fill="#ff8585" font-size="13">0/s LOST</text>
 <text id="overflowPanelTotal" x="239" y="190" text-anchor="middle" fill="#ffd0a0" font-size="11">TOTAL 0</text>
-<rect id="ramNode" x="174" y="251" width="130" height="103" rx="9" fill="#123d35" stroke="#4ad5a8" stroke-width="2"/>
-<text x="239" y="273" text-anchor="middle" fill="#9ff1d0">RAM / QUEUE</text>
-<text id="ramLabel" x="239" y="302" text-anchor="middle" fill="#9ff1d0" font-size="16">RAM 8 GB</text>
-<text id="qLabel" x="239" y="323" text-anchor="middle" fill="#ffbd5a" font-size="11">QUEUE 0 • 0/s</text>
+<rect id="ramNode" x="174" y="239" width="130" height="103" rx="9" fill="#123d35" stroke="#4ad5a8" stroke-width="2"/>
+<text x="239" y="261" text-anchor="middle" fill="#9ff1d0">RAM / QUEUE</text>
+<text id="ramLabel" x="239" y="290" text-anchor="middle" fill="#9ff1d0" font-size="16">RAM 8 GB</text>
+<text id="qLabel" x="239" y="311" text-anchor="middle" fill="#ffbd5a" font-size="11">QUEUE 0 • 0/s</text>
 <g id="coolingAssembly" transform="translate(0,-30)"><rect id="radiatorNode" x="725" y="119" width="119" height="141" rx="9" fill="#102f36" stroke="#62adcb"/>
 <text x="784" y="139" text-anchor="middle" fill="#a0e6ef" font-size="12">RADIATOR</text>
 <g id="radiatorFins" stroke="#2e6674" stroke-width="2"><path d="M738 148V225"/><path d="M749 148V225"/><path d="M760 148V225"/><path d="M771 148V225"/><path d="M782 148V225"/><path d="M793 148V225"/><path d="M804 148V225"/><path d="M815 148V225"/><path d="M826 148V225"/></g>
@@ -161,9 +161,9 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 <g id="queueDots"></g>
 <g id="emptyRackOverlay" visibility="hidden" pointer-events="none">
  <!-- Placeholders align with the actual installed component boundaries. -->
- <rect x="174" y="251" width="130" height="103" rx="9" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5" stroke-width="2"/>
- <text x="239" y="279" text-anchor="middle" fill="#9bbdcb" font-size="14">RAM SLOT</text>
- <text x="239" y="317" text-anchor="middle" fill="#7295a6" font-size="12">NOT INSTALLED</text>
+ <rect x="174" y="239" width="130" height="103" rx="9" fill="#0b1e2a" stroke="#53768a" stroke-dasharray="7 5" stroke-width="2"/>
+ <text x="239" y="267" text-anchor="middle" fill="#9bbdcb" font-size="14">RAM SLOT</text>
+ <text x="239" y="305" text-anchor="middle" fill="#7295a6" font-size="12">NOT INSTALLED</text>
  <rect x="345" y="72" width="336" height="257" rx="12" fill="#0b1e2a" stroke="#53768a" stroke-width="2" stroke-dasharray="8 6"/>
  <text x="513" y="109" text-anchor="middle" fill="#b0d9e1" font-size="17">CPU / CORE SCHEDULER</text>
  <text x="513" y="186" text-anchor="middle" fill="#789fb1" font-size="15">EMPTY MOTHERBOARD SLOTS</text>
@@ -653,7 +653,7 @@ function renderHardwareControls(){
   hover(421,340,145,26,clockTip);
   control(573,324,"+",()=>beginHardwareTransaction("upgrade","Clock Level",clockTip,()=>{$("clockBuy").click();},()=>costClock(),()=>upgradeEligible("clockBuy")),false,"Upgrade clock",clockTip);
   control(596,324,"−",()=>beginClockDowngrade(),s.maintenance.bankrupt||selectedHardware().clock<=1,"Downgrade clock",clockTip);
-  const ram=part("board",b,"ram");hover(182,259,109,61,tips.ram);pair(174,251,130,ram,"ramBuy","RAM",tips.ram);if(ram)svgHealth(g,181,342,112,s.maintenance.boards[b].ram,"RAM",ram);
+  const ram=part("board",b,"ram");hover(182,247,109,61,tips.ram);pair(174,239,130,ram,"ramBuy","RAM",tips.ram);if(ram)svgHealth(g,181,330,112,s.maintenance.boards[b].ram,"RAM",ram);
   const ingressTip="Controls incoming request throughput and the number of jobs entering the queue.";
   const ingressLevel=s.ingress,ingressCost=price(30,Math.max(0,ingressLevel-1));
   hover(22,147,116,75,ingressTip);
@@ -1016,7 +1016,7 @@ s.sourcePulse=s.sourcePulse.map(v=>Math.max(0,v-dt));if(!Array.isArray(s.sourceC
 const newSource=()=>{const roll=Math.random()*incomingDemand();let position=s.backgroundTraffic,selected=null;for(const c of s.activeContracts){position+=contractDemand(c);if(roll<position){selected=c;break;}}const sourceType=selected?selected.source:Math.floor(Math.random()*3);if(s.sourceCooldown[sourceType]<=0){s.sourcePulse[sourceType]=0.35;s.sourceCooldown[sourceType]=.28;if(s.particles.length<115&&rackForBoard(selectedBoard)===selectedRack){const x=[39,84,129][sourceType],mix=workloadMix(),roll=Math.random()*100,color=roll<mix[0]?"#50cbff":"#b784f5";particleRoute([[x,304],[x,289],[82,272]],color);}}return {id:++s.nextId,sourceType,contractId:selected?.id??null};};
 const gpuArrivals=arrivals*mix[1]/100,hybridArrivals=arrivals*mix[2]/100;
 s.arrival+=arrivals*mix[0]/100*dt;
-while(s.arrival>=1){s.arrival--;if(s.queue.length<10000){s.queue.push(newSource());if(s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particleRoute([[147,254],[169,254],[174,254]],"#50cbff");}else rejectOverflowJob("cpu",newSource());}
+while(s.arrival>=1){s.arrival--;if(s.queue.length<10000){s.queue.push(newSource());if(s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particleRoute([[147,242],[169,242],[174,242]],"#50cbff");}else rejectOverflowJob("cpu",newSource());}
 s.gpuArrival+=gpuArrivals*dt;while(s.gpuArrival>=1){s.gpuArrival--;if(s.gpuQueue.length<5000)s.gpuQueue.push(newSource());else rejectOverflowJob("gpu",newSource());}
 s.hybridArrival+=hybridArrivals*dt;while(s.hybridArrival>=1){s.hybridArrival--;if(s.hybridQueue.length<5000)s.hybridQueue.push(newSource());else rejectOverflowJob("hybrid",newSource());}
 for(let rack=0;rack<s.racks;rack++){
@@ -1057,7 +1057,7 @@ while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
  // Contract-tagged arrivals must not remain permanently behind pre-contract backlog.
  const pick=items=>{const j=items.findIndex(v=>v&&typeof v==="object"&&s.activeContracts.some(c=>String(c.id)===String(v.contractId)&&c.source===v.sourceType));return j>=0?items.splice(j,1)[0]:items.shift();};
  const queued=pick(hybrid?s.hybridQueue:s.queue);s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*(hybrid?1.5:1)*rackPowerFactor(rackForBoard(coreBoard(chosen))),rateFactor:1,hybrid,id:typeof queued==="object"?queued.id:queued,sourceType:typeof queued==="object"?queued.sourceType:0,contractId:typeof queued==="object"?queued.contractId??null:null};
- if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(chosen)===selectedBoard)particleRoute([[304,293],[322,293],[322,205],[345,205],[389+(coreSlot(chosen)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(chosen)/4)*(compactCores()?49:102)]],"#50cbff");
+ if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(chosen)===selectedBoard)particleRoute([[304,281],[322,281],[322,205],[345,205],[389+(coreSlot(chosen)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(chosen)/4)*(compactCores()?49:102)]],"#50cbff");
  if(coreBoard(chosen)===selectedBoard&&rackForBoard(coreBoard(chosen))===selectedRack)audioProcessing("cpu",coreBoard(chosen));permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;liveCpuStarts++;
  liveCpuStartsByBoard[coreBoard(chosen)]=(liveCpuStartsByBoard[coreBoard(chosen)]||0)+1;
 }
@@ -1289,7 +1289,7 @@ if(p){
 }
 const hasBoard=rackForBoard(selectedBoard)===selectedRack;
 const queueDots=$("queueDots");queueDots.replaceChildren();
-if(hasBoard){for(let i=0;i<Math.min(s.queue.length,10);i++)queueDots.append(node("circle",{cx:207+(i%5)*16,cy:361+Math.floor(i/5)*20,r:4,fill:"#ffbf49"}));}
+if(hasBoard){for(let i=0;i<Math.min(s.queue.length,10);i++)queueDots.append(node("circle",{cx:207+(i%5)*16,cy:349+Math.floor(i/5)*20,r:4,fill:"#ffbf49"}));}
 $("emptyRackOverlay").setAttribute("visibility",hasBoard?"hidden":"visible");
 if(!$("managementPanel").hidden&&(managementRefreshAt<0||s.maintenance.playSeconds-managementRefreshAt>=4||navigationSignature==="")&&$("hiringView").hidden)renderManagement();
 if(schematicRefresh<0||s.maintenance.playSeconds-schematicRefresh>=2||navigationSignature===""){renderHardwareControls();schematicRefresh=s.maintenance.playSeconds;}
