@@ -102,3 +102,6 @@ The format follows Keep a Changelog and Semantic Versioning.
 - Started green CPU completion packets at the Billing output corridor to eliminate the stray green dot near CPU slots; user accepted visual improvement. GPU packet routing remains unchanged.
 - Added separate, default-off CPU and GPU processing audio checkboxes, persisted locally, using distinct rate-limited Web Audio tones triggered by job dispatch rather than completion. Increased audibility after user feedback and scoped playback to the currently selected rack/board only. **Selected-board audio accepted by user**.
 - Updated both the editable game and embedded Arcade copy. No change to public release, version or merge status.
+
+### Compute Empire tab restoration (unreleased)
+- Keep track of the active Compute Empire game across Arcade plugin-panel recreation and reopen it automatically rather than returning unexpectedly to Arcade Home. Explicit in-game `← Arcade` clears that marker. Existing game persistence/offline catch-up handles remounts; detach CSS issue remains separate and unresolved. Windows acceptance pending.
