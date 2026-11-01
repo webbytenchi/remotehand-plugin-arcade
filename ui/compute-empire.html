@@ -982,7 +982,7 @@ const cpuCapacity=()=>s.coreBoards.reduce((sum,b,i)=>sum+(coreEnabled(i)&&Number
   const mix=workloadMix(),cpuShare=(mix[0]+mix[2])/100,gpuShare=(mix[1]+mix[2])/100;
   const cpuLimit=cpuShare>0?Math.min(cpuCapacity(),ramRate())/cpuShare:Infinity;
   const gpuLimit=gpuShare>0?gpuCapacity()/gpuShare:Infinity;
-  return Math.max(0,Math.min(effectiveIngress(),cpuLimit,gpuLimit)*.8);
+  return Math.max(0,Math.min(effectiveIngress(),Math.min(cpuLimit,gpuLimit)*.8));
  }
 const boardRamRate=b=>s.boardHardware[b]?.ram>0?ramCapacityAt(s.boardHardware[b].ram)*healthRate(s.maintenance?.boards?.[b]?.ram??100):0;
 const rackDemand=r=>{
