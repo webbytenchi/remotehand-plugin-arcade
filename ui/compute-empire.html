@@ -318,10 +318,14 @@ const RESEARCH_PATHS={
  scheduling:{name:"Workload Scheduling",levels:["Presets","Analytics","Custom Mix","Predictive"],prices:[750,3500,12000]},
  sysadminStaff:{name:"Sysadmin Team Capacity",levels:[4,8,12,20,30,40,50],prices:[1000,3500,9000,22000,50000,100000]},
  salesStaff:{name:"Sales Team Capacity",levels:[4,8,12,20,30,40,50],prices:[1000,3500,9000,22000,50000,100000]},
- contractsCapacity:{name:"Concurrent Contracts",levels:[2,4,6,8,10,15,20],prices:[1500,4500,10000,22000,45000,90000]}
+ contractsCapacity:{name:"Concurrent Contracts",levels:[2,4,6,8,10,15,20],prices:[1500,4500,10000,22000,45000,90000]},
+ cpuEfficiency:{name:"CPU Processing Efficiency",levels:[1,1.5,2,3,4.5,6],prices:[25000,65000,150000,320000,700000]},
+ gpuEfficiency:{name:"GPU Processing Efficiency",levels:[1,1.5,2,3,4.5,6],prices:[25000,65000,150000,320000,700000]}
 };
 function researchTier(k){return Math.min(RESEARCH_PATHS[k].levels.length-1,Math.max(0,s.researchUnlocks?.[k]||0));}
 function researchLimit(k){return RESEARCH_PATHS[k].levels[researchTier(k)];}
+const cpuEfficiency=()=>researchLimit("cpuEfficiency");
+const gpuEfficiency=()=>researchLimit("gpuEfficiency");
 const coreCapacity=()=>Math.max(researchLimit("cpu"),Math.max(0,...s.coreBoards.map((_,i)=>s.coreBoards.filter(v=>v===i).length)));
 const compactCores=()=>coreCapacity()>8;
 const corePosition=slot=>({x:362+(slot%4)*78,y:compactCores()?112+Math.floor(slot/4)*49:118+Math.floor(slot/4)*102});
@@ -663,7 +667,7 @@ function renderResearchLab(){
  for(const [key,tree] of Object.entries(RESEARCH_PATHS)){
   const tier=researchTier(key),jobs=[...runningResearch(),...s.researchQueue].filter(j=>j.key===key),next=jobs.length?jobs.at(-1).tier+1:tier;
   const row=document.createElement("div"),info=document.createElement("div");row.className="research-row";
-  info.textContent=tree.name+" — "+tree.levels[tier]+(next<tree.levels.length-1?" → "+tree.levels[next+1]:" • MAX");
+  info.textContent=tree.name+" — "+tree.levels[tier]+(key.endsWith("Efficiency")?"× throughput":"")+(next<tree.levels.length-1?" → "+tree.levels[next+1]+(key.endsWith("Efficiency")?"×":""):" • MAX");
   const btn=document.createElement("button"),cost=tree.prices[next];btn.dataset.tech=key;
   btn.textContent=cost===undefined?"MAXED":"Queue $"+cost.toLocaleString()+" • "+researchTime(researchDuration(key,next));
   btn.disabled=cost===undefined||s.credits<cost||s.maintenance.bankrupt||s.researchQueue.length>=3;
@@ -758,7 +762,7 @@ function renderManagement(){ensurePersonnel();managementRefreshAt=s.maintenance.
  const salary=m.employees.reduce((n,id)=>n+staffTypes[id].salary,0)+m.people.reduce((n,p)=>n+p.salary,0)+m.salespeople.reduce((n,p)=>n+p.salary,0);
  const overview=$("overviewView");overview.replaceChildren();
  const stats=document.createElement("div");stats.className="operations-summary";
- for(const [label,value] of [["Company",s.companyName||"Legacy Empire"],["CEO",s.ceoName||"Unknown CEO"],["Starting tier",DIFFICULTIES[s.difficulty]?.label||"Legacy"],["Sysadmins",m.people.length+m.employees.length],["Sales agents",m.salespeople.length],["Payroll","$"+salary.toFixed(2)+"/s"],["Repairs completed",s.incidents],["Failed attempts",m.failedAttempts],["Operating expenses","$"+m.expenses.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})],["Cash","$"+s.credits.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})],["Active contracts",s.activeContracts.length],["Completed contracts",s.contract.toLocaleString("en-US")],["Failed contracts",(s.failedContracts||0).toLocaleString("en-US")],["Available candidates",m.candidates.length],["Resignations",m.logs.filter(e=>/resign/i.test(e.message)).length]]){
+ for(const [label,value] of [["Company",s.companyName||"Legacy Empire"],["CEO",s.ceoName||"Unknown CEO"],["Starting tier",DIFFICULTIES[s.difficulty]?.label||"Legacy"],["Sysadmins",m.people.length+m.employees.length],["Sales agents",m.salespeople.length],["Payroll","$"+salary.toFixed(2)+"/s"],["Repairs completed",s.incidents],["Failed attempts",m.failedAttempts],["Operating expenses","$"+m.expenses.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})],["Cash","$"+s.credits.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})],["Active contracts",s.activeContracts.length],["Completed contracts",s.contract.toLocaleString("en-US")],["Failed contracts",(s.failedContracts||0).toLocaleString("en-US")],["CPU Efficiency","L"+researchTier("cpuEfficiency")+" • "+cpuEfficiency()+"×"],["GPU Efficiency","L"+researchTier("gpuEfficiency")+" • "+gpuEfficiency()+"×"],["CPU throughput",Math.round(cpuCapacity()).toLocaleString("en-US")+"/s"],["GPU throughput",Math.round(gpuCapacity()).toLocaleString("en-US")+"/s"],["Available candidates",m.candidates.length],["Resignations",m.logs.filter(e=>/resign/i.test(e.message)).length]]){
  const card=document.createElement("div");card.className="operations-stat";const name=document.createElement("span");name.textContent=label;const amount=document.createElement("strong");amount.textContent=value;card.append(name,amount);stats.append(card);
  }overview.append(stats);
  const guidance=document.createElement("p");guidance.className="operations-explain";guidance.textContent="Hire sysadmins to repair incidents, and hire sales agents to find suitable contracts automatically. Salaries accrue during active play; watch cash flow and employee retention.";overview.append(guidance);
@@ -992,13 +996,13 @@ const rackPowerFactor=r=>rackSupply(r)>0?Math.min(1,rackSupply(r)*healthRate(s.m
 // Entry/recovery thresholds prevent oscillation around 72°C and 85°C.
 const thermalTier=r=>{const rack=s.rackHardware[r];if(!rack)return 0;const heat=rack.heat;let tier=Number.isInteger(rack.thermalTier)?Math.max(0,Math.min(2,rack.thermalTier)):heat>85?2:heat>72?1:0;if(tier===2){if(heat<=80)tier=heat>68?1:0;}else if(tier===1){if(heat>85)tier=2;else if(heat<=68)tier=0;}else if(heat>85)tier=2;else if(heat>72)tier=1;rack.thermalTier=tier;return tier;};
 const rackThermalFactor=r=>s.rackHardware[r].cooling<1?0:[1,.7,.45][thermalTier(r)]*healthRate(s.maintenance?.racks[r]?.cooling??100);
-const boardDuration=b=>{const factor=rackPowerFactor(rackForBoard(b));return factor>0&&boardRamRate(b)>0?.5/Math.pow(1.25,s.boardHardware[b].clock-1)/factor/researchFactor():Infinity;};
+const boardDuration=b=>{const factor=rackPowerFactor(rackForBoard(b));return factor>0&&boardRamRate(b)>0?.5/Math.pow(1.25,s.boardHardware[b].clock-1)/factor/researchFactor()/cpuEfficiency():Infinity;};
 // Thermally unavailable cores pause their jobs; surviving cores keep their normal speed.
 const coreEnabled=i=>{if(hardwareIncident("cpuReseat",i))return false;const rack=rackForBoard(coreBoard(i));const indices=s.coreBoards.map((b,j)=>rackForBoard(b)===rack?j:-1).filter(j=>j>=0).sort((a,b)=>coreSlot(a)-coreSlot(b)||coreBoard(a)-coreBoard(b));const permitted=Math.max(0,Math.min(indices.length,Math.round(indices.length*rackThermalFactor(rack))));return indices.indexOf(i)<permitted;};
 const powerDemand=()=>rackDemand(selectedRack);
 const powerSupply=()=>rackSupply(selectedRack);
 const powerFactor=()=>rackPowerFactor(selectedRack);
-const gpuJobSeconds=()=>.32/Math.max(1,researchFactor());
+const gpuJobSeconds=()=>.32/Math.max(1,researchFactor())/gpuEfficiency();
 const ingressCapacity=()=>ingressCapacityAt(s.ingress);
 const contractDemand=c=>c?.reqPerSecond||(CONTRACT_TIERS[c?.tier]?.req??18);
 const incomingDemand=()=>s.backgroundTraffic+s.activeContracts.reduce((total,c)=>total+contractDemand(c),0);
@@ -1267,7 +1271,7 @@ let ramQueueTitle=ramQueueLabel.querySelector("title");if(!ramQueueTitle){ramQue
 ramQueueTitle.textContent="Shared CPU queue: "+ramQueueCount.toLocaleString()+" requests • Board dispatch: "+ramDispatch.toLocaleString()+"/s";
 const ramQueueFitWidth=119;let ramQueueFont=11;
 while(ramQueueFont>8&&ramQueueLabel.getComputedTextLength()>ramQueueFitWidth){ramQueueFont-=.5;ramQueueLabel.setAttribute("font-size",String(ramQueueFont));}
-$("cpuLabel").textContent=installed?(statusReason||s.cores+" TOTAL CORES • "+(Number.isFinite(duration())?1/duration():0).toFixed(2)+" REQ/S/CORE"):"EMPTY RACK — INSTALL A BOARD";
+$("cpuLabel").textContent=installed?(statusReason||s.cores+" CORES • CPU EFF "+cpuEfficiency().toFixed(1)+"× • "+(Number.isFinite(duration())?1/duration():0).toFixed(2)+" REQ/S/CORE"):"EMPTY RACK — INSTALL A BOARD";
 const capCPU=s.cores/duration(),capRAM=ramRate(),input=effectiveIngress();
 const limiting=Math.min(capCPU,capRAM,input);
 let reason=limiting===capRAM?"RAM bandwidth":limiting===capCPU?"CPU capacity":"Ingress";
@@ -1316,8 +1320,8 @@ const ingressDemand=incomingDemand(),ingressCap=Math.max(1,ingressCapacity()),in
 $("ramStats").textContent=ramCapacityAt(selectedHardware().ram)+" GB • Board "+(selectedBoard+1)+" • "+boardRamRate(selectedBoard)+" req/s";
 $("thermalStats").textContent="Rack "+(selectedRack+1)+" • "+selectedUtility().heat.toFixed(0)+"°C • cooling L"+selectedUtility().cooling+(thermalFactor()<1?" THROTTLED":"");
 $("gpuStats").textContent="Board "+(selectedBoard+1)+" • "+selectedHardware().gpu+" GPU • "+s.gpuCompleted+" jobs done";
-$("gpuLabel").textContent=selectedHardware().gpu?selectedHardware().gpu+" GPU • "+Array.from({length:gpuTotal()},(_,i)=>i).filter(i=>gpuOwner(i)===selectedBoard&&!gpuEnabled(i)).length+" THROTTLED":"LOCKED • 0 CARDS";
-$("gpuQueueLabel").textContent="SHARED "+s.gpuQueue.length.toLocaleString()+" • "+Math.round(liveGpuPerSecondByBoard[selectedBoard]||0).toLocaleString()+"/s";
+$("gpuLabel").textContent=selectedHardware().gpu?selectedHardware().gpu+" GPU • EFF "+gpuEfficiency().toFixed(1)+"×":"LOCKED • EFF "+gpuEfficiency().toFixed(1)+"×";
+$("gpuQueueLabel").textContent="SHARED "+s.gpuQueue.length.toLocaleString()+" • "+Math.round(liveGpuPerSecondByBoard[selectedBoard]||0).toLocaleString()+"/s";$("gpuQueueLabel").setAttribute("aria-label","GPU Efficiency "+gpuEfficiency()+"×; shared queue "+s.gpuQueue.length+"; selected board dispatch "+Math.round(liveGpuPerSecondByBoard[selectedBoard]||0)+" per second");
 $("ramLabel").textContent="RAM "+ramCapacityAt(selectedHardware().ram)+" GB";
 $("heatLabel").textContent="THERMAL "+selectedUtility().heat.toFixed(0)+"°C";$("throttleLabel").textContent=thermalFactor()<1?"THROTTLED":"";
 $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
