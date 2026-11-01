@@ -1143,7 +1143,7 @@ for(let i=0;i<s.cores;i++){
 const readyByBoard=s.boardHardware.map(()=>[]);
 for(let i=0;i<s.cores;i++){
  const board=coreBoard(i);
- if(!s.active[i]&&permits[board]>0&&coreEnabled(i)&&Number.isFinite(boardDuration(board)))readyByBoard[board].push(i);
+ if(!s.active[i]&&coreEnabled(i)&&Number.isFinite(boardDuration(board)))readyByBoard[board].push(i);
 }
 const boardPriority=readyByBoard.map((_,b)=>b).sort((a,b)=>s.boardSlots[a]-s.boardSlots[b]||a-b);
 for(const board of boardPriority){
