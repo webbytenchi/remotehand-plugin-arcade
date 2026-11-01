@@ -988,3 +988,9 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - Visual-only correction: stop emitting a generic CPU ingress-to-RAM dot on every global CPU arrival. Instead, when a CPU or hybrid job is *actually dispatched on the selected board*, emit one continuous blue particle route from Ingress via RAM to its specific CPU core. Completion still emits its separate green CPU-to-Billing particle on actual completion. Existing source pulse, GPU and reject flow remain as before.
 - This preserves all queue, dispatch, job accounting, save, and contract logic, and does not synthesize processing events. Blue particles represent selected-board dispatch, not all global arrivals. It is still a representative animation, and rapid jobs may complete before their blue transit visibly finishes.
 - Source `f3797c6`, embedded sync `c4866dd` with JSON/escaped script-end parity checked. Windows build and live visual acceptance pending; Arcade Draft PR #1 remains unmerged.
+
+
+## Nov 1 RAM-to-CPU particle outlet alignment
+
+- Papa's Windows screenshot showed the blue RAM→CPU particle traveling below the visible cyan dotted guide. Source `c4c02c5` changes the particle waypoints from `[239,290]→[304,290]→[304,281]` to `[239,281]→[304,281]`, matching the static `M304 281H322V205H345` path. No other routing or simulation changes.
+- Embedded Arcade sync `1e0e7dc` preserves exact decoded HTML parity and escaped nested script closing. Windows cargo tests/build/manual visual acceptance pending. Draft PR #1 remains unmerged.
