@@ -957,3 +957,11 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - Export calls the existing save function, then wraps the browser's persisted save object in `{format: "compute-empire-save-export", exportVersion: 1, exportedAt, save}` and downloads it as `compute-empire-<company>-<date>.json`. This contains hardware assignments and health, queues, active contracts, ingress, researched unlocks, personnel and credits. Files may contain CEO/player name and employee data; share deliberately.
 - **Export only**: no Import Save feature has been implemented yet. The button is intended to let Papa upload the game snapshot here for analysis of Planetary contract processing bottlenecks. It does not mutate game economics or alter existing storage.
 - Source `0702c85`, playable Arcade embedded sync `6124dd3`. Windows functional/download acceptance pending; Draft PR #1 still unmerged.
+
+
+## Embedded RemoteHand save export fallback (2026-11-01)
+
+- The Compute Empire export button now always opens a save-export modal showing the complete versioned JSON snapshot, with **Copy JSON**, **Try Download Again**, and selectable text for manual Ctrl+C/Notepad backup.
+- The existing Blob download is still attempted. Embedded WebViews can silently suppress downloads; the modal explains the fallback rather than claiming a file was downloaded.
+- Clipboard API errors fall back to legacy copy and ultimately manual selection. The export reads the same existing localStorage save key and never clears or imports saved data.
+- Scope: `ui/compute-empire.html` only; **RemoteHand core unchanged**. Browser/WebView acceptance and host packaging remain unverified until rebuilt and tested in RemoteHand.
