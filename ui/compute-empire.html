@@ -1208,7 +1208,7 @@ function victoryGoalRows(){
   ["10,000 req/s ingress",ingressCapacity()>=10000,ingressCapacity().toLocaleString("en-US")+"/10,000"],
   ["Complete all research",researchDone,Object.keys(RESEARCH_PATHS).filter(key=>researchTier(key)===RESEARCH_PATHS[key].levels.length-1).length+"/"+Object.keys(RESEARCH_PATHS).length],
   ["100 Enterprise-or-higher contracts",(s.victoryHighTier||0)>=100,(s.victoryHighTier||0).toLocaleString("en-US")+"/100"],
-  ["$1 trillion in lifetime contract rewards",(s.victoryRewards||0)>=1e12,"$"+(s.victoryRewards||0).toLocaleString("en-US",{maximumFractionDigits:0})+" / $1,000,000,000,000"],
+  ["$1 billion in lifetime contract rewards",(s.victoryRewards||0)>=1e9,"$"+(s.victoryRewards||0).toLocaleString("en-US",{maximumFractionDigits:0})+" / $1,000,000,000"],
   ["Complete a Planetary Compute contract",!!s.victoryPlanetary,s.victoryPlanetary?"Completed":"Not yet"]
  ];
 }
