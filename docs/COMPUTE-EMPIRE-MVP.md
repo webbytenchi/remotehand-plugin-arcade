@@ -1023,3 +1023,8 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 ## Nov 1 adjustable CPU BUSY hold in Debug Traffic Control — Windows acceptance pending
 
 - Papa found a fixed 1000 ms post-completion CPU BUSY hold too long and requested an adjustable control in the bottom Debug Traffic panel. Added `CPU BUSY hold (ms)` number input, default 1000 ms, 0–5000 ms, step 50; changing the input affects subsequent real CPU job completion visual holds without enabling debug traffic. This setting is in-memory only, resets to 1000 on reload, and does not change scheduler, queue, CPU processing, credits, persistence or sampled particles. The real busy core footer remains accurate while individual core tiles may remain BUSY during the hold. Source `0bec4c7`, embedded `5b7e809` exact decoded/source parity and safe script escaping verified. Windows cargo/build/visual acceptance pending; PR #1 remains draft.
+
+
+## Nov 1 CPU BUSY hold tuned to 300 ms
+
+- Papa tested the adjustable core BUSY indicator and selected **300 ms** as the preferred default. Set both the Debug Traffic numeric field and the in-memory default to 300 ms, preserving 0–5000 ms tuning and resetting to 300 on reload. Source `67918d5`, embedded sync `42aa09f`, exact decoded parity / safe script closure checked. No scheduling, throughput, or save changes. Windows retest pending.
