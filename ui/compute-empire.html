@@ -1152,13 +1152,24 @@ for(const board of boardPriority){
  if(start>0)readyByBoard[board]=cores.slice(start).concat(cores.slice(0,start));
 }
 const readyCursorByBoard=readyByBoard.map(()=>0);
+const mixForPriority=debugTraffic.enabled?[100,0,0]:workloadMix();
+const cpuDemandRate=debugTraffic.enabled?debugTraffic.cpu:effectiveIngress()*(mixForPriority[0]+mixForPriority[2])/100;
 while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
  let chosen=-1;
+ let priorCapacity=0;
  for(const board of boardPriority){
-   const cursor=readyCursorByBoard[board];
-   if(permits[board]>0&&cursor<readyByBoard[board].length){
+   const cursor=readyCursorByBoard[board],available=cursor<readyByBoard[board].length;
+   const rate=boardRamRate(board);
+   if(permits[board]>0&&available){
      chosen=readyByBoard[board][cursor];readyCursorByBoard[board]++;break;
    }
+   // A missing per-tick RAM permit is not CPU saturation. If this board
+   // can sustain the incoming demand, wait for its next fractional permit
+   // instead of routing small workloads to lower-priority racks.
+   const enabledCores=s.coreBoards.reduce((n,b,i)=>n+(b===board&&coreEnabled(i)?1:0),0);
+   const capacity=Math.min(rate,enabledCores/Math.max(.01,boardDuration(board)));
+   if(available&&rate>0&&priorCapacity+capacity>=cpuDemandRate)break;
+   priorCapacity+=Math.max(0,capacity);
  }
  if(chosen<0)break;
  const hybrid=s.hybridQueue.length>0&&(!s.queue.length||s.dispatchCursor%3===0);
