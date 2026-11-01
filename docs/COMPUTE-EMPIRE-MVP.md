@@ -965,3 +965,11 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - The existing Blob download is still attempted. Embedded WebViews can silently suppress downloads; the modal explains the fallback rather than claiming a file was downloaded.
 - Clipboard API errors fall back to legacy copy and ultimately manual selection. The export reads the same existing localStorage save key and never clears or imports saved data.
 - Scope: `ui/compute-empire.html` only; **RemoteHand core unchanged**. Browser/WebView acceptance and host packaging remain unverified until rebuilt and tested in RemoteHand.
+
+
+## CPU/GPU processing efficiency research — 2026-11-01 (Windows acceptance pending)
+
+- Two new permanent company-wide Research Lab paths: CPU Processing Efficiency and GPU Processing Efficiency, each with levels 0–5, multipliers 1×/1.5×/2×/3×/4.5×/6×, and upgrade costs $25K/$65K/$150K/$320K/$700K.
+- CPU efficiency divides board job duration; GPU efficiency divides GPU job duration. Existing clock, research factor, power/thermal and RAM constraints remain active. Research uses existing queued job machinery and persisted `researchUnlocks`; older saves default to level 0, with no reset.
+- Research Lab displays current and next multiplier with queue cost/duration. Live CPU label includes efficiency and effective req/s/core; GPU label includes efficiency. Company Overview includes both levels/multipliers and theoretical CPU/GPU throughput.
+- Changes in `ui/compute-empire.html` at b86110b and matched embedded copy in `ui/index.html` c1b1a75. Embedded JSON parity and only one literal outer `</script>` checked via GitHub readback. **No Windows cargo tests, build, host install, or manual gameplay acceptance yet**. Draft PR #1 remains unmerged; no RemoteHand core changes.
