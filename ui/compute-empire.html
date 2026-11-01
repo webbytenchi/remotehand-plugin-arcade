@@ -1131,12 +1131,28 @@ for(let i=0;i<s.cores;i++){
  const job=s.active[i];
  if(job){const b=coreBoard(i),rack=rackForBoard(b),factor=coreEnabled(i)?rackPowerFactor(rack)*healthRate(s.maintenance.cores[i]):0;if(factor<=0)continue;job.remaining-=dt*factor;if(job.remaining<=0){if(job.hybrid){if(s.gpuQueue.length<5000)s.gpuQueue.push({id:job.id,hybrid:true,sourceType:job.sourceType,contractId:job.contractId??null});}else{s.completed++;countContractJob("cpu",job.sourceType,job.contractId);s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);}s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[681,200],[700,200],[700,56],[922,56],[922,89]],"#57e5a4");}}
 }
-// Distribute RAM permits fairly: sparse budgets must not always favor Core 1.
+// Ordered boards, round-robin cores within each board. Build the ready slots
+// once per tick to avoid an all-core scan for every request at high ingress.
+const readyByBoard=s.boardHardware.map(()=>[]);
+for(let i=0;i<s.cores;i++){
+ const board=coreBoard(i);
+ if(!s.active[i]&&permits[board]>0&&coreEnabled(i)&&Number.isFinite(boardDuration(board)))readyByBoard[board].push(i);
+}
+const boardPriority=readyByBoard.map((_,b)=>b).sort((a,b)=>s.boardSlots[a]-s.boardSlots[b]||a-b);
+for(const board of boardPriority){
+ const cores=readyByBoard[board];
+ if(!cores.length)continue;
+ const start=cores.findIndex(i=>i>=s.dispatchCursor);
+ if(start>0)readyByBoard[board]=cores.slice(start).concat(cores.slice(0,start));
+}
+const readyCursorByBoard=readyByBoard.map(()=>0);
 while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
  let chosen=-1;
- for(let offset=0;offset<s.cores;offset++){
-   const i=(s.dispatchCursor+offset)%s.cores;
-   if(coreEnabled(i)&&!s.active[i]&&permits[coreBoard(i)]>0&&Number.isFinite(boardDuration(coreBoard(i)))){chosen=i;break;}
+ for(const board of boardPriority){
+   const cursor=readyCursorByBoard[board];
+   if(permits[board]>0&&cursor<readyByBoard[board].length){
+     chosen=readyByBoard[board][cursor];readyCursorByBoard[board]++;break;
+   }
  }
  if(chosen<0)break;
  const hybrid=s.hybridQueue.length>0&&(!s.queue.length||s.dispatchCursor%3===0);
