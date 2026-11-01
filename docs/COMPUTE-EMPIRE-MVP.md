@@ -973,3 +973,10 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - CPU efficiency divides board job duration; GPU efficiency divides GPU job duration. Existing clock, research factor, power/thermal and RAM constraints remain active. Research uses existing queued job machinery and persisted `researchUnlocks`; older saves default to level 0, with no reset.
 - Research Lab displays current and next multiplier with queue cost/duration. Live CPU label includes efficiency and effective req/s/core; GPU label includes efficiency. Company Overview includes both levels/multipliers and theoretical CPU/GPU throughput.
 - Changes in `ui/compute-empire.html` at b86110b and matched embedded copy in `ui/index.html` c1b1a75. Embedded JSON parity and only one literal outer `</script>` checked via GitHub readback. **No Windows cargo tests, build, host install, or manual gameplay acceptance yet**. Draft PR #1 remains unmerged; no RemoteHand core changes.
+
+
+## Faster hardware particle visibility — 2026-11-01
+
+- Observed: at 3x CPU/GPU research and only ~11 requests/s ingress, selected board often receives little work and dots appear sparse despite high throughput capability. This is normal demand/capacity mismatch, not evidence of lost requests.
+- Visual-only enhancement: particle animation lifetime increased from 0.5 to 1.6 seconds; minimum on-screen particle spacing reduced from 12 to 8 SVG units. The pre-existing 140-particle cap remains, and dots are still emitted only on real request processing. No synthetic traffic, processing, credits, queue, save, or SLA changes.
+- Game source 94e64a8; embedded playable copy b0c1dcb. Exact JSON parity and escaped nested script tag verified before commit. Windows build/manual acceptance pending; Draft PR #1 unmerged.
