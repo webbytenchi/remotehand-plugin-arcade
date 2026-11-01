@@ -1143,7 +1143,7 @@ while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
  // Contract-tagged arrivals must not remain permanently behind pre-contract backlog.
  const pick=items=>{const j=items.findIndex(v=>v&&typeof v==="object"&&s.activeContracts.some(c=>String(c.id)===String(v.contractId)&&c.source===v.sourceType));return j>=0?items.splice(j,1)[0]:items.shift();};
  const queued=pick(hybrid?s.hybridQueue:s.queue);s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*(hybrid?1.5:1)*rackPowerFactor(rackForBoard(coreBoard(chosen))),rateFactor:1,hybrid,id:typeof queued==="object"?queued.id:queued,sourceType:typeof queued==="object"?queued.sourceType:0,contractId:typeof queued==="object"?queued.contractId??null:null};
- if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(chosen)===selectedBoard)particleRoute([[147,218],[239,218],[239,239],[239,290],[304,290],[304,281],[322,281],[322,205],[345,205],[389+(coreSlot(chosen)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(chosen)/4)*(compactCores()?49:102)]],"#50cbff");
+ if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(chosen)===selectedBoard)particleRoute([[147,218],[239,218],[239,239],[239,281],[304,281],[322,281],[322,205],[345,205],[389+(coreSlot(chosen)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(chosen)/4)*(compactCores()?49:102)]],"#50cbff");
  if(coreBoard(chosen)===selectedBoard&&rackForBoard(coreBoard(chosen))===selectedRack)audioProcessing("cpu",coreBoard(chosen));permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;liveCpuStarts++;
  liveCpuStartsByBoard[coreBoard(chosen)]=(liveCpuStartsByBoard[coreBoard(chosen)]||0)+1;
 }
