@@ -1131,19 +1131,21 @@ for(let i=0;i<s.cores;i++){
  const job=s.active[i];
  if(job){const b=coreBoard(i),rack=rackForBoard(b),factor=coreEnabled(i)?rackPowerFactor(rack)*healthRate(s.maintenance.cores[i]):0;if(factor<=0)continue;job.remaining-=dt*factor;if(job.remaining<=0){if(job.hybrid){if(s.gpuQueue.length<5000)s.gpuQueue.push({id:job.id,hybrid:true,sourceType:job.sourceType,contractId:job.contractId??null});}else{s.completed++;countContractJob("cpu",job.sourceType,job.contractId);s.credits+=CREDITS_PER_REQUEST*(1+s.contract*.1);}s.active[i]=null;if(rackForBoard(selectedBoard)===selectedRack&&coreBoard(i)===selectedBoard)particleRoute([[681,200],[700,200],[700,56],[922,56],[922,89]],"#57e5a4",4);}}
 }
-// Prioritize available CPU cores by physical rack/board order, then core slot.
-// The empire-wide CPU/hybrid queues remain shared; the next board takes work
-// only when earlier boards have no available processing/dispatch slots.
+// Build dispatch-ready cores once per simulation step. Re-scanning every core
+// for every incoming request caused severe high-Ingress frame lag.
+// Keep physical rack/board order, then core slot, without changing queue policy.
+const readyCores=[];
+for(let i=0;i<s.cores;i++){
+ const board=coreBoard(i);
+ if(s.active[i]||permits[board]<=0||!Number.isFinite(boardDuration(board))||!coreEnabled(i))continue;
+ readyCores.push(i);
+}
+readyCores.sort((a,b)=>s.boardSlots[coreBoard(a)]-s.boardSlots[coreBoard(b)]||coreSlot(a)-coreSlot(b)||a-b);
+let readyCursor=0;
 while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
- let chosen=-1,chosenOrder=Infinity,chosenSlot=Infinity;
- for(let i=0;i<s.cores;i++){
-   const board=coreBoard(i),order=s.boardSlots[board],slot=coreSlot(i);
-   if(!coreEnabled(i)||s.active[i]||permits[board]<=0||!Number.isFinite(boardDuration(board)))continue;
-   if(order<chosenOrder||(order===chosenOrder&&slot<chosenSlot)){
-     chosen=i;chosenOrder=order;chosenSlot=slot;
-   }
- }
- if(chosen<0)break;
+ while(readyCursor<readyCores.length&&permits[coreBoard(readyCores[readyCursor])]<=0)readyCursor++;
+ if(readyCursor>=readyCores.length)break;
+ const chosen=readyCores[readyCursor++];
  const hybrid=s.hybridQueue.length>0&&(!s.queue.length||s.dispatchCursor%3===0);
  // Contract-tagged arrivals must not remain permanently behind pre-contract backlog.
  const pick=items=>{const j=items.findIndex(v=>v&&typeof v==="object"&&s.activeContracts.some(c=>String(c.id)===String(v.contractId)&&c.source===v.sourceType));return j>=0?items.splice(j,1)[0]:items.shift();};
