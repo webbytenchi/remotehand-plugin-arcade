@@ -919,3 +919,8 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - Added **Completed contracts** and **Failed contracts** beside Active contracts in Data Center Operations / Overview. Completed uses existing lifetime `s.contract`; failed uses new `s.failedContracts` counter incremented on SLA failure in `finishContract()`. Both are locale-formatted and persist through saved-state load/resume and offline replay; reset clears them.
 - Earlier saves do not carry a global failure total, so legacy failures are not reconstructed; their new counter starts at 0. Individual salespeople's existing completed/failed counters remain unchanged. Do not confuse "Failed attempts" (sysadmin repairs) with "Failed contracts".
 - Source change `5e53afd`, playable embedded sync `2a6bb81`. Windows acceptance pending; keep Draft PR #1 unmerged.
+
+### New-game CEO name / future high-score identity — 2026-11-01
+- New-game founding dialog now asks for **CEO name** (1–32 characters), as well as company name and difficulty. Stored in `s.ceoName`, persisted in the existing v1 save schema, displayed in Data Center Operations Overview, and captured in new final-round history records for a potential future high-score leaderboard.
+- Existing saved games without `ceoName` remain compatible and display **Unknown CEO**. Reset/new game clears the old CEO identity and asks again. No high-score ranking or public leaderboard is implemented yet.
+- Source commit `a1cfb87`; embedded playable copy sync `655a213`. Windows acceptance pending; Draft PR #1 unmerged.
