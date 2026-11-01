@@ -840,7 +840,7 @@ function showAwayReport(actual,processed,before){
 function offlineStep(dt){
  if(s.maintenance?.bankrupt||s.paused)return;
  advanceResearch(dt);
- const demand=incomingDemand(),arrivalRate=effectiveIngress(),mix=workloadMix();
+ const demand=incomingDemand(),arrivalRate=simulatedJobArrivalRate(),mix=workloadMix();
  const cpuShare=(mix[0]+mix[2])/100,gpuShare=(mix[1]+mix[2])/100;
  const cpuArrivals=arrivalRate*cpuShare*dt,gpuArrivals=arrivalRate*gpuShare*dt;
  // Approximate processing capacity while keeping outstanding queues bounded.
@@ -976,6 +976,14 @@ const gpuOwner=i=>{for(let b=0,offset=0;b<s.boardHardware.length;b++){offset+=s.
 const gpuEnabled=i=>{const b=gpuOwner(i);if(b<0)return false;const rack=rackForBoard(b);const localSlot=j=>j-s.boardHardware.slice(0,gpuOwner(j)).reduce((sum,board)=>sum+board.gpu,0);const indices=Array.from({length:gpuTotal()},(_,j)=>j).filter(j=>rackForBoard(gpuOwner(j))===rack).sort((a,b)=>localSlot(a)-localSlot(b)||gpuOwner(a)-gpuOwner(b));const permitted=Math.max(0,Math.min(indices.length,Math.round(indices.length*rackThermalFactor(rack))));return indices.indexOf(i)<permitted;};
 const gpuCapacity=()=>Array.from({length:gpuTotal()},(_,i)=>gpuOperational(i)?1/gpuJobSeconds():0).reduce((a,b)=>a+b,0);
 const cpuCapacity=()=>s.coreBoards.reduce((sum,b,i)=>sum+(coreEnabled(i)&&Number.isFinite(boardDuration(b))?healthRate(s.maintenance.cores[i])/boardDuration(b):0),0);
+ // Network req/s and simulated jobs/s are distinct. Aggregate traffic into a
+ // sustainable representative workload so the largest contracts stay completable.
+ function simulatedJobArrivalRate(){
+  const mix=workloadMix(),cpuShare=(mix[0]+mix[2])/100,gpuShare=(mix[1]+mix[2])/100;
+  const cpuLimit=cpuShare>0?Math.min(cpuCapacity(),ramRate())/cpuShare:Infinity;
+  const gpuLimit=gpuShare>0?gpuCapacity()/gpuShare:Infinity;
+  return Math.max(0,Math.min(effectiveIngress(),cpuLimit,gpuLimit)*.8);
+ }
 const boardRamRate=b=>s.boardHardware[b]?.ram>0?ramCapacityAt(s.boardHardware[b].ram)*healthRate(s.maintenance?.boards?.[b]?.ram??100):0;
 const rackDemand=r=>{
  const hardware=s.boardSlots.reduce((sum,slot,b)=>{
@@ -1092,7 +1100,7 @@ if(!Number.isFinite(s.ramFraction))s.ramFraction=0;
 if(!Number.isFinite(s.dispatchCursor))s.dispatchCursor=0;
 optimizeWorkloadMix(dt);
 s.backgroundTrafficTimer+=dt;while(s.backgroundTrafficTimer>=5){s.backgroundTrafficTimer-=5;s.backgroundTraffic=1+Math.floor(Math.random()*15);}
-const arrivals=effectiveIngress(),mix=workloadMix();s.droppedFraction+=ingressDroppedRate()*dt;const newlyDropped=Math.floor(s.droppedFraction);s.droppedFraction-=newlyDropped;s.droppedRequests+=newlyDropped;contractTraffic(dt);if(newlyDropped>0&&s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particleRoute([[34,273],[18,292],[10,341]],"#ff6573");
+const arrivals=simulatedJobArrivalRate(),mix=workloadMix();s.droppedFraction+=ingressDroppedRate()*dt;const newlyDropped=Math.floor(s.droppedFraction);s.droppedFraction-=newlyDropped;s.droppedRequests+=newlyDropped;contractTraffic(dt);if(newlyDropped>0&&s.particles.length<120&&rackForBoard(selectedBoard)===selectedRack)particleRoute([[34,273],[18,292],[10,341]],"#ff6573");
 if(!Array.isArray(s.sourcePulse))s.sourcePulse=[0,0,0];
 s.sourcePulse=s.sourcePulse.map(v=>Math.max(0,v-dt));if(!Array.isArray(s.sourceCooldown))s.sourceCooldown=[0,0,0];s.sourceCooldown=s.sourceCooldown.map(v=>Math.max(0,v-dt));
 const newSource=()=>{const roll=Math.random()*incomingDemand();let position=s.backgroundTraffic,selected=null;for(const c of s.activeContracts){position+=contractDemand(c);if(roll<position){selected=c;break;}}const sourceType=selected?selected.source:Math.floor(Math.random()*3);if(s.sourceCooldown[sourceType]<=0){s.sourcePulse[sourceType]=0.35;s.sourceCooldown[sourceType]=.28;if(s.particles.length<115&&rackForBoard(selectedBoard)===selectedRack){const x=[39,84,129][sourceType],mix=workloadMix(),roll=Math.random()*100,color=roll<mix[0]?"#50cbff":"#b784f5";particleRoute([[x,304],[x,289],[82,272]],color);}}return {id:++s.nextId,sourceType,contractId:selected?.id??null};};
