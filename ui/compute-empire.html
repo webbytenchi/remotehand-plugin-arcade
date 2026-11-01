@@ -1076,6 +1076,8 @@ function visualPick(kind){const max=kind==="cpu"?20:10,ratio=Math.min(1,max/Math
 const visualCoreHold=[]; // Transient post-completion hold; processing truth stays in s.active.
 function particleRoute(points,color,coreHit=-1){if(catchingUp)return;if(s.particles.length<140)s.particles.push({points,color,t:0,coreHit});}
 function particle(x,y,x2,y2,color){if(catchingUp)return;if(s.particles.length<140)s.particles.push({x,y,x2,y2,color,t:0});}
+// Per-board visual/dispatch rotation is transient; no save schema changes.
+const boardCoreCursors=[];
 let liveDispatchSeconds=0,liveCpuStarts=0,liveGpuStarts=0;
 let liveCpuStartsByBoard={},liveGpuStartsByBoard={},liveCpuPerSecondByBoard={},liveGpuPerSecondByBoard={};
 function updateLiveDispatchRates(dt){
@@ -1149,7 +1151,9 @@ const boardPriority=readyByBoard.map((_,b)=>b).sort((a,b)=>s.boardSlots[a]-s.boa
 for(const board of boardPriority){
  const cores=readyByBoard[board];
  if(!cores.length)continue;
- const start=cores.findIndex(i=>i>=s.dispatchCursor);
+ cores.sort((a,b)=>coreSlot(a)-coreSlot(b));
+ const nextSlot=boardCoreCursors[board]||0;
+ const start=cores.findIndex(i=>coreSlot(i)>=nextSlot);
  if(start>0)readyByBoard[board]=cores.slice(start).concat(cores.slice(0,start));
 }
 const readyCursorByBoard=readyByBoard.map(()=>0);
@@ -1178,7 +1182,7 @@ while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
  const pick=items=>{const j=items.findIndex(v=>v&&typeof v==="object"&&s.activeContracts.some(c=>String(c.id)===String(v.contractId)&&c.source===v.sourceType));return j>=0?items.splice(j,1)[0]:items.shift();};
  const queued=pick(hybrid?s.hybridQueue:s.queue);visualCoreHold[chosen]=0;s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*(hybrid?1.5:1)*rackPowerFactor(rackForBoard(coreBoard(chosen))),rateFactor:1,hybrid,id:typeof queued==="object"?queued.id:queued,sourceType:typeof queued==="object"?queued.sourceType:0,contractId:typeof queued==="object"?queued.contractId??null:null,debug:!!queued?.debug,visual:visualPick("cpu")};
  if(s.active[chosen].visual&&rackForBoard(selectedBoard)===selectedRack&&coreBoard(chosen)===selectedBoard)particleRoute([[147,218],[239,218],[239,239],[239,281],[304,281],[322,281],[322,205],[345,205],[389+(coreSlot(chosen)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(chosen)/4)*(compactCores()?49:102)]],"#50cbff",chosen);
- if(coreBoard(chosen)===selectedBoard&&rackForBoard(coreBoard(chosen))===selectedRack)audioProcessing("cpu",coreBoard(chosen));permits[coreBoard(chosen)]--;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;liveCpuStarts++;
+ if(coreBoard(chosen)===selectedBoard&&rackForBoard(coreBoard(chosen))===selectedRack)audioProcessing("cpu",coreBoard(chosen));permits[coreBoard(chosen)]--;boardCoreCursors[coreBoard(chosen)]=(coreSlot(chosen)+1)%16;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;liveCpuStarts++;
  liveCpuStartsByBoard[coreBoard(chosen)]=(liveCpuStartsByBoard[coreBoard(chosen)]||0)+1;
 }
 for(let i=0;i<gpuTotal();i++){if(s.gpuActive[i]&&gpuOperational(i)){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;if(!s.gpuSources[i]?.debug){s.gpuCompleted++;countContractJob("gpu",s.gpuSources[i]?.sourceType??s.gpuSources[i]??0,s.gpuSources[i]?.contractId);s.credits+=0.75;}const completedGpuVisual=!!s.gpuSources[i]?.visual;s.gpuSources[i]=null;if(completedGpuVisual&&rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[957,390],[975,390],[975,228],[922,228],[922,208]],"#57e5a4");}}
