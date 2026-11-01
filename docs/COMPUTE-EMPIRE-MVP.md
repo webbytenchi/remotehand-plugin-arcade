@@ -1001,3 +1001,10 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - Papa observed no apparent blue particles leaving Ingress after the selected-board flow change. The previous change removed global CPU arrival dots, but with 16 boards selected-board dispatch is sparse.
 - Restore blue Ingress→RAM dots for actual accepted global CPU arrivals in game commit `0849e24`, while retaining the selected-board continuous dispatch animation and corrected y281 RAM outlet. This is visual-only and may depict global ingress activity alongside selected-board dispatch (not a one-to-one pairing). No request, processing, queue, save, or contract behavior changed.
 - Embedded sync `4692638`, checked decoded parity and exactly one outer literal script close. Windows acceptance pending; Draft PR #1 remains unmerged.
+
+
+## Nov 1 selected-board CPU particle visibility — Windows acceptance pending
+
+- With 16 installed boards and only 6 req/s of empire-wide ingress, Board 1 can process very few CPU jobs. Blue RAM→CPU and green CPU→Billing dots were too transient for Papa to notice despite processing remaining active.
+- Source `a8b9da3` gives real selected-board CPU dispatch and completion particles a 4-second visual lifespan each, independently of the default 1.6-second inlet/GPU animation lifetime. No synthetic traffic, no changes to hardware assignment, queues, processing speed, saves, credits, or contracts.
+- Playable embedded sync `a7b9e77` decoded exact source parity and retained safe escaped inner script closure. Cargo tests, Windows build and visual acceptance pending; Draft PR #1 remains unmerged.
