@@ -1008,3 +1008,10 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - With 16 installed boards and only 6 req/s of empire-wide ingress, Board 1 can process very few CPU jobs. Blue RAM→CPU and green CPU→Billing dots were too transient for Papa to notice despite processing remaining active.
 - Source `a8b9da3` gives real selected-board CPU dispatch and completion particles a 4-second visual lifespan each, independently of the default 1.6-second inlet/GPU animation lifetime. No synthetic traffic, no changes to hardware assignment, queues, processing speed, saves, credits, or contracts.
 - Playable embedded sync `a7b9e77` decoded exact source parity and retained safe escaped inner script closure. Cargo tests, Windows build and visual acceptance pending; Draft PR #1 remains unmerged.
+
+
+## Nov 1 priority-based shared CPU dispatch — Windows acceptance pending
+
+- Papa requested a simpler CPU scheduling policy: all RAM/QUEUE capacity remains shared, but dispatch fills Rack 1/Board 1 first, then Rack 1/Board 2, Rack 2/Board 1, and onward, when higher-priority boards lack a free processing or RAM-dispatch slot. Processing order is physical board slot ascending, then CPU core slot ascending. Inactive/unavailable cores are skipped.
+- Existing shared CPU/hybrid queues buffer pending work; only jobs beyond their unchanged queue caps count as overflow. Full cores do not immediately drop jobs. GPU scheduling and contract prioritization within queues are untouched; hybrid CPU phase uses the same CPU resource ordering, with its GPU phase unchanged.
+- Standalone commit `c9d362b`, embedded sync `f750235`; exact JSON decoded parity and escaped inner script closer checked. No save schema or game economics changes. Fixed priority may increase earlier-board usage and wear. Windows cargo tests, build and gameplay validation are pending; Draft PR #1 unmerged.
