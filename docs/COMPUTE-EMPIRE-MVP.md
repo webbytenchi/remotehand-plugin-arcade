@@ -980,3 +980,11 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - Observed: at 3x CPU/GPU research and only ~11 requests/s ingress, selected board often receives little work and dots appear sparse despite high throughput capability. This is normal demand/capacity mismatch, not evidence of lost requests.
 - Visual-only enhancement: particle animation lifetime increased from 0.5 to 1.6 seconds; minimum on-screen particle spacing reduced from 12 to 8 SVG units. The pre-existing 140-particle cap remains, and dots are still emitted only on real request processing. No synthetic traffic, processing, credits, queue, save, or SLA changes.
 - Game source 94e64a8; embedded playable copy b0c1dcb. Exact JSON parity and escaped nested script tag verified before commit. Windows build/manual acceptance pending; Draft PR #1 unmerged.
+
+
+## Selected-board CPU visual flow correlation — 2026-11-01
+
+- Papa identified that empire-wide ingress-to-RAM blue dots did not correlate with selected-board RAM-to-core/CPU-to-Billing flow. With 16 boards and low traffic, the mismatch was particularly obvious.
+- Visual-only correction: stop emitting a generic CPU ingress-to-RAM dot on every global CPU arrival. Instead, when a CPU or hybrid job is *actually dispatched on the selected board*, emit one continuous blue particle route from Ingress via RAM to its specific CPU core. Completion still emits its separate green CPU-to-Billing particle on actual completion. Existing source pulse, GPU and reject flow remain as before.
+- This preserves all queue, dispatch, job accounting, save, and contract logic, and does not synthesize processing events. Blue particles represent selected-board dispatch, not all global arrivals. It is still a representative animation, and rapid jobs may complete before their blue transit visibly finishes.
+- Source `f3797c6`, embedded sync `c4866dd` with JSON/escaped script-end parity checked. Windows build and live visual acceptance pending; Arcade Draft PR #1 remains unmerged.
