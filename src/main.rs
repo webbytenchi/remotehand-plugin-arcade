@@ -401,6 +401,30 @@ mod tests {
     }
 
     #[test]
+    fn embedded_compute_empire_cannot_close_arcade_script_early() {
+        // Browsers parse HTML script end tags even inside JavaScript strings.
+        // A literal nested </script> exposes the rest as page text and breaks Play.
+        let index = include_str!("../ui/index.html");
+        assert_eq!(
+            index.matches("</script>").count(),
+            1,
+            "Only Arcade's final script closing tag may be literal"
+        );
+        let declaration = index
+            .lines()
+            .find(|line| line.trim_start().starts_with("const embeddedComputeEmpire = "))
+            .expect("Arcade embedded game declaration must exist");
+        assert!(
+            declaration.contains(r"\u003c/script>"),
+            "Embedded game must HTML-escape its nested script closing tag"
+        );
+        assert!(
+            !declaration.contains("</script>"),
+            "Nested literal script end tag would truncate Arcade JavaScript"
+        );
+    }
+
+    #[test]
     fn payload_limit_accepts_normal_score_data() {
         let value = json!({
             "version": 1,
