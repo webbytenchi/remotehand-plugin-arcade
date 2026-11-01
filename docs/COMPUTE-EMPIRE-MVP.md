@@ -980,3 +980,10 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - Observed: at 3x CPU/GPU research and only ~11 requests/s ingress, selected board often receives little work and dots appear sparse despite high throughput capability. This is normal demand/capacity mismatch, not evidence of lost requests.
 - Visual-only enhancement: particle animation lifetime increased from 0.5 to 1.6 seconds; minimum on-screen particle spacing reduced from 12 to 8 SVG units. The pre-existing 140-particle cap remains, and dots are still emitted only on real request processing. No synthetic traffic, processing, credits, queue, save, or SLA changes.
 - Game source 94e64a8; embedded playable copy b0c1dcb. Exact JSON parity and escaped nested script tag verified before commit. Windows build/manual acceptance pending; Draft PR #1 unmerged.
+
+
+## Nov 1 hybrid board-priority / round-robin CPU scheduler — Windows acceptance pending
+
+- Papa approved keeping global CPU/hybrid RAM queues while preferring physical Rack 1 Board 1. When its cores are busy or per-board RAM dispatch permits are exhausted, dispatch continues to Rack 1 Board 2, then Rack 2 Board 1, etc. The shared queue retains its existing overflow thresholds; saturated CPUs do not cause immediate drops.
+- For performance, the scheduler builds eligible cores once per simulation tick, groups them by board, sorts board priority by `boardSlots`, rotates eligible cores within a board using existing `dispatchCursor`, and consumes available dispatch slots without a repeated global CPU scan per request. Same shared CPU resources apply to hybrid's CPU phase. GPU scheduling is unchanged. Particle animation and save schema are untouched.
+- Standalone source commit `2a6c055`, playable embedded sync `1f0621f` exact JSON/source parity and escaped script-close verified. Windows cargo tests, high-Ingress gameplay/CPU load, priority behavior and save-resume acceptance remain pending. Keep recovery branch `backup/compute-empire-before-2026-11-01-rollback`; Draft PR #1 unmerged.
