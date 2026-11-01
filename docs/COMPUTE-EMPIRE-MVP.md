@@ -931,3 +931,8 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - New saved fields: `victoryHighTier`, `victoryRewards`, `victoryPlanetary`, `victoryAchieved`. Successful contract completion updates these; failures do not. Lifetime rewards are distinct from cash balance, so spend and payroll do not reduce milestone progress. Saved state loads new fields as zero/false on older saves; historical qualifying contracts/rewards are not reconstructible from prior data.
 - Reset/new game resets victory counters. Winning does not reset/save a high-score leaderboard record yet; victory achievement is recorded in events and save state, and player may continue playing. Existing normal bankruptcy rules still apply.
 - Game HTML source commit `8790ddc`, auto victory commit `22c5f67`, playable embedded sync `ed5245b`. Manual Windows acceptance pending; Draft PR #1 unmerged.
+
+### Trophy placement and revised reward target — 2026-11-01
+- Compute Singularity's lifetime *completed-contract rewards* goal was reduced from $1 trillion to **$1 billion** ($1,000,000,000), keeping it separate from current cash; only the threshold/label changed, not reward accounting. Source commit `dc182be`.
+- Trophy control moved into the top company-management shortcuts, **immediately left of the Data Center Operations / Company Overview icon**, matching shortcut styling. Source commit `8f6d0d7`.
+- Playable embedded Compute Empire synchronized in `ui/index.html` commit `26a3347`. Windows visual acceptance pending; Draft PR #1 remains unmerged.
