@@ -1028,3 +1028,9 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 ## Nov 1 CPU BUSY hold tuned to 300 ms
 
 - Papa tested the adjustable core BUSY indicator and selected **300 ms** as the preferred default. Set both the Debug Traffic numeric field and the in-memory default to 300 ms, preserving 0–5000 ms tuning and resetting to 300 on reload. Source `67918d5`, embedded sync `42aa09f`, exact decoded parity / safe script closure checked. No scheduling, throughput, or save changes. Windows retest pending.
+
+
+## Nov 1 CPU dispatch priority across fractional RAM permits — awaiting Windows test
+
+- Papa observed 5 CPU debug req/s spreading to Rack 1 Board 2 and Rack 2 Board 1 even with Rack 1 Board 1 having 8 cores. Diagnosis: per-board RAM dispatch permits are fractional (for example 8/s), so zero permits in a given 50–100ms tick was incorrectly treated as an invitation to spill to another board.
+- Source `4f25391`, optimized `5918629`: calculate approximate sustainable per-board CPU processing/dispatch capacity once per simulation step; if a higher-priority board still has a free eligible core and can handle the incoming CPU rate, leave shared requests queued briefly for its next permit rather than dispatching onto lower-priority board. When sustainable demand exceeds prior capacity or previous cores are fully occupied, later boards may receive jobs. Actual shared queues and their overflow caps remain intact. Debug Traffic panel shows measured **real CPU dispatch/s per board** (updated about once a second). CPU/GPU dot sampling, economics and saves unchanged. This is capacity-based routing and should be checked under sustained overload as well as 5 CPU/s; approximation may require tuning. Embedded sync `96283cf` verified JSON parity/safe script closure; Windows cargo tests and gameplay not yet run.
