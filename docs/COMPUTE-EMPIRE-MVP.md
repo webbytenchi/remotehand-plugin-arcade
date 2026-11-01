@@ -994,3 +994,10 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 
 - Papa's Windows screenshot showed the blue RAM→CPU particle traveling below the visible cyan dotted guide. Source `c4c02c5` changes the particle waypoints from `[239,290]→[304,290]→[304,281]` to `[239,281]→[304,281]`, matching the static `M304 281H322V205H345` path. No other routing or simulation changes.
 - Embedded Arcade sync `1e0e7dc` preserves exact decoded HTML parity and escaped nested script closing. Windows cargo tests/build/manual visual acceptance pending. Draft PR #1 remains unmerged.
+
+
+## Nov 1 Ingress animation regression fix — Windows acceptance pending
+
+- Papa observed no apparent blue particles leaving Ingress after the selected-board flow change. The previous change removed global CPU arrival dots, but with 16 boards selected-board dispatch is sparse.
+- Restore blue Ingress→RAM dots for actual accepted global CPU arrivals in game commit `0849e24`, while retaining the selected-board continuous dispatch animation and corrected y281 RAM outlet. This is visual-only and may depict global ingress activity alongside selected-board dispatch (not a one-to-one pairing). No request, processing, queue, save, or contract behavior changed.
+- Embedded sync `4692638`, checked decoded parity and exactly one outer literal script close. Windows acceptance pending; Draft PR #1 remains unmerged.
