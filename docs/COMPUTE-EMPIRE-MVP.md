@@ -936,3 +936,9 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - Compute Singularity's lifetime *completed-contract rewards* goal was reduced from $1 trillion to **$1 billion** ($1,000,000,000), keeping it separate from current cash; only the threshold/label changed, not reward accounting. Source commit `dc182be`.
 - Trophy control moved into the top company-management shortcuts, **immediately left of the Data Center Operations / Company Overview icon**, matching shortcut styling. Source commit `8f6d0d7`.
 - Playable embedded Compute Empire synchronized in `ui/index.html` commit `26a3347`. Windows visual acceptance pending; Draft PR #1 remains unmerged.
+
+### Planetary Compute contract completion tuning — 2026-11-01 (Windows testing pending)
+- Planetary contracts retain 6,000–9,000 req/s demand and strict 0.5% drop SLA, but total CPU/GPU job count per new contract was reduced by changing tier-8 workload scale from 520 to 180, making completion less punishing. Already-issued/saved contract workload targets are unchanged.
+- GPU dispatch now prioritizes queued work tagged with an active contract, as the CPU dispatch already does, preventing those jobs from being stuck behind massive non-contract backlogs. Does not manufacture completions or change reward payouts.
+- Automatic sales acceptance now projects demand against ingress capacity using the **tightest SLA** across the proposed and already-active contracts; previously the sales auto-selector permitted up to 5% overload, which made a 0.5%-SLA planetary contract fail automatically. Player-driven accept still allows risky contracts (with capacity warning).
+- Source commit `29c9156`, playable embedded sync `2b27628`. Manual Windows contract completion/SLA/offline replay acceptance remains pending; keep Draft PR #1 unmerged.
