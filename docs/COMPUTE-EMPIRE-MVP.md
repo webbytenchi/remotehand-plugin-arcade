@@ -1015,3 +1015,9 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - Papa requested a simpler CPU scheduling policy: all RAM/QUEUE capacity remains shared, but dispatch fills Rack 1/Board 1 first, then Rack 1/Board 2, Rack 2/Board 1, and onward, when higher-priority boards lack a free processing or RAM-dispatch slot. Processing order is physical board slot ascending, then CPU core slot ascending. Inactive/unavailable cores are skipped.
 - Existing shared CPU/hybrid queues buffer pending work; only jobs beyond their unchanged queue caps count as overflow. Full cores do not immediately drop jobs. GPU scheduling and contract prioritization within queues are untouched; hybrid CPU phase uses the same CPU resource ordering, with its GPU phase unchanged.
 - Standalone commit `c9d362b`, embedded sync `f750235`; exact JSON decoded parity and escaped inner script closer checked. No save schema or game economics changes. Fixed priority may increase earlier-board usage and wear. Windows cargo tests, build and gameplay validation are pending; Draft PR #1 unmerged.
+
+
+## Nov 1 high-Ingress priority scheduler performance fix (Windows retest pending)
+
+- Papa reported significant lag after fixed rack/board CPU priority dispatch. Root cause found in source: every dispatch rescanned all CPU cores and recalculated costly eligibility checks. At high ingress this multiplied expensive `coreEnabled` work by dispatched jobs per step.
+- Optimization in `3eae5b2`: build eligible core list once per simulation step, order by physical board slot then core slot, consume each available core once, and honor per-board RAM permits. Maintains priority, queue caps, GPU behavior, billing and persistence. Embedded sync `6b18ad6` passed exact decoded parity and safe escaped-script check. Windows cargo test, packaged runtime and high-Ingress performance comparison pending; no merge/release.
