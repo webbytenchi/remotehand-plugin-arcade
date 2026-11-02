@@ -595,7 +595,7 @@ function beginHardwareTransaction(kind,label,description,operation,amount,allowe
 function upgradeEligible(id){
  if(s.maintenance.bankrupt)return false;
  if(id==="ingressBuy")return ingressCapacity()<researchLimit("ingress");
- if(id==="ramBuy")return rackForBoard(selectedBoard)===selectedRack&&4+selectedHardware().ram*4<researchLimit("ram");
+ if(id==="ramBuy")return rackForBoard(selectedBoard)===selectedRack&&ramCapacityAt(selectedHardware().ram)<researchLimit("ram");
  if(id==="gpuBuy")return rackForBoard(selectedBoard)===selectedRack&&selectedHardware().gpu<researchLimit("gpu");
  if(id==="buyPower")return selectedUtility().power<30;
  if(id==="coolBuy")return selectedUtility().cooling<researchLimit("cooling")&&s.boardSlots.some(slot=>Math.floor(slot/2)===selectedRack);
@@ -1105,7 +1105,7 @@ const thermalFactor=()=>rackThermalFactor(selectedRack);
 // Gentler hardware price growth; capacity research still gates progression.
 const price=(base,level)=>Math.round(base*Math.pow(1+0.22*Math.max(0,level),1.65));
 const ingressCapacityAt=level=>Math.min(10000,10+6*Math.min(Math.max(0,level-1),10)+40*Math.min(Math.max(0,level-11),10)+250*Math.max(0,level-21));
-const ramCapacityAt=level=>level<=0?0:8+4*Math.min(level-1,7)+16*Math.min(Math.max(0,level-8),8)+32*Math.max(0,level-16);
+const ramCapacityAt=level=>level<=0?0:Math.min(512,8+4*Math.min(level-1,7)+16*Math.min(Math.max(0,level-8),8)+32*Math.max(0,level-16));
 const ingressUpgradeCost=level=>price(30,Math.max(0,level-1));
 const ramUpgradeCost=level=>price(35,Math.max(0,level-1));
 const duration=()=>boardDuration(selectedBoard),costCore=(board=selectedBoard)=>price(30,Math.max(0,ownedOn(board))),costClock=()=>price(45,selectedHardware().clock-1);
@@ -1413,7 +1413,7 @@ $("coreBuy").disabled=Math.floor(s.boardSlots[selectedBoard]/2)!==selectedRack||
 const configs=[["ingress","ingressBuy","ingressStats","ingressPanel",30,4,"req/s"],["ram","ramBuy","ramStats","ramPanel",35,4,"GB"],["cooling","coolBuy","thermalStats","thermalPanel",40,1,"cooling"],["gpu","gpuBuy","gpuStats","gpuPanel",75,1,"GPU"]];
 for(const [key,button,stat,panel,base,step,unit] of configs){
 const target=key==="ram"||key==="gpu"?selectedHardware():key==="cooling"?selectedUtility():s;const cost=key==="ingress"?ingressUpgradeCost(target[key]):key==="ram"?ramUpgradeCost(target[key]):price(base,Math.max(0,key==="gpu"?target[key]:target[key]-1));
-$(button).textContent="UPGRADE "+key.toUpperCase()+" • $"+cost.toLocaleString();
+$(button).textContent=key==="ram"&&ramCapacityAt(target.ram)>=512?"RAM • MAX 512 GB":"UPGRADE "+key.toUpperCase()+" • $"+cost.toLocaleString();
 $(button).disabled=s.credits<cost||!upgradeEligible(button);
 $(panel).classList.toggle("danger",reason.toLowerCase().includes(key)||key==="cooling"&&reason==="Cooling / thermal throttling");
 }
