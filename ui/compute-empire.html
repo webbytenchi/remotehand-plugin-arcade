@@ -392,6 +392,10 @@ function recordEmpireScore(){
   localStorage.setItem(EMPIRE_SCORES_KEY,JSON.stringify(scores.slice(0,10)));
  }catch(e){console.warn("Compute Empire high scores unavailable",e);}
 }
+function markEmpireDeveloperRun(){
+ empireDevAssisted=true;
+ try{const x=JSON.parse(localStorage.getItem(EMPIRE_SCORES_KEY)||"[]");if(Array.isArray(x))localStorage.setItem(EMPIRE_SCORES_KEY,JSON.stringify(x.filter(v=>v.id!==empireRoundId)));}catch(e){console.warn("Failed to unrank developer run",e);}
+}
 function renderEmpireScores(){
  const root=$("empireScoresTable");root.replaceChildren();let scores=[];
  try{const x=JSON.parse(localStorage.getItem(EMPIRE_SCORES_KEY)||"[]");if(Array.isArray(x))scores=x;}catch(e){console.warn("High scores unreadable",e);}
@@ -1629,9 +1633,9 @@ $("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c&&rackForBoard(selec
 let hardwareControlsHidden=false;
 $("hardwareVisibilityToggle").onclick=()=>{hardwareControlsHidden=!hardwareControlsHidden;const toggle=$("hardwareVisibilityToggle");toggle.setAttribute("aria-pressed",String(hardwareControlsHidden));toggle.title=hardwareControlsHidden?"Show hardware controls":"Hide hardware controls";toggle.setAttribute("aria-label",toggle.title);toggle.textContent=hardwareControlsHidden?"⊞":"⊟";document.body.classList.toggle("hardware-controls-hidden",hardwareControlsHidden);};
 $("pause").onclick=()=>{s.paused=!s.paused;last=performance.now();render();};
-$("devCredits").onclick=()=>{if(s.maintenance.bankrupt)return;empireDevAssisted=true;s.credits=Math.min(1e12,s.credits+1000000);save();render();};
-$("devContractRewards").onclick=()=>{if(setupPending||!companyReady||s.maintenance?.bankrupt)return;empireDevAssisted=true;s.victoryRewards=Math.min(1e15,(s.victoryRewards||0)+100000000);recordEvent("Developer test: added $100,000,000 to lifetime contract rewards");save();render();};
-$("devSubtractContractRewards").onclick=()=>{if(setupPending||!companyReady||s.maintenance?.bankrupt)return;empireDevAssisted=true;s.victoryRewards=Math.max(0,(s.victoryRewards||0)-100000000);if(s.victoryRewards<1e9){s.victoryAchieved=false;singularityCelebrating=false;$("victoryGoalsModal").classList.remove("singularity-celebrating");}recordEvent("Developer test: subtracted $100,000,000 from lifetime contract rewards");save();render();};
+$("devCredits").onclick=()=>{if(s.maintenance.bankrupt)return;markEmpireDeveloperRun();s.credits=Math.min(1e12,s.credits+1000000);save();render();};
+$("devContractRewards").onclick=()=>{if(setupPending||!companyReady||s.maintenance?.bankrupt)return;markEmpireDeveloperRun();s.victoryRewards=Math.min(1e15,(s.victoryRewards||0)+100000000);recordEvent("Developer test: added $100,000,000 to lifetime contract rewards");save();render();};
+$("devSubtractContractRewards").onclick=()=>{if(setupPending||!companyReady||s.maintenance?.bankrupt)return;markEmpireDeveloperRun();s.victoryRewards=Math.max(0,(s.victoryRewards||0)-100000000);if(s.victoryRewards<1e9){s.victoryAchieved=false;singularityCelebrating=false;$("victoryGoalsModal").classList.remove("singularity-celebrating");}recordEvent("Developer test: subtracted $100,000,000 from lifetime contract rewards");save();render();};
 $("welcomeDismiss").onclick=()=>{$("welcome").hidden=true;};
 $("gameOverReports").onclick=()=>{gameOverAcknowledged=true;$("gameOverOverlay").hidden=true;showOperations("reports");};
 $("gameOverRestart").onclick=()=>{$("reset").onclick();};
