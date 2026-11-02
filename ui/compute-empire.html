@@ -563,7 +563,7 @@ for(const group of ["people","salespeople"]){for(const p of m[group].slice()){co
 const amount=wages+utility;m.expenses+=amount;m.wages+=wages;s.credits-=amount;
  // Resignation checks use expected events per simulated second, never a per-frame chance.
  if(m.employees.length){const unpaid=s.credits<0;const hazard=unpaid?1/90:1/(12*3600);m.resignFraction+=m.employees.length*hazard*dt;while(m.resignFraction>=1&&m.employees.length){m.resignFraction--;const index=Math.floor(Math.random()*m.employees.length),id=m.employees.splice(index,1)[0];recordEvent(staffTypes[id].name+" resigned "+(unpaid?"(unpaid salaries)":"(personal reasons)"));}}
- if(s.credits<0){m.debtTimer+=dt;if(m.debtTimer>=60){m.bankrupt=true;recordEvent("BANKRUPTCY — operating losses exhausted cash");saveFinalRound();save();showGameOver();}}else m.debtTimer=0;
+ if(s.credits<0){m.debtTimer+=dt;if(m.debtTimer>=60){m.bankrupt=true;audioStopAmbient();recordEvent("BANKRUPTCY — operating losses exhausted cash");saveFinalRound();save();showGameOver();}}else m.debtTimer=0;
  if(activeIncidents().length){
   m.workSoundElapsed=(m.workSoundElapsed||0)+dt;if(m.workSoundElapsed>=7){m.workSoundElapsed=0;audioPlay("working");}
   const staff=[...m.employees.map((id,i)=>({...staffTypes[id],name:staffTypes[id].name,id:"legacy-"+i})),...m.people];
@@ -1745,6 +1745,9 @@ function audioPlay(kind){
  else if(kind==="repairFail"){audioTone(410,.13,"square",.28);audioTone(240,.28,"sawtooth",.27,.16,160);}
  else if(kind==="repairSuccess"){audioTone(440,.09,"triangle",.23);audioTone(660,.15,"sine",.24,.10);}
  else if(kind==="gameover"){for(let i=0;i<4;i++)audioTone(370-i*65,.24,"sawtooth",.2,i*.23);}
+}
+function audioStopAmbient(){
+ if(ambientGain&&audioContext){try{ambientGain.gain.cancelScheduledValues(audioContext.currentTime);ambientGain.gain.setTargetAtTime(0,audioContext.currentTime,.03);}catch(error){console.warn("Ambient audio shutdown failed",error);}}
 }
 function audioAmbientUpdate(dt){
  if(catchingUp)return;
