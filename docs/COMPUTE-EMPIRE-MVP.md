@@ -1184,3 +1184,8 @@ Papa approved 10–30 second rest after successful repairs to increase incident 
 ### Triple SysAdmin repair cooldowns — November 3, 2026
 
 At Papa's request, expertise-based cooldowns after successful incident repair were tripled: Junior **90 seconds** (previously 30), Engineer **60 seconds** (previously 20), Expert **30 seconds** (previously 10). Failed repair retry and response time unchanged. Existing countdowns already in progress remain intact; the new duration applies on subsequent successful repairs. Standalone `ui/compute-empire.html` commit `dabb1ad073010b7063574dc9a40710abcbab4aa9`, embedded Arcade `ui/index.html` commit `6076dd0d0faaf6dd58f89707cf9d41fa0c0d7d57`. JS syntax and source parity checked; Windows retest pending, draft PR unmerged.
+
+
+### SysAdmin cooldowns tripled again — November 3, 2026
+
+At Papa's request, post-success incident repair cooldowns were tripled again: Junior **270s (4m30s)**, Engineer **180s (3m)**, Expert **90s (1m30s)**. Prior 90s/60s/30s values are superseded. Existing active countdowns retain their saved remainder; revised duration applies on subsequent successes. Failed repair retries, response times and personnel saves unchanged. Source commit `a3e1a1bef86823b6a61009defdc30750cc36ba09`, embedded Arcade commit `546560eb66d7bfe49fe5bacde516800c3026b74f`. JavaScript syntax and exact embed parity checked. Windows gameplay acceptance pending; Draft PR #1 remains unmerged.
