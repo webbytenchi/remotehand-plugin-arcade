@@ -1117,3 +1117,10 @@ To reduce per-frame DOM and health-computation work after adding Rack/Board heal
 
 - Added Konami-only **Subtract $100,000,000 contract rewards** next to the existing developer reward increase button. Each click subtracts 100 million from saved `victoryRewards`, floored at zero; does not alter actual credits, contract counters or completed goals other than the lifetime-reward threshold. If resulting rewards drop below $1 billion, the action clears `victoryAchieved` and the session-local `singularityCelebrating` guard, allowing a fresh victory overlay and fanfare when all seven goal requirements are fulfilled again. Save is updated immediately. This is for disposable test saves because the artificial reduction changes historical lifetime-reward progress.
 - Source commit `6cb99a68e902165d2d35feb2363de8db40849333`, embedded sync `447de280bc7b09ebcdd6ea51b09d90fd145eee83`; syntax and exact embedded parity checked, Windows acceptance pending.
+
+
+### Ingress throughput text fitting and simplified CPU dispatch particles (2026-11-02, Windows visual retest pending)
+
+- User clarified that the overflowing **Ingress `XXXX/XXXX req/s` text**, not dotted connection line, was the issue. Each render measures the throughput SVG text at its 15px base size using `getComputedTextLength()` and shrinks as needed (minimum 9px) to fit a 150-unit horizontal allowance inside the 165-unit Ingress box. Base font size is reset first so short values return to normal size.
+- Blue CPU dispatch particles no longer travel from the CPU scheduler edge into individual CPU core tiles; route now terminates at the scheduler boundary. Core BUSY/IDLE states and green processing-to-Billing animations remain.
+- Arcade source commits `2094cc3fadd11e338b87b6d3f9f6f700e2471d61`, `8d3f9d9668d829f530c923deaf4ca7ac8fbaaacf`; embedded sync `aa26e0596ca2c07e2c76a0f3a4f174ca6e0b53f4`, `8cdebd28f7d40066bf649d1f5eb247dfcd3580f4`. GitHub readback JS parses and decoded embedded source exactly equals standalone. Windows acceptance pending.
