@@ -334,7 +334,7 @@ const compactCores=()=>coreCapacity()>8;
 const corePosition=slot=>({x:362+(slot%4)*78,y:compactCores()?112+Math.floor(slot/4)*49:118+Math.floor(slot/4)*102});
 const ownedOn=b=>s.coreBoards.filter(v=>v===b).length;
 const boardIn=slot=>s.boardSlots.indexOf(slot);
-const s={victoryHighTier:0,victoryRewards:0,victoryPlanetary:false,victoryAchieved:false,ceoName:"",companyName:"",difficulty:"",backgroundTraffic:1+Math.floor(Math.random()*15),backgroundTrafficTimer:0,lastContractResult:null,droppedRequests:0,droppedFraction:0,queueOverflow:{cpu:0,gpu:0,hybrid:0},contractOffers:[],activeContract:null,activeContracts:[],gpuSources:[],sourcePulse:[0,0,0],sourceCooldown:[0,0,0],autoMix:[50,35,15],autoTick:0,customMix:[50,35,15],hybridQueue:[],hybridArrival:0,workloadPreset:"Balanced",researchUnlocks:null,researchActive:null,researchParallel:[],researchQueue:[],researchNotice:0,credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,failedContracts:0,victoryHighTier:0,victoryRewards:0,victoryPlanetary:false,victoryAchieved:false,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventTarget:-1,eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0,boardFractions:[0],maintenance:null};
+const s={incidentList:[],incidentSerial:0,victoryHighTier:0,victoryRewards:0,victoryPlanetary:false,victoryAchieved:false,ceoName:"",companyName:"",difficulty:"",backgroundTraffic:1+Math.floor(Math.random()*15),backgroundTrafficTimer:0,lastContractResult:null,droppedRequests:0,droppedFraction:0,queueOverflow:{cpu:0,gpu:0,hybrid:0},contractOffers:[],activeContract:null,activeContracts:[],gpuSources:[],sourcePulse:[0,0,0],sourceCooldown:[0,0,0],autoMix:[50,35,15],autoTick:0,customMix:[50,35,15],hybridQueue:[],hybridArrival:0,workloadPreset:"Balanced",researchUnlocks:null,researchActive:null,researchParallel:[],researchQueue:[],researchNotice:0,credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,failedContracts:0,victoryHighTier:0,victoryRewards:0,victoryPlanetary:false,victoryAchieved:false,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventTarget:-1,eventNext:45+Math.random()*140,completed:0,queue:[],active:[],particles:[],arrival:0,nextId:0,paused:false,saveTime:0,dispatchCursor:0,ramFraction:0,boardFractions:[0],maintenance:null};
 const selectedHardware=()=>s.boardHardware[selectedBoard];
 const selectedUtility=()=>s.rackHardware[selectedRack];
 const rackForBoard=b=>Math.floor(s.boardSlots[b]/2);
@@ -421,16 +421,16 @@ function rackResaleDetails(r){
  const parts=[["Rack",price(3000,Math.max(0,r-1))],["Power supplies ("+h.power+")",resaleTotal(90,h.power)],["Radiator fans ("+h.cooling+")",resaleTotal(40,h.cooling)],...boardParts.map(p=>[p.label+" and contents",p.total])];
  return {parts,total:parts.reduce((a,p)=>a+p[1],0),label:"Rack "+(r+1),boards};
 }
+function activeIncidents(){return Array.isArray(s.incidentList)?s.incidentList:[];}
+function incidentOnRack(r){return activeIncidents().find(v=>v.rack===r);}
+function incidentOfType(type,r){return activeIncidents().find(v=>v.type===type&&(r===undefined||v.rack===r));}
+function resolveIncidentRecord(v){if(!v)return;s.incidentList=s.incidentList.filter(x=>x!==v);s.incidents++;}
+function scheduleIncident(){if(activeIncidents().length>=Math.min(s.racks,8))return;const racks=Array.from({length:s.racks},(_,i)=>i).filter(i=>!incidentOnRack(i));if(!racks.length)return;const rack=racks[Math.floor(Math.random()*racks.length)],pick=chooseIncident(rack);const v={id:++s.incidentSerial,rack,type:pick.type,target:pick.target,workerId:null,elapsed:0};s.incidentList.push(v);recordEvent("Incident detected: "+v.type+" in Rack "+(rack+1));}
+function reindexIncidentsAfterBoard(coreIds,gpuOffset,gpuCount){s.incidentList=activeIncidents().filter(v=>!(v.type==="cpuReseat"&&coreIds.includes(v.target))&&!(v.type==="gpuReseat"&&v.target>=gpuOffset&&v.target<gpuOffset+gpuCount));for(const v of s.incidentList){if(v.type==="cpuReseat")v.target-=coreIds.filter(i=>i<v.target).length;if(v.type==="gpuReseat"&&v.target>=gpuOffset+gpuCount)v.target-=gpuCount;}}
 function removeBoardContents(b){
  const gpuOffset=s.boardHardware.slice(0,b).reduce((sum,h)=>sum+h.gpu,0),gpuCount=s.boardHardware[b].gpu;
  const coreIds=s.coreBoards.map((board,i)=>board===b?i:-1).filter(i=>i>=0);
- if(s.eventActive){
-  const incidentCore=s.eventType==="cpuReseat"&&coreIds.includes(s.eventTarget);
-  const incidentGpu=s.eventType==="gpuReseat"&&s.eventTarget>=gpuOffset&&s.eventTarget<gpuOffset+gpuCount;
-  if(incidentCore||incidentGpu){s.eventActive=false;s.eventType="";s.eventTarget=-1;s.eventCooldown=0;s.eventNext=45+Math.random()*140;}
-  else if(s.eventType==="cpuReseat")s.eventTarget-=coreIds.filter(i=>i<s.eventTarget).length;
-  else if(s.eventType==="gpuReseat"&&s.eventTarget>=gpuOffset+gpuCount)s.eventTarget-=gpuCount;
- }
+ reindexIncidentsAfterBoard(coreIds,gpuOffset,gpuCount);
  for(const i of coreIds.reverse()){s.coreBoards.splice(i,1);s.coreSlots.splice(i,1);s.active.splice(i,1);s.maintenance.cores.splice(i,1);s.cores--;}
  for(let i=0;i<s.coreBoards.length;i++)if(s.coreBoards[i]>b)s.coreBoards[i]--;
  s.gpuActive.splice(gpuOffset,gpuCount);s.gpuSources.splice(gpuOffset,gpuCount);
@@ -454,7 +454,7 @@ function sellTopology(kind,index){
    for(const board of boards)removeBoardContents(board);
    s.rackHardware.splice(index,1);s.maintenance.racks.splice(index,1);s.racks--;
    for(let b=0;b<s.boardSlots.length;b++)if(s.boardSlots[b]>=2*(index+1))s.boardSlots[b]-=2;
-   if(s.eventActive){if(s.eventRack===index){s.eventActive=false;s.eventType="";s.eventTarget=-1;s.eventCooldown=0;s.eventNext=45+Math.random()*140;}else if(s.eventRack>index)s.eventRack--;}
+   s.incidentList=activeIncidents().filter(v=>v.rack!==index);for(const v of s.incidentList)if(v.rack>index)v.rack--;
    selectedRack=Math.max(0,Math.min(index,s.racks-1));
   }else removeBoardContents(index);
   selectedRack=Math.floor(s.boardSlots[selectedBoard]/2);
@@ -514,24 +514,19 @@ const amount=wages+utility;m.expenses+=amount;m.wages+=wages;s.credits-=amount;
  // Resignation checks use expected events per simulated second, never a per-frame chance.
  if(m.employees.length){const unpaid=s.credits<0;const hazard=unpaid?1/90:1/(12*3600);m.resignFraction+=m.employees.length*hazard*dt;while(m.resignFraction>=1&&m.employees.length){m.resignFraction--;const index=Math.floor(Math.random()*m.employees.length),id=m.employees.splice(index,1)[0];recordEvent(staffTypes[id].name+" resigned "+(unpaid?"(unpaid salaries)":"(personal reasons)"));}}
  if(s.credits<0){m.debtTimer+=dt;if(m.debtTimer>=60){m.bankrupt=true;recordEvent("BANKRUPTCY — operating losses exhausted cash");saveFinalRound();save();showGameOver();}}else m.debtTimer=0;
- if(s.eventActive&&(m.employees.length||m.people.length)){
-  m.incidentDelay+=dt;m.workSoundElapsed=(m.workSoundElapsed||0)+dt;
-  if(m.workSoundElapsed>=7){m.workSoundElapsed=0;audioPlay("working");}
+ if(activeIncidents().length){
+  m.workSoundElapsed=(m.workSoundElapsed||0)+dt;if(m.workSoundElapsed>=7){m.workSoundElapsed=0;audioPlay("working");}
   const staff=[...m.employees.map((id,i)=>({...staffTypes[id],name:staffTypes[id].name,id:"legacy-"+i})),...m.people];
-  // Assign one technician per incident, rotating by fewest attempts; retain assigned worker until resolved.
-  let worker=staff.find(p=>String(p.id)===String(m.incidentWorkerId));
-  if(!worker){worker=staff.sort((a,b)=>((a.incidentsFixed||0)+(a.incidentsFailed||0))-((b.incidentsFixed||0)+(b.incidentsFailed||0))||a.response-b.response)[0];m.incidentWorkerId=worker.id;m.incidentDelay=0;}
-  if(m.incidentDelay>=worker.response&&s.credits>=75){
-   s.credits-=75;m.parts+=75;m.expenses+=75;m.incidentDelay=0;m.workSoundElapsed=0;
-   if(Math.random()<worker.failChance){
-    m.failedAttempts++;if(worker.id&&!String(worker.id).startsWith("legacy-"))worker.incidentsFailed=(worker.incidentsFailed||0)+1;recordEvent(worker.name+" failed to repair "+s.eventType+" in Rack "+(s.eventRack+1)+" ($75 lost; retry pending)");
-    audioPlay("repairFail");
-   }else{
-    if(worker.id&&!String(worker.id).startsWith("legacy-"))worker.incidentsFixed=(worker.incidentsFixed||0)+1;recordEvent(worker.name+" resolved "+s.eventType+" in Rack "+(s.eventRack+1)+" ($75)");
-    audioPlay("repairSuccess");m.incidentWorkerId=null;s.eventActive=false;s.eventTarget=-1;s.eventCooldown=0;s.eventNext=45+Math.random()*140;s.incidents++;
-   }
+  const taken=new Set();
+  for(const v of activeIncidents()){if(staff.some(p=>String(p.id)===String(v.workerId)))taken.add(String(v.workerId));else{v.workerId=null;v.elapsed=0;}}
+  for(const v of [...activeIncidents()]){
+   if(!v.workerId){const worker=staff.filter(p=>!taken.has(String(p.id))).sort((a,b)=>((a.incidentsFixed||0)+(a.incidentsFailed||0))-((b.incidentsFixed||0)+(b.incidentsFailed||0))||a.response-b.response)[0];if(worker){v.workerId=worker.id;v.elapsed=0;taken.add(String(worker.id));}}
+   const worker=staff.find(p=>String(p.id)===String(v.workerId));if(!worker)continue;
+   v.elapsed=(v.elapsed||0)+dt;if(v.elapsed<worker.response||s.credits<75)continue;v.elapsed=0;s.credits-=75;m.parts+=75;m.expenses+=75;
+   if(Math.random()<worker.failChance){m.failedAttempts++;if(!String(worker.id).startsWith("legacy-"))worker.incidentsFailed=(worker.incidentsFailed||0)+1;recordEvent(worker.name+" failed to repair "+v.type+" in Rack "+(v.rack+1)+" ($75 lost; retry pending)");audioPlay("repairFail");}
+   else{if(!String(worker.id).startsWith("legacy-"))worker.incidentsFixed=(worker.incidentsFixed||0)+1;recordEvent(worker.name+" resolved "+v.type+" in Rack "+(v.rack+1)+" ($75)");audioPlay("repairSuccess");resolveIncidentRecord(v);}
   }
- }else {m.incidentDelay=0;m.workSoundElapsed=0;m.incidentWorkerId=null;}
+ }else m.workSoundElapsed=0;
 }
 let managementRefreshAt=-1;
 let schematicRefresh=-1;
@@ -885,12 +880,7 @@ function offlineStep(dt){
  }
  s.backgroundTrafficTimer+=dt;
  if(s.backgroundTrafficTimer>=5){s.backgroundTrafficTimer%=5;s.backgroundTraffic=1+Math.floor(Math.random()*15);}
- if(!s.eventActive){s.eventCooldown+=dt;if(s.eventCooldown>=s.eventNext){
-  s.eventActive=true;s.eventCooldown=0;s.eventRack=Math.floor(Math.random()*s.racks);
-  const incident=chooseIncident(s.eventRack);
-  s.eventType=incident.type;s.eventTarget=incident.target;
-  recordEvent("Incident detected: "+s.eventType+" in Rack "+(s.eventRack+1));
- }}
+ s.eventCooldown+=dt;if(s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventNext=45+Math.random()*140;scheduleIncident();}}
  operateManagement(dt);
  s.maintenance.playSeconds=Math.max(0,s.maintenance.playSeconds);
 }
@@ -930,7 +920,7 @@ s.boardSlots=Array.isArray(bs)&&bs.length===s.boards&&new Set(bs).size===bs.leng
 const good=Array.isArray(cb)&&Array.isArray(cs)&&cb.length===s.cores&&cs.length===s.cores&&cb.every((v,i)=>Number.isInteger(v)&&v>=0&&v<s.boards&&Number.isInteger(cs[i])&&cs[i]>=0&&cs[i]<16)&&new Set(cb.map((v,i)=>v+":"+cs[i])).size===s.cores;
 s.coreBoards=good?cb.slice():Array.from({length:s.cores},(_,i)=>Math.floor(i/8));
 s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
-      s.contractStart=valid(x.contractStart,s.completed,1e12);s.contractOffers=Array.isArray(x.contractOffers)?x.contractOffers.filter(validOffer).slice(0,3).map(normalizeOffer):[];s.activeContracts=Array.isArray(x.activeContracts)?x.activeContracts.filter(validOffer).slice(0,20).map(normalizeOffer):(validOffer(x.activeContract)?[normalizeOffer(x.activeContract)]:[]);s.activeContract=s.activeContracts[0]||null;s.lastContractResult=x.lastContractResult&&validOffer(x.lastContractResult.contract)&&["completed","failed"].includes(x.lastContractResult.status)?x.lastContractResult:null;s.droppedRequests=Math.floor(valid(x.droppedRequests,0,1e12));s.queueOverflow=Object.fromEntries(["cpu","gpu","hybrid"].map(k=>[k,Math.floor(valid(x.queueOverflow?.[k],0,1e12))]));s.backgroundTraffic=Math.max(1,Math.floor(valid(x.backgroundTraffic,1+Math.floor(Math.random()*15),15)));s.backgroundTrafficTimer=valid(x.backgroundTrafficTimer,0,5);s.eventCooldown=valid(x.eventCooldown,0,100000);s.eventActive=Boolean(x.eventActive);s.eventRack=Math.min(s.racks-1,Math.floor(valid(x.eventRack,0,7)));s.eventType=["thermal","network","psu","fan1","fan2","cpuReseat","gpuReseat"].includes(x.eventType)?x.eventType:"thermal";s.eventTarget=Number.isInteger(x.eventTarget)?x.eventTarget:-1;s.eventNext=valid(x.eventNext,45+Math.random()*140,300);
+      s.contractStart=valid(x.contractStart,s.completed,1e12);s.contractOffers=Array.isArray(x.contractOffers)?x.contractOffers.filter(validOffer).slice(0,3).map(normalizeOffer):[];s.activeContracts=Array.isArray(x.activeContracts)?x.activeContracts.filter(validOffer).slice(0,20).map(normalizeOffer):(validOffer(x.activeContract)?[normalizeOffer(x.activeContract)]:[]);s.activeContract=s.activeContracts[0]||null;s.lastContractResult=x.lastContractResult&&validOffer(x.lastContractResult.contract)&&["completed","failed"].includes(x.lastContractResult.status)?x.lastContractResult:null;s.droppedRequests=Math.floor(valid(x.droppedRequests,0,1e12));s.queueOverflow=Object.fromEntries(["cpu","gpu","hybrid"].map(k=>[k,Math.floor(valid(x.queueOverflow?.[k],0,1e12))]));s.backgroundTraffic=Math.max(1,Math.floor(valid(x.backgroundTraffic,1+Math.floor(Math.random()*15),15)));s.backgroundTrafficTimer=valid(x.backgroundTrafficTimer,0,5);s.eventCooldown=valid(x.eventCooldown,0,100000);s.eventActive=Boolean(x.eventActive);s.incidentList=Array.isArray(x.incidentList)?x.incidentList.filter(v=>v&&Number.isInteger(v.rack)&&v.rack>=0&&v.rack<s.racks&&typeof v.type==="string").slice(0,8).map(v=>({id:Number(v.id)||0,rack:v.rack,type:v.type,target:Number.isInteger(v.target)?v.target:-1,workerId:v.workerId??null,elapsed:Number(v.elapsed)||0})):s.eventActive?[{id:1,rack:Math.min(s.racks-1,Math.max(0,Number(x.eventRack)||0)),type:x.eventType||"thermal",target:Number.isInteger(x.eventTarget)?x.eventTarget:-1,workerId:x.maintenance?.incidentWorkerId??null,elapsed:Number(x.maintenance?.incidentDelay)||0}]:[];s.incidentSerial=Math.max(0,...s.incidentList.map(v=>v.id));s.eventRack=Math.min(s.racks-1,Math.floor(valid(x.eventRack,0,7)));s.eventType=["thermal","network","psu","fan1","fan2","cpuReseat","gpuReseat"].includes(x.eventType)?x.eventType:"thermal";s.eventTarget=Number.isInteger(x.eventTarget)?x.eventTarget:-1;s.eventNext=valid(x.eventNext,45+Math.random()*140,300);
       s.heat=valid(x.heat,35,120);
       const legacy=!Array.isArray(x.boardHardware)||!Array.isArray(x.rackHardware);
       if(legacy)try{if(!localStorage.getItem(KEY+"-backup-v1"))localStorage.setItem(KEY+"-backup-v1",JSON.stringify(x));}catch(e){console.warn("Backup unavailable",e);}
@@ -971,12 +961,12 @@ function save(){
  try{const key="compute-empire-best-credits-v1",previous=JSON.parse(localStorage.getItem(key)||"null");if(companyReady&&Number.isFinite(s.credits)&&s.credits>=0&&(!previous||s.credits>Number(previous.credits||0))){localStorage.setItem(key,JSON.stringify({credits:Number(s.credits.toFixed(2)),companyName:s.companyName||"Legacy Empire"}));}}catch(e){console.warn("Best credits unavailable",e);}
   if(setupPending)return;
   try{
-    localStorage.setItem(KEY,JSON.stringify({version:1,ceoName:s.ceoName,companyName:s.companyName,difficulty:s.difficulty,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,maintenance:s.maintenance,researchUnlocks:s.researchUnlocks,researchActive:s.researchActive,researchParallel:s.researchParallel,researchQueue:s.researchQueue,researchNotice:s.researchNotice,paused:s.paused,autoMix:s.autoMix,autoTick:s.autoTick,workloadPreset:s.workloadPreset,customMix:s.customMix,hybridQueueCount:s.hybridQueue.length,hybridArrival:s.hybridArrival,boardHardware:s.boardHardware,rackHardware:s.rackHardware,boards:s.boards,racks:s.racks,boardSlots:s.boardSlots,coreBoards:s.coreBoards,coreSlots:s.coreSlots,power:s.power,research:s.research,contract:s.contract,failedContracts:s.failedContracts,victoryHighTier:s.victoryHighTier,victoryRewards:s.victoryRewards,victoryPlanetary:s.victoryPlanetary,victoryAchieved:s.victoryAchieved,contractStart:s.contractStart,contractOffers:s.contractOffers,activeContract:s.activeContract,activeContracts:s.activeContracts,lastContractResult:s.lastContractResult,droppedRequests:s.droppedRequests,queueOverflow:s.queueOverflow,backgroundTraffic:s.backgroundTraffic,backgroundTrafficTimer:s.backgroundTrafficTimer,incidents:s.incidents,eventCooldown:s.eventCooldown,eventActive:s.eventActive,eventType:s.eventType,eventRack:s.eventRack,eventTarget:s.eventTarget,eventNext:s.eventNext,queueCount:s.queue.length,queueJobs:s.queue,gpuQueueCount:s.gpuQueue.length,gpuQueueJobs:s.gpuQueue,hybridQueueJobs:s.hybridQueue,activeJobs:s.active,gpuSourceJobs:s.gpuSources,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:gpuTotal()},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,boardFractions:s.boardFractions,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
+    localStorage.setItem(KEY,JSON.stringify({version:1,ceoName:s.ceoName,companyName:s.companyName,difficulty:s.difficulty,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,maintenance:s.maintenance,incidentList:s.incidentList,researchUnlocks:s.researchUnlocks,researchActive:s.researchActive,researchParallel:s.researchParallel,researchQueue:s.researchQueue,researchNotice:s.researchNotice,paused:s.paused,autoMix:s.autoMix,autoTick:s.autoTick,workloadPreset:s.workloadPreset,customMix:s.customMix,hybridQueueCount:s.hybridQueue.length,hybridArrival:s.hybridArrival,boardHardware:s.boardHardware,rackHardware:s.rackHardware,boards:s.boards,racks:s.racks,boardSlots:s.boardSlots,coreBoards:s.coreBoards,coreSlots:s.coreSlots,power:s.power,research:s.research,contract:s.contract,failedContracts:s.failedContracts,victoryHighTier:s.victoryHighTier,victoryRewards:s.victoryRewards,victoryPlanetary:s.victoryPlanetary,victoryAchieved:s.victoryAchieved,contractStart:s.contractStart,contractOffers:s.contractOffers,activeContract:s.activeContract,activeContracts:s.activeContracts,lastContractResult:s.lastContractResult,droppedRequests:s.droppedRequests,queueOverflow:s.queueOverflow,backgroundTraffic:s.backgroundTraffic,backgroundTrafficTimer:s.backgroundTrafficTimer,incidents:s.incidents,eventCooldown:s.eventCooldown,eventActive:s.eventActive,eventType:s.eventType,eventRack:s.eventRack,eventTarget:s.eventTarget,eventNext:s.eventNext,queueCount:s.queue.length,queueJobs:s.queue,gpuQueueCount:s.gpuQueue.length,gpuQueueJobs:s.gpuQueue,hybridQueueJobs:s.hybridQueue,activeJobs:s.active,gpuSourceJobs:s.gpuSources,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:gpuTotal()},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,boardFractions:s.boardFractions,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
   }catch(e){console.warn("Save unavailable",e);}
 }
 
 const gpuTotal=()=>s.boardHardware.reduce((v,b)=>v+b.gpu,0);
-const hardwareIncident=(type,index)=>s.eventActive&&s.eventType===type&&s.eventTarget===index;
+const hardwareIncident=(type,index)=>activeIncidents().some(v=>v.type===type&&v.target===index);
 const gpuOperational=i=>{const b=gpuOwner(i);return b>=0&&!hardwareIncident("gpuReseat",i)&&gpuEnabled(i)&&rackPowerFactor(rackForBoard(b))>0&&healthRate(s.maintenance?.boards[b]?.gpu??100)>0;};
 const gpuOwner=i=>{for(let b=0,offset=0;b<s.boardHardware.length;b++){offset+=s.boardHardware[b].gpu;if(i<offset)return b;}return -1;};
 // Use the same rack thermal factor as CPUs, limiting schedulable GPU cards rather than slowing every card.
@@ -994,7 +984,7 @@ const rackDemand=r=>{
  const fans=s.rackHardware[r]?.cooling||0;
  return hardware+(fans>0?8+fans*4:0);
 };
-const rackSupply=r=>(s.rackHardware[r].power>0?85+s.rackHardware[r].power*25:0)*(s.eventActive&&s.eventType==="psu"&&r===s.eventRack?.65:1);
+const rackSupply=r=>(s.rackHardware[r].power>0?85+s.rackHardware[r].power*25:0)*(!!incidentOfType("psu",r)?.65:1);
 const rackPowerFactor=r=>rackSupply(r)>0?Math.min(1,rackSupply(r)*healthRate(s.maintenance?.racks[r]?.power??100)/Math.max(1,rackDemand(r))):0;
 // Entry/recovery thresholds prevent oscillation around 72°C and 85°C.
 const thermalTier=r=>{const rack=s.rackHardware[r];if(!rack)return 0;const heat=rack.heat;let tier=Number.isInteger(rack.thermalTier)?Math.max(0,Math.min(2,rack.thermalTier)):heat>85?2:heat>72?1:0;if(tier===2){if(heat<=80)tier=heat>68?1:0;}else if(tier===1){if(heat>85)tier=2;else if(heat<=68)tier=0;}else if(heat>85)tier=2;else if(heat>72)tier=1;rack.thermalTier=tier;return tier;};
@@ -1009,8 +999,8 @@ const gpuJobSeconds=()=>.32/Math.max(1,researchFactor())/gpuEfficiency();
 const ingressCapacity=()=>ingressCapacityAt(s.ingress);
 const contractDemand=c=>c?.reqPerSecond||(CONTRACT_TIERS[c?.tier]?.req??18);
 const incomingDemand=()=>debugTraffic.enabled?debugTraffic.cpu+debugTraffic.gpu:s.backgroundTraffic+s.activeContracts.reduce((total,c)=>total+contractDemand(c),0);
-const effectiveIngress=()=>Math.min(incomingDemand(),ingressCapacity()*(s.eventActive&&s.eventType==="network"?.5:1));
-const ingressDroppedRate=()=>Math.max(0,incomingDemand()-ingressCapacity()*(s.eventActive&&s.eventType==="network"?.5:1));
+const effectiveIngress=()=>Math.min(incomingDemand(),ingressCapacity()*(!!incidentOfType("network")?.5:1));
+const ingressDroppedRate=()=>Math.max(0,incomingDemand()-ingressCapacity()*(!!incidentOfType("network")?.5:1));
 const CONTRACT_NAMES=["Website Hosting","Desktop Analytics","Mobile Game Backend","Rendering Service","Online Store","AI Processing","Streaming Platform","Cloud Backup","Inventory Sync","Photo Gallery CDN","Payment Gateway","Log Aggregation","Video Transcoding","Realtime Chat","Document Indexing","Recommendation Engine","Weather API","IoT Telemetry","Research Simulation","Image Classification","Backup Verification","Database Hosting","Multiplayer Lobby","Search Index","Media Archive"];
 const SOURCE_NAMES=["Internet","Desktop","Mobile"];
 const contractBonus=()=>s.activeContracts.reduce((sum,c)=>sum+c.reward,0);
@@ -1127,8 +1117,8 @@ for(let rack=0;rack<s.racks;rack++){
  const fanPower=fans>0?8+fans*4:0;
  const equipmentPower=Math.max(0,draw-fanPower);
  const generatedHeat=8+equipmentPower*.09+32*cpuUtil+24*gpuUtil;
- const thermalFault=s.eventActive&&s.eventType==="thermal"&&rack===s.eventRack;
- const lostFans=s.eventActive&&rack===s.eventRack?(s.eventType==="fan1"?1:s.eventType==="fan2"?2:0):0;
+ const thermalFault=!!incidentOfType("thermal",rack);
+ const lostFans=(incidentOfType("fan1",rack)?1:incidentOfType("fan2",rack)?2:0);
  const effectiveFans=thermalFault?0:Math.max(0,fans-lostFans)*healthRate(s.maintenance?.racks[rack]?.cooling??100);
  const coolingMultiplier=1/(1+0.17*effectiveFans);
  const target=Math.max(ambient,Math.min(110,ambient+generatedHeat*coolingMultiplier+(thermalFault?22:0)));
@@ -1195,7 +1185,7 @@ for(let i=0;i<visualCoreHold.length;i++)visualCoreHold[i]=Math.max(0,(visualCore
 for(const p of s.particles){p.t+=dt/1.6;}
 s.particles=s.particles.filter(p=>p.t<1);
 s.eventCooldown+=dt;
-if(!s.eventActive&&s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventActive=true;s.eventRack=Math.floor(Math.random()*s.racks);const possibilities=["thermal","network","psu"];const installed=s.rackHardware[s.eventRack].cooling;if(installed>=1)possibilities.push("fan1","fan1");if(installed>=2)possibilities.push("fan2");if(s.coreBoards.some(b=>rackForBoard(b)===s.eventRack))possibilities.push("cpuReseat","cpuReseat");if(s.boardHardware.some((b,i)=>rackForBoard(i)===s.eventRack&&b.gpu>0))possibilities.push("gpuReseat","gpuReseat");s.eventType=possibilities[Math.floor(Math.random()*possibilities.length)];s.eventTarget=-1;if(s.eventType==="fan1"||s.eventType==="fan2")s.eventTarget=Math.floor(Math.random()*Math.max(1,installed));else if(s.eventType==="cpuReseat"){const eligible=s.coreBoards.map((b,i)=>rackForBoard(b)===s.eventRack?i:-1).filter(i=>i>=0);s.eventTarget=eligible[Math.floor(Math.random()*eligible.length)];}else if(s.eventType==="gpuReseat"){const eligible=Array.from({length:gpuTotal()},(_,i)=>i).filter(i=>rackForBoard(gpuOwner(i))===s.eventRack);s.eventTarget=eligible[Math.floor(Math.random()*eligible.length)];}recordEvent("Incident detected: "+s.eventType+" in Rack "+(s.eventRack+1));}
+if(s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventNext=45+Math.random()*140;scheduleIncident();}
 operateManagement(dt);updateLiveDispatchRates(dt);s.saveTime+=dt;if(s.saveTime>5){save();s.saveTime=0;}
 }
 function node(name,attrs,content){let e=document.createElementNS(NS,name);for(let [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(content!==undefined)e.textContent=content;return e;}
@@ -1215,24 +1205,18 @@ function chooseIncident(rack){
  return {type,target:candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:-1};
 }
 function normalizeIncidentTarget(){
- if(!s.eventActive)return;
- const candidates=incidentCandidates(s.eventType,s.eventRack);
- if(candidates.length&&!candidates.includes(s.eventTarget))s.eventTarget=candidates[Math.floor(Math.random()*candidates.length)];
+ for(const v of activeIncidents()){const candidates=incidentCandidates(v.type,v.rack);if(candidates.length&&!candidates.includes(v.target))v.target=candidates[Math.floor(Math.random()*candidates.length)];}
 }
 function boardIssue(b){
  const rack=rackForBoard(b),h=s.boardHardware[b],u=s.rackHardware[rack];
- if(s.eventActive&&s.eventRack===rack){
-  if(s.eventType==="cpuReseat"&&s.coreBoards[s.eventTarget]===b)return {level:2,label:"CPU reseat required"};
-  if(s.eventType==="gpuReseat"&&gpuOwner(s.eventTarget)===b)return {level:2,label:"GPU reseat required"};
-  if(["psu","thermal","fan1","fan2"].includes(s.eventType))return {level:2,label:"Active "+s.eventType+" fault"};
- }
+ for(const v of activeIncidents().filter(v=>v.rack===rack)){if(v.type==="cpuReseat"&&s.coreBoards[v.target]===b)return {level:2,label:"CPU reseat required"};if(v.type==="gpuReseat"&&gpuOwner(v.target)===b)return {level:2,label:"GPU reseat required"};if(["psu","thermal","fan1","fan2"].includes(v.type))return {level:2,label:"Active "+v.type+" fault"};}
  if(u.power===0||u.cooling===0||h.ram===0||(ownedOn(b)>0&&rackPowerFactor(rack)===0))return {level:1,label:"Hardware installation required"};
  if(rackPowerFactor(rack)<.99||u.heat>85)return {level:2,label:"Power shortage or severe overheating"};
  if(u.heat>72)return {level:1,label:"High temperature"};
  return {level:0,label:"Nominal"};
 }
 function rackIssue(r){
- if(s.eventActive&&s.eventRack===r)return {level:2,label:"Active "+s.eventType+" fault"};
+ if(incidentOnRack(r))return {level:2,label:"Active "+incidentOnRack(r).type+" fault"};
  let level=0,label="Nominal";
  for(let b=0;b<s.boards;b++)if(rackForBoard(b)===r){const issue=boardIssue(b);if(issue.level>level){level=issue.level;label=issue.label;}}
  return {level,label};
@@ -1297,7 +1281,7 @@ $("queue").textContent=s.queue.length.toLocaleString();$("completed").textConten
 const currentPower=rackPowerFactor(selectedRack),currentCooling=rackThermalFactor(selectedRack),perf=currentPower*currentCooling,installed=rackForBoard(selectedBoard)===selectedRack;
 const hasCompute=installed&&(ownedOn(selectedBoard)>0||selectedHardware().gpu>0);
 const statusReason=!installed?"EMPTY RACK":selectedUtility().power===0?"OFFLINE — NO POWER":selectedUtility().cooling===0?"OFFLINE — NO COOLING":!hasCompute?"OFFLINE — NO COMPUTE":selectedHardware().ram===0&&ownedOn(selectedBoard)>0?"OFFLINE — NO RAM":"";
-const networkIssue=s.eventActive&&s.eventRack===selectedRack&&s.eventType==="network";
+const selectedIncident=incidentOnRack(selectedRack);const networkIssue=!!(selectedIncident?.type==="network");
 const state=statusReason?"OFFLINE":perf<.999||networkIssue?"DEGRADED":"ONLINE";
 const tint=state==="ONLINE"?"#55e9ac":state==="DEGRADED"?"#ffc36b":"#ff7979";
 $("healthLabel").textContent=networkIssue&&!statusReason?"NET FAULT • 50% INGRESS":state+" • "+Math.round(statusReason?0:perf*100)+"% PERF";
@@ -1337,8 +1321,13 @@ $("powerStats").textContent="Rack "+(selectedRack+1)+" • "+powerDemand()+"W de
 $("buyPower").textContent=(selectedUtility().power===0?"INSTALL PSU":"PSU upgrade")+" • $"+powerCost.toLocaleString();$("buyPower").disabled=s.credits<powerCost||selectedUtility().power>=30;
 $("researchStats").textContent="Algorithm L"+s.research+" • ×"+researchFactor().toFixed(2)+" processing efficiency";
 $("buyResearch").textContent="Open Research Lab";$("buyResearch").disabled=false;
-$("eventStats").textContent=s.eventActive?("Rack "+(s.eventRack+1)+": "+({"thermal":"⚠ FAN CONTROLLER FAILURE — all fans stopped","fan1":"⚠ SINGLE FAN FAILURE — 1 fan offline","fan2":"⚠ DUAL FAN FAILURE — 2 fans offline","cpuReseat":"⚠ CPU "+(s.eventTarget+1)+" RESEAT REQUIRED","gpuReseat":"⚠ GPU "+(s.eventTarget+1)+" RESEAT REQUIRED","network":"⚠ ROUTER FAULT — reduced ingress","psu":"⚠ PSU BROWNOUT — reduced power"}[s.eventType])+" • Resolve manually: $75"+(s.credits<75?" • INSUFFICIENT CREDITS":"")):"Systems nominal • incidents occur unpredictably";
-$("eventRepairCost").textContent=s.eventActive?"Manual resolution cost: $75"+(s.credits<75?" — insufficient credits":""):"";$("eventButton").textContent="Resolve incident ($75)";$("eventButton").disabled=!s.eventActive||s.credits<75;$("incidentOverlay").setAttribute("visibility",s.eventActive&&s.eventRack===selectedRack?"visible":"hidden");$("incidentLabel").textContent=s.eventActive&&s.eventRack===selectedRack?"⚠ "+(s.eventType==="thermal"?"FAN CONTROLLER FAILURE":s.eventType==="fan1"?"1 FAN OFFLINE":s.eventType==="fan2"?"2 FANS OFFLINE":s.eventType==="cpuReseat"?"CPU RESEAT":s.eventType==="gpuReseat"?"GPU RESEAT":s.eventType.toUpperCase()+" FAULT")+" • REPAIR $75":"";
+const incidentNames={thermal:"FAN CONTROLLER FAILURE",fan1:"SINGLE FAN FAILURE",fan2:"DUAL FAN FAILURE",cpuReseat:"CPU RESEAT",gpuReseat:"GPU RESEAT",network:"ROUTER FAULT",psu:"PSU BROWNOUT"};
+$("eventStats").textContent=activeIncidents().length?activeIncidents().map(v=>"Rack "+(v.rack+1)+": "+(incidentNames[v.type]||v.type)+" • "+(v.workerId?"SysAdmin assigned":"Awaiting SysAdmin")).join(" | "):"Systems nominal";
+$("eventRepairCost").textContent=activeIncidents().length+" active incident(s) • Manual repair $75 each";
+$("eventButton").textContent="Resolve selected rack incident ($75)";$("eventButton").disabled=!selectedIncident||s.credits<75;
+$("incidentOverlay").setAttribute("visibility",selectedIncident?"visible":"hidden");
+$("incidentLabel").textContent=selectedIncident?"⚠ "+(incidentNames[selectedIncident.type]||selectedIncident.type)+" • REPAIR $75":"";
+
 $("powerNode").setAttribute("stroke",powerFactor()<1?"#ff8555":"#48c49d");$("powerNode").setAttribute("fill",powerFactor()<1?"#553025":"#10372f");
 $("powerLabel").textContent=Math.round(powerDemand())+"W / "+Math.round(powerSupply())+"W";
 
@@ -1347,7 +1336,7 @@ $("contractLabel").textContent=active?active.name.toUpperCase()+" • "+progress
 $("contractProgressBar").setAttribute("width",active?220*progress.done/progress.target:lastJob?220*(Math.min(lastJob.cpu,lastJob.cpuDone)+Math.min(lastJob.gpu,lastJob.gpuDone))/(lastJob.cpu+lastJob.gpu):0);
 $("contractProgressBar").setAttribute("fill",!active&&last?.status==="failed"?"#ff7182":active?({3:"#52e9ad",0:"#9be16a",1:"#efc765",2:"#f49b62",4:"#ed6f83"}[active.tier]||"#45d7ad"):"#45d7ad");
 $("rackLabel").textContent="RACKS "+s.racks+"  /  BOARDS "+s.boards;
-$("eventButton").disabled=!s.eventActive||s.credits<75;
+$("eventButton").disabled=!incidentOnRack(selectedRack)||s.credits<75;
 $("coreBuy").disabled=Math.floor(s.boardSlots[selectedBoard]/2)!==selectedRack||ownedOn(selectedBoard)>=coreCapacity()||s.cores>=256||s.credits<cc;
 const configs=[["ingress","ingressBuy","ingressStats","ingressPanel",30,4,"req/s"],["ram","ramBuy","ramStats","ramPanel",35,4,"GB"],["cooling","coolBuy","thermalStats","thermalPanel",40,1,"cooling"],["gpu","gpuBuy","gpuStats","gpuPanel",75,1,"GPU"]];
 for(const [key,button,stat,panel,base,step,unit] of configs){
@@ -1368,9 +1357,9 @@ $("heatLabel").textContent="THERMAL "+selectedUtility().heat.toFixed(0)+"°C";$(
 $("coolNode").setAttribute("stroke",s.heat>72?"#f59b52":"#3f859f");
 const fans=$("fanArray");
 const fanCount=selectedUtility().cooling>0?Math.min(9,selectedUtility().cooling):0;
-const fault=s.eventActive&&s.eventType==="thermal"&&selectedRack===s.eventRack;
-const failedFanCount=s.eventActive&&selectedRack===s.eventRack?(s.eventType==="fan1"?1:s.eventType==="fan2"?2:0):0;
-const failedFanStart=s.eventTarget>=0?s.eventTarget:0;
+const fault=!!incidentOfType("thermal",selectedRack);
+const failedFanCount=(incidentOfType("fan1",selectedRack)?1:incidentOfType("fan2",selectedRack)?2:0);
+const fanIncident=incidentOfType("fan1",selectedRack)||incidentOfType("fan2",selectedRack);const failedFanStart=fanIncident?.target>=0?fanIncident.target:0;
 const fanSignature=fanCount+":"+fault+":"+failedFanCount+":"+failedFanStart;
 if(fans.dataset.layout!==fanSignature){
  fans.replaceChildren();
@@ -1532,7 +1521,7 @@ $("resetOverflowDrops").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key
 $("overflowResetCancel").onclick=()=>{$("overflowResetModal").hidden=true;};
 $("overflowResetConfirm").onclick=()=>{s.queueOverflow={cpu:0,gpu:0,hybrid:0};$("overflowResetModal").hidden=true;save();render();};
 $("dropResetConfirm").onclick=()=>{s.droppedRequests=0;s.droppedFraction=0;$("dropResetModal").hidden=true;save();render();};
-$("eventButton").onclick=()=>{if(s.eventActive)buy(75,()=>{s.eventActive=false;s.eventCooldown=0;s.eventNext=45+Math.random()*140;s.eventType="";s.eventTarget=-1;s.incidents++;$("eventsModal").hidden=true;recordEvent("Player resolved incident in Rack "+(s.eventRack+1)+" for $75");});};
+$("eventButton").onclick=()=>{const v=incidentOnRack(selectedRack);if(v)buy(75,()=>{resolveIncidentRecord(v);$("eventsModal").hidden=true;recordEvent("Player resolved incident in Rack "+(v.rack+1)+" for $75");});};
 $("coreBuy").onclick=()=>{let c=costCore(selectedBoard);if(Math.floor(s.boardSlots[selectedBoard]/2)===selectedRack&&s.cores<256&&ownedOn(selectedBoard)<coreCapacity()&&s.credits>=c){const slot=Array.from({length:coreCapacity()},(_,i)=>i).find(v=>!s.coreBoards.some((b,i)=>b===selectedBoard&&coreSlot(i)===v));if(slot!==undefined){s.credits-=c;s.coreBoards.push(selectedBoard);s.coreSlots.push(slot);s.cores++;s.active.push(null);s.maintenance.cores.push(100);save();render();}}};
 $("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c&&rackForBoard(selectedBoard)===selectedRack&&ownedOn(selectedBoard)>0&&2*Math.pow(1.25,selectedHardware().clock)<researchLimit("clock")){s.credits-=c;selectedHardware().clock++;save();render();}};
 let hardwareControlsHidden=false;
@@ -1560,7 +1549,7 @@ $("companyBegin").onclick=()=>{
  if(!DIFFICULTIES[difficulty])return;
  s.ceoName=ceo;s.companyName=name;s.difficulty=difficulty;s.credits=DIFFICULTIES[difficulty].credits;s.paused=false;companyReady=true;setupPending=false;$("companySetup").hidden=true;save();render();
 };
-function executeReset(){selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{backgroundTraffic:1+Math.floor(Math.random()*15),backgroundTrafficTimer:0,lastContractResult:null,droppedRequests:0,droppedFraction:0,queueOverflow:{cpu:0,gpu:0,hybrid:0},contractOffers:[],activeContract:null,activeContracts:[],gpuSources:[],sourcePulse:[0,0,0],sourceCooldown:[0,0,0],autoMix:[50,35,15],autoTick:0,workloadPreset:"Balanced",customMix:[50,35,15],hybridQueue:[],hybridArrival:0,researchUnlocks:{},researchActive:null,researchQueue:[],researchNotice:0,ceoName:"",companyName:"",difficulty:"",credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,failedContracts:0,victoryHighTier:0,victoryRewards:0,victoryPlanetary:false,victoryAchieved:false,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventTarget:-1,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();replenishOffers();gameOverAcknowledged=false;$("gameOverOverlay").hidden=true;$("managementPanel").hidden=true;managementRefreshAt=-1;schematicRefresh=-1;$("welcome").hidden=true;companyReady=false;try{localStorage.removeItem(KEY);}catch(e){console.warn("Reset storage unavailable",e);}showCompanySetup();render();}
+function executeReset(){selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{incidentList:[],incidentSerial:0,backgroundTraffic:1+Math.floor(Math.random()*15),backgroundTrafficTimer:0,lastContractResult:null,droppedRequests:0,droppedFraction:0,queueOverflow:{cpu:0,gpu:0,hybrid:0},contractOffers:[],activeContract:null,activeContracts:[],gpuSources:[],sourcePulse:[0,0,0],sourceCooldown:[0,0,0],autoMix:[50,35,15],autoTick:0,workloadPreset:"Balanced",customMix:[50,35,15],hybridQueue:[],hybridArrival:0,researchUnlocks:{},researchActive:null,researchQueue:[],researchNotice:0,ceoName:"",companyName:"",difficulty:"",credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,failedContracts:0,victoryHighTier:0,victoryRewards:0,victoryPlanetary:false,victoryAchieved:false,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventTarget:-1,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();replenishOffers();gameOverAcknowledged=false;$("gameOverOverlay").hidden=true;$("managementPanel").hidden=true;managementRefreshAt=-1;schematicRefresh=-1;$("welcome").hidden=true;companyReady=false;try{localStorage.removeItem(KEY);}catch(e){console.warn("Reset storage unavailable",e);}showCompanySetup();render();}
 let exportSaveFilename="";
 function requestEmpireSaveDownload(){
  const json=$("exportSaveJson").value;
