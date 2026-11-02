@@ -1076,3 +1076,11 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 ### Topology health rendering optimization (2026-11-02, Windows testing pending)
 
 To reduce per-frame DOM and health-computation work after adding Rack/Board health bars, the Data Center navigation card health summaries now refresh at most once per second (and immediately after topology changes), rather than every ~50ms render. Incident/issue markers continue updating each render. This affects presentation only; simulated wear, repairs, incident timing and save behavior are unchanged. Standalone commit `20289729f01b84833180f17831097dba70b5e3a6`, embedded sync `38ecc0a3a99664119736c83549bd0146f3fcafc8`. Source JS syntax and embedded/standalone parity verified. **This is a likely UI overhead reduction, not a measured root-cause diagnosis; Windows profiling and gameplay acceptance remain necessary.**
+
+
+### Konami-only animation performance diagnostics and developer credits (2026-11-02)
+
+- Konami code Up Up Down Down Left Right Left Right B A reveals Export and Debug Traffic Control but no longer silently adds any credits.
+- Debug Traffic Control contains an explicit **Add $1,000,000 credits** button (existing cheat now relocated; remains gated behind Konami).
+- Animation Performance diagnostics in the same Debug window report measured frames per second, worst displayed-frame gap, average/peak simulated-time processing cost, average/peak rendering cost, last/peak save duration, and current active particle count. Performance readouts update approximately once per second when Debug is expanded.
+- Source commit `8705dcf8b5d584289bdf05af7a502acd2d50a1b0`, embedded sync `68ceb0aefd9adcd4996783eb95de3d97d52a4d22`. JavaScript syntax and embedded/standalone parity verified, but runtime timing accuracy and Windows visual acceptance remain unverified. No processing, health, contract, or incident balance changes.
