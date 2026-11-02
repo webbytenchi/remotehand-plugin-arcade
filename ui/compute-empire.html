@@ -477,6 +477,15 @@ function activeIncidents(){return Array.isArray(s.incidentList)?s.incidentList:[
 function incidentOnRack(r){return activeIncidents().find(v=>v.rack===r);}
 function incidentOfType(type,r){return activeIncidents().find(v=>v.type===type&&(r===undefined||v.rack===r));}
 function resolveIncidentRecord(v){if(!v)return;s.incidentList=s.incidentList.filter(x=>x!==v);s.incidents++;}
+function nextIncidentInterval(){
+ const racks=Math.max(1,Math.min(8,s.racks||1));
+ const tiers=[[1,45,185],[2,35,120],[4,20,75],[8,10,40]];
+ const upper=tiers.findIndex(t=>t[0]>=racks);
+ const low=tiers[Math.max(0,upper-1)],high=tiers[upper];
+ const fraction=low===high?0:(racks-low[0])/(high[0]-low[0]);
+ const min=low[1]+(high[1]-low[1])*fraction,max=low[2]+(high[2]-low[2])*fraction;
+ return min+Math.random()*(max-min);
+}
 function scheduleIncident(){if(activeIncidents().length>=Math.min(s.racks,8))return;const racks=Array.from({length:s.racks},(_,i)=>i).filter(i=>!incidentOnRack(i));if(!racks.length)return;const rack=racks[Math.floor(Math.random()*racks.length)],pick=chooseIncident(rack);const v={id:++s.incidentSerial,rack,type:pick.type,target:pick.target,workerId:null,elapsed:0};s.incidentList.push(v);recordEvent("Incident detected: "+v.type+" in Rack "+(rack+1));}
 function reindexIncidentsAfterBoard(coreIds,gpuOffset,gpuCount){s.incidentList=activeIncidents().filter(v=>!(v.type==="cpuReseat"&&coreIds.includes(v.target))&&!(v.type==="gpuReseat"&&v.target>=gpuOffset&&v.target<gpuOffset+gpuCount));for(const v of s.incidentList){if(v.type==="cpuReseat")v.target-=coreIds.filter(i=>i<v.target).length;if(v.type==="gpuReseat"&&v.target>=gpuOffset+gpuCount)v.target-=gpuCount;}}
 function removeBoardContents(b){
@@ -951,7 +960,7 @@ function offlineStep(dt){
  }
  s.backgroundTrafficTimer+=dt;
  if(s.backgroundTrafficTimer>=5){s.backgroundTrafficTimer%=5;s.backgroundTraffic=1+Math.floor(Math.random()*15);}
- s.eventCooldown+=dt;if(s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventNext=45+Math.random()*140;scheduleIncident();}
+ s.eventCooldown+=dt;if(s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventNext=nextIncidentInterval();scheduleIncident();}
  operateManagement(dt);
  s.maintenance.playSeconds=Math.max(0,s.maintenance.playSeconds);
 }
@@ -1272,7 +1281,7 @@ for(let i=0;i<visualCoreHold.length;i++)visualCoreHold[i]=Math.max(0,(visualCore
 for(const p of s.particles){if(p.delay>0){p.delay-=dt;if(p.delay>0)continue;p.t+=Math.max(0,-p.delay)/1.6;p.delay=0;}else p.t+=dt/1.6;}
 s.particles=s.particles.filter(p=>p.t<1);
 s.eventCooldown+=dt;
-if(s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventNext=45+Math.random()*140;scheduleIncident();}
+if(s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventNext=nextIncidentInterval();scheduleIncident();}
 operateManagement(dt);updateLiveDispatchRates(dt);s.saveTime+=dt;if(s.saveTime>5){save();s.saveTime=0;}
 }
 function node(name,attrs,content){let e=document.createElementNS(NS,name);for(let [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(content!==undefined)e.textContent=content;return e;}
