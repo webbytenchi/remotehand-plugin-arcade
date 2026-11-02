@@ -1176,7 +1176,14 @@ const readyCursorByBoard=readyByBoard.map(()=>0);
 const boardPriorityCapacity=readyByBoard.map((_,board)=>{const enabled=s.coreBoards.reduce((n,b,i)=>n+(b===board&&coreEnabled(i)?1:0),0);return Math.min(boardRamRate(board),enabled/Math.max(.01,boardDuration(board)));});
 const mixForPriority=debugTraffic.enabled?[100,0,0]:workloadMix();
 const cpuDemandRate=debugTraffic.enabled?debugTraffic.cpu:effectiveIngress()*(mixForPriority[0]+mixForPriority[2])/100;
-while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
+const activeContractKeys=new Set(s.activeContracts.map(c=>String(c.id)+":"+c.source));
+const isPriorityJob=v=>v&&typeof v==="object"&&activeContractKeys.has(String(v.contractId)+":"+v.sourceType);
+const splitWaiting=items=>{const priority=[],normal=[];for(const v of items)(isPriorityJob(v)?priority:normal).push(v);return {priority,normal,pi:0,ni:0};};
+const cpuWaiting=splitWaiting(s.queue),hybridWaiting=splitWaiting(s.hybridQueue);
+const takeFromWaiting=w=>w.pi<w.priority.length?w.priority[w.pi++]:w.normal[w.ni++];
+const takeCpuWaiting=hybrid=>takeFromWaiting(hybrid?hybridWaiting:cpuWaiting);
+const remainingWaiting=w=>w.priority.slice(w.pi).concat(w.normal.slice(w.ni));
+while(dispatchBudget>0&&(cpuWaiting.pi<cpuWaiting.priority.length||cpuWaiting.ni<cpuWaiting.normal.length||hybridWaiting.pi<hybridWaiting.priority.length||hybridWaiting.ni<hybridWaiting.normal.length)){
  let chosen=-1;
  let priorCapacity=0;
  for(const board of boardPriority){
@@ -1193,18 +1200,20 @@ while(dispatchBudget>0&&(s.queue.length||s.hybridQueue.length)){
    priorCapacity+=Math.max(0,capacity);
  }
  if(chosen<0)break;
- const hybrid=s.hybridQueue.length>0&&(!s.queue.length||s.dispatchCursor%3===0);
- // Contract-tagged arrivals must not remain permanently behind pre-contract backlog.
- const pick=items=>{const j=items.findIndex(v=>v&&typeof v==="object"&&s.activeContracts.some(c=>String(c.id)===String(v.contractId)&&c.source===v.sourceType));return j>=0?items.splice(j,1)[0]:items.shift();};
- const queued=pick(hybrid?s.hybridQueue:s.queue);visualCoreHold[chosen]=0;s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*(hybrid?1.5:1)*rackPowerFactor(rackForBoard(coreBoard(chosen))),rateFactor:1,hybrid,id:typeof queued==="object"?queued.id:queued,sourceType:typeof queued==="object"?queued.sourceType:0,contractId:typeof queued==="object"?queued.contractId??null:null,debug:!!queued?.debug,visual:visualPick("cpu",coreBoard(chosen))};
+ const cpuRemaining=cpuWaiting.priority.length-cpuWaiting.pi+cpuWaiting.normal.length-cpuWaiting.ni,hybridRemaining=hybridWaiting.priority.length-hybridWaiting.pi+hybridWaiting.normal.length-hybridWaiting.ni;const hybrid=hybridRemaining>0&&(!cpuRemaining||s.dispatchCursor%3===0);
+ // Partition waiting jobs once per tick, preserving FIFO order within each tier.
+ // Avoid repeated O(queue length) findIndex scans for every scheduled core.
+ const queued=takeCpuWaiting(hybrid);visualCoreHold[chosen]=0;s.active[chosen]={remaining:boardDuration(coreBoard(chosen))*(hybrid?1.5:1)*rackPowerFactor(rackForBoard(coreBoard(chosen))),rateFactor:1,hybrid,id:typeof queued==="object"?queued.id:queued,sourceType:typeof queued==="object"?queued.sourceType:0,contractId:typeof queued==="object"?queued.contractId??null:null,debug:!!queued?.debug,visual:visualPick("cpu",coreBoard(chosen))};
  if(s.active[chosen].visual&&rackForBoard(selectedBoard)===selectedRack&&coreBoard(chosen)===selectedBoard)particleRoute([[147,218],[239,218],[239,239],[239,281],[304,281],[322,281],[322,205],[345,205],[389+(coreSlot(chosen)%4)*78,(compactCores()?136:158)+Math.floor(coreSlot(chosen)/4)*(compactCores()?49:102)]],"#50cbff",chosen);
  if(coreBoard(chosen)===selectedBoard&&rackForBoard(coreBoard(chosen))===selectedRack)audioProcessing("cpu",coreBoard(chosen));permits[coreBoard(chosen)]--;boardCoreCursors[coreBoard(chosen)]=(coreSlot(chosen)+1)%16;s.dispatchCursor=(chosen+1)%s.cores;dispatchBudget--;liveCpuStarts++;
  liveCpuStartsByBoard[coreBoard(chosen)]=(liveCpuStartsByBoard[coreBoard(chosen)]||0)+1;
 }
+s.queue=remainingWaiting(cpuWaiting);s.hybridQueue=remainingWaiting(hybridWaiting);
+const gpuWaiting=splitWaiting(s.gpuQueue);
 for(let i=0;i<gpuTotal();i++){if(s.gpuActive[i]&&gpuOperational(i)){s.gpuActive[i]-=dt;if(s.gpuActive[i]<=0){s.gpuActive[i]=0;if(!s.gpuSources[i]?.debug){s.gpuCompleted++;countContractJob("gpu",s.gpuSources[i]?.sourceType??s.gpuSources[i]??0,s.gpuSources[i]?.contractId);s.credits+=0.75;}const completedGpuVisual=!!s.gpuSources[i]?.visual;s.gpuSources[i]=null;if(completedGpuVisual&&rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[957,390],[975,390],[975,228],[922,228],[922,208]],"#57e5a4");}}
-if(!s.gpuActive[i]&&s.gpuQueue.length&&gpuOperational(i)){// Prefer a live contract's GPU work over unrelated backlog.
-   const priority=s.gpuQueue.findIndex(v=>v&&typeof v==="object"&&s.activeContracts.some(c=>String(c.id)===String(v.contractId)&&c.source===v.sourceType));
-   const gpuJob=priority>=0?s.gpuQueue.splice(priority,1)[0]:s.gpuQueue.shift();s.gpuSources[i]=typeof gpuJob==="object"?{sourceType:gpuJob.sourceType,contractId:gpuJob.contractId??null,debug:!!gpuJob.debug,visual:visualPick("gpu",gpuOwner(i))}:{sourceType:0,contractId:null,visual:visualPick("gpu",gpuOwner(i))};s.gpuActive[i]=gpuJobSeconds()/Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu));liveGpuStarts++;liveGpuStartsByBoard[gpuOwner(i)]=(liveGpuStartsByBoard[gpuOwner(i)]||0)+1;if(gpuOwner(i)===selectedBoard&&rackForBoard(gpuOwner(i))===selectedRack)audioProcessing("gpu",gpuOwner(i));if(s.gpuSources[i]?.visual&&rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[147,237],[165,237],[165,397],[793,397],[812,381]],"#b49fff");}}
+if(!s.gpuActive[i]&&(gpuWaiting.pi<gpuWaiting.priority.length||gpuWaiting.ni<gpuWaiting.normal.length)&&gpuOperational(i)){// Prefer a live contract's GPU work over unrelated backlog.
+   const gpuJob=takeFromWaiting(gpuWaiting);s.gpuSources[i]=typeof gpuJob==="object"?{sourceType:gpuJob.sourceType,contractId:gpuJob.contractId??null,debug:!!gpuJob.debug,visual:visualPick("gpu",gpuOwner(i))}:{sourceType:0,contractId:null,visual:visualPick("gpu",gpuOwner(i))};s.gpuActive[i]=gpuJobSeconds()/Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu));liveGpuStarts++;liveGpuStartsByBoard[gpuOwner(i)]=(liveGpuStartsByBoard[gpuOwner(i)]||0)+1;if(gpuOwner(i)===selectedBoard&&rackForBoard(gpuOwner(i))===selectedRack)audioProcessing("gpu",gpuOwner(i));if(s.gpuSources[i]?.visual&&rackForBoard(selectedBoard)===selectedRack&&gpuOwner(i)===selectedBoard)particleRoute([[147,237],[165,237],[165,397],[793,397],[812,381]],"#b49fff");}}
+s.gpuQueue=remainingWaiting(gpuWaiting);
 for(let source=0;source<3;source++){const el=$("origin"+["Web","Desktop","Mobile"][source]);if(el){el.setAttribute("opacity",s.sourcePulse[source]>0?"1":".72");const rect=el.children[0];if(rect){rect.setAttribute("stroke",s.sourcePulse[source]>0?"#acffde":"#317e99");rect.setAttribute("stroke-width",s.sourcePulse[source]>0?"3":"1");rect.setAttribute("fill",s.sourcePulse[source]>0?"#1c9b7b":"#0b2c3d");}}}
 for(let i=0;i<visualCoreHold.length;i++)visualCoreHold[i]=Math.max(0,(visualCoreHold[i]||0)-dt);
 for(const p of s.particles){p.t+=dt/1.6;}
