@@ -1063,3 +1063,11 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - Live wear basis changed from 1 health percentage point per six hours to **1 point per 12 hours** before part-specific multipliers: continuously busy CPU 12h; RAM on installed CPU board 20h; busy GPU 15h; active rack PSU/cooling 12h to reach 0% at normal temperature and without repair. Existing heat multipliers over 80°C are unchanged (CPU ×3; RAM/GPU/PSU/cooling ×2).
 - The 30-second aggregate offline replay path now applies wear to CPU and GPU proportional to estimated processing utilization, RAM when a board has CPUs, and PSU/cooling when a rack has hardware demand, matching live wear rules without assuming all cores are busy. Short-away replay uses the live step and wears components there, avoiding double-counting. Offline playback remains limited to 24 simulated hours by the pre-existing cap.
 - This is a balance change. Broken hardware remains installed at 0% until the player repairs or removes it; automatically repairing hardware is not part of this change. JavaScript syntax and embedded/standalone source parity verified; Windows acceptance and Rust tests pending.
+
+
+### Rack and motherboard health navigation indicators (2026-11-02, Windows acceptance pending)
+
+- Rack navigation cards now show an average installed-component health percentage and compact health bar, including rack PSU/cooling and the installed CPU cores, RAM and GPU components of the rack's boards. Motherboard cards include installed CPU cores and RAM/GPU if installed. Empty components are excluded.
+- Health bar percentage reflects arithmetic average; health color uses the lowest installed component (green >=70, yellow 40–69, red 1–39, red BROKEN at 0). Empty hardware reports NO HARDWARE. This prevents a broken CPU being hidden by a healthy average.
+- Independent existing incident marker states remain in place; health markers are refreshed during normal topology button updates without changing game mechanics or saves.
+- Code commits: standalone `6b08a0faae3861567a418c5295375608126a137b`, embedded `e4ecb0a7208fddb470af326978fa1712be58dbb7`. JS parse and decoded embedded parity checked; Windows build and visual confirmation pending.
