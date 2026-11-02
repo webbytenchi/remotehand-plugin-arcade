@@ -1189,3 +1189,8 @@ At Papa's request, expertise-based cooldowns after successful incident repair we
 ### SysAdmin cooldowns tripled again — November 3, 2026
 
 At Papa's request, post-success incident repair cooldowns were tripled again: Junior **270s (4m30s)**, Engineer **180s (3m)**, Expert **90s (1m30s)**. Prior 90s/60s/30s values are superseded. Existing active countdowns retain their saved remainder; revised duration applies on subsequent successes. Failed repair retries, response times and personnel saves unchanged. Source commit `a3e1a1bef86823b6a61009defdc30750cc36ba09`, embedded Arcade commit `546560eb66d7bfe49fe5bacde516800c3026b74f`. JavaScript syntax and exact embed parity checked. Windows gameplay acceptance pending; Draft PR #1 remains unmerged.
+
+
+### Dynamic Sales concurrent-contract guidance — Nov 3, 2026
+
+Updated Data Center Operations > Sales explanatory copy to display the live researched `researchLimit("contractsCapacity")` instead of the stale hard-coded “up to five contracts.” At full research, this shows 20 simultaneous active contracts, regardless of the number of Sales staff. Standalone commit `79986faa2d1676172b256409939cc71c4309d087`; embedded Arcade sync `1ff62ffa2b9faf5994d6028facd5aa499e433ee1`. JavaScript parsed and embedded parity verified; Windows UI acceptance pending. Draft PR #1 remains unmerged.
