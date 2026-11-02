@@ -253,7 +253,7 @@ let setupPending=false,companyReady=false;
 const MAX_OFFLINE_SECONDS=24*60*60, REQUESTS_PER_SECOND=6, TOKENS_PER_REQUEST=5, CREDITS_PER_REQUEST=.5;
 let selectedBoard=0;
 let selectedRack=0;
-let navigationSignature="";const navRefs={boards:[],racks:[],install:null,addRack:null};
+let navigationSignature="";let topologyHealthPaintAt=-Infinity;const navRefs={boards:[],racks:[],install:null,addRack:null};
 const coreBoard=i=>s.coreBoards[i];
 const coreSlot=i=>s.coreSlots[i];
 const WORKLOAD_PRESETS={Balanced:[50,35,15],"CPU Focus":[80,15,5],"GPU Focus":[20,70,10],"Hybrid Focus":[25,25,50]};
@@ -1473,7 +1473,7 @@ const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(
 $("runStatus").textContent=s.maintenance.bankrupt?"BANKRUPT — Start New Empire to play again":s.paused?"⏸ PAUSED — select Resume to restart processing":statusReason?statusReason+" • Other racks continue processing":"● RUNNING • "+s.active.filter((job,i)=>job&&coreEnabled(i)).length+" cores busy • BOARD RAM CAPACITY "+boardRamRate(selectedBoard)+"/s";
 const signature=[selectedRack,selectedBoard,s.boards,s.racks,s.cores,s.boardSlots.join(","),s.coreBoards.join(",")].join(":");
 if(signature!==navigationSignature){
- navigationSignature=signature;navRefs.boards=[];navRefs.racks=[];navRefs.install=null;navRefs.addRack=null;
+ topologyHealthPaintAt=-Infinity;navigationSignature=signature;navRefs.boards=[];navRefs.racks=[];navRefs.install=null;navRefs.addRack=null;
  const rackStart=selectedRack*2,rackBoards=s.boardSlots.map((v,i)=>v===rackStart||v===rackStart+1?i:-1).filter(i=>i>=0),emptySlot=[rackStart,rackStart+1].find(v=>boardIn(v)<0);
  const detail=$("rackDetail");
  detail.replaceChildren();
@@ -1522,8 +1522,11 @@ if(signature!==navigationSignature){
  topology.append(add);navRefs.addRack=add;
  }
 }
-for(const ref of navRefs.boards){applyIssue(ref.button,boardIssue(ref.index));applyHealthMarker(ref.button.querySelector(".board-meta"),boardHealthSummary(ref.index));}
-for(const ref of navRefs.racks){applyIssue(ref.button,rackIssue(ref.index));applyHealthMarker(ref.button.querySelector(".rack-meta"),rackHealthSummary(ref.index));}
+const healthPaintNow=performance.now();if(healthPaintNow-topologyHealthPaintAt>=1000){topologyHealthPaintAt=healthPaintNow;
+for(const ref of navRefs.boards)applyHealthMarker(ref.button.querySelector(".board-meta"),boardHealthSummary(ref.index));
+for(const ref of navRefs.racks)applyHealthMarker(ref.button.querySelector(".rack-meta"),rackHealthSummary(ref.index));}
+for(const ref of navRefs.boards)applyIssue(ref.button,boardIssue(ref.index));
+for(const ref of navRefs.racks)applyIssue(ref.button,rackIssue(ref.index));
 if(navRefs.install){const btn=navRefs.install.button,base=price(600,s.boards-1),first=!s.boardSlots.some(v=>Math.floor(v/2)===selectedRack),cost=Math.max(0,base-(first&&selectedUtility().power>0?90:0));btn.disabled=s.boards>=16||s.boardSlots.filter(slot=>Math.floor(slot/2)===selectedRack).length>=researchLimit("boards")||s.credits<cost;btn.textContent="Install next motherboard • $"+cost.toLocaleString()+(cost<base?" (PSU credit)":"");}
 if(navRefs.addRack)navRefs.addRack.disabled=s.racks>=researchLimit("racks")||s.credits<price(3000,s.racks-1);
 }
