@@ -1055,3 +1055,11 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - Network faults, PSU brownouts, cooling/fan failures, CPU/GPU reseat checks, schematic rack warnings and the Events header now consult the incident list. Board/rack removal adjusts incident targets or clears affected records. Events detail lists all current incidents and assignment status.
 - Zero-health components appear as BROKEN in Operations, CPU cores display BROKEN, and their existing Sell actions remove them for no refund. Base wear rates have not changed.
 - JavaScript syntax and embedded/standalone source parity were checked by GitHub readback; Rust cargo tests, Windows packaging and real gameplay concurrency testing are **not yet verified**. Keep draft PR #1 unmerged until operator acceptance.
+
+
+### Manual hardware maintenance and offline wear (2026-11-02)
+
+- Component repairs remain player-initiated in Data Center Operations, not automatically performed by SysAdmins. SysAdmins only respond to active incidents.
+- Live wear basis changed from 1 health percentage point per six hours to **1 point per 12 hours** before part-specific multipliers: continuously busy CPU 12h; RAM on installed CPU board 20h; busy GPU 15h; active rack PSU/cooling 12h to reach 0% at normal temperature and without repair. Existing heat multipliers over 80°C are unchanged (CPU ×3; RAM/GPU/PSU/cooling ×2).
+- The 30-second aggregate offline replay path now applies wear to CPU and GPU proportional to estimated processing utilization, RAM when a board has CPUs, and PSU/cooling when a rack has hardware demand, matching live wear rules without assuming all cores are busy. Short-away replay uses the live step and wears components there, avoiding double-counting. Offline playback remains limited to 24 simulated hours by the pre-existing cap.
+- This is a balance change. Broken hardware remains installed at 0% until the player repairs or removes it; automatically repairing hardware is not part of this change. JavaScript syntax and embedded/standalone source parity verified; Windows acceptance and Rust tests pending.
