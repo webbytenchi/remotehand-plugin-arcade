@@ -1194,3 +1194,8 @@ At Papa's request, post-success incident repair cooldowns were tripled again: Ju
 ### Dynamic Sales concurrent-contract guidance — Nov 3, 2026
 
 Updated Data Center Operations > Sales explanatory copy to display the live researched `researchLimit("contractsCapacity")` instead of the stale hard-coded “up to five contracts.” At full research, this shows 20 simultaneous active contracts, regardless of the number of Sales staff. Standalone commit `79986faa2d1676172b256409939cc71c4309d087`; embedded Arcade sync `1ff62ffa2b9faf5994d6028facd5aa499e433ee1`. JavaScript parsed and embedded parity verified; Windows UI acceptance pending. Draft PR #1 remains unmerged.
+
+
+### Halved incident-generation intervals — November 3, 2026
+
+Papa requested more incidents. All rack-scaled randomized interval bounds are now halved: 1 rack 22.5–92.5s; 2 racks 17.5–60s; 4 racks 10–37.5s; 8 racks 5–20s. Intermediate rack counts continue linearly interpolated. Existing saved `eventNext` remains until the next check, then new intervals apply. One active incident per rack, max eight, repair logic and SysAdmin cooldowns (Junior 270s, Engineer 180s, Expert 90s) remain unchanged. Standalone source commit `8e35a5dbe9748d7805f4fe60c577aa189b8c9a43`; embedded Arcade commit `eb77f8b814c077b12c265fe868984d8724c6f842`. JavaScript syntax and embedded source parity checked; Windows acceptance pending. Draft PR #1 remains unmerged.
