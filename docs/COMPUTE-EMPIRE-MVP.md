@@ -1071,3 +1071,8 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 - Health bar percentage reflects arithmetic average; health color uses the lowest installed component (green >=70, yellow 40–69, red 1–39, red BROKEN at 0). Empty hardware reports NO HARDWARE. This prevents a broken CPU being hidden by a healthy average.
 - Independent existing incident marker states remain in place; health markers are refreshed during normal topology button updates without changing game mechanics or saves.
 - Code commits: standalone `6b08a0faae3861567a418c5295375608126a137b`, embedded `e4ecb0a7208fddb470af326978fa1712be58dbb7`. JS parse and decoded embedded parity checked; Windows build and visual confirmation pending.
+
+
+### Topology health rendering optimization (2026-11-02, Windows testing pending)
+
+To reduce per-frame DOM and health-computation work after adding Rack/Board health bars, the Data Center navigation card health summaries now refresh at most once per second (and immediately after topology changes), rather than every ~50ms render. Incident/issue markers continue updating each render. This affects presentation only; simulated wear, repairs, incident timing and save behavior are unchanged. Standalone commit `20289729f01b84833180f17831097dba70b5e3a6`, embedded sync `38ecc0a3a99664119736c83549bd0146f3fcafc8`. Source JS syntax and embedded/standalone parity verified. **This is a likely UI overhead reduction, not a measured root-cause diagnosis; Windows profiling and gameplay acceptance remain necessary.**
