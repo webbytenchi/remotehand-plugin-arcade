@@ -412,8 +412,9 @@ function saveFinalRound(){
  try{const history=JSON.parse(localStorage.getItem(ROUND_HISTORY_KEY)||"[]");history.push(m.roundReport);localStorage.setItem(ROUND_HISTORY_KEY,JSON.stringify(history.slice(-20)));}catch(e){console.warn("Unable to record round history",e);}
 }
 let gameOverAcknowledged=false;
-function showGameOver(){if(gameOverAcknowledged)return;audioPlay("gameover");
+function showGameOver(){if(gameOverAcknowledged)return;
  const m=s.maintenance;if(!m?.bankrupt)return;
+ audioStopAmbient();audioPlay("gameover");
  if(!m.roundSaved){saveFinalRound();save();}
  const v=m.roundReport||{};const summary=$("gameOverSummary");summary.replaceChildren();
  for(const [key,value] of [["Time survived",Math.floor((v.duration||0)/60)+"m "+((v.duration||0)%60)+"s"],["Final credits","$"+Number(v.cash||0).toFixed(2)],["Hardware",(v.racks||0)+" racks • "+(v.boards||0)+" boards • "+(v.cores||0)+" CPU cores • "+(v.gpus||0)+" GPUs"],["Jobs processed",v.processed||0],["Contracts completed",v.contracts||0],["Incidents resolved",v.incidents||0],["Operating expenses","$"+Number(v.expenses||0).toFixed(2)],["Employee salaries","$"+Number(v.wages||0).toFixed(2)]]){const line=document.createElement("div");line.className="ledger-line";line.textContent=key+": "+value;summary.append(line);}
