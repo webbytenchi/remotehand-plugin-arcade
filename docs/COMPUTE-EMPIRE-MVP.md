@@ -1111,3 +1111,9 @@ To reduce per-frame DOM and health-computation work after adding Rack/Board heal
 
 - Reduced the tall victory modal with wider maximum `1020px`, `90dvh` viewport cap and internal vertical scroll if needed, smaller infinity emblem/title, tighter congratulations and footer spacing, and compact two-column goal cards. At widths <=650px, uses a single goal column and 92dvh maximum height. Existing celebration animation, sound, one-time trigger, actual goals, Continue Playing and accessibility behavior remain unchanged.
 - Arcade source commit `7d437dd25f51aab8732dbb7b7671ae634877c2ed`, embedded sync `7503a663f835e65200ce1591d57cf0502fc3ffb8`. GitHub readback exact decoded source parity and single script closing tag; Windows visual acceptance pending.
+
+
+### Singularity victory replay test via Debug rewards subtraction (2026-11-02)
+
+- Added Konami-only **Subtract $100,000,000 contract rewards** next to the existing developer reward increase button. Each click subtracts 100 million from saved `victoryRewards`, floored at zero; does not alter actual credits, contract counters or completed goals other than the lifetime-reward threshold. If resulting rewards drop below $1 billion, the action clears `victoryAchieved` and the session-local `singularityCelebrating` guard, allowing a fresh victory overlay and fanfare when all seven goal requirements are fulfilled again. Save is updated immediately. This is for disposable test saves because the artificial reduction changes historical lifetime-reward progress.
+- Source commit `6cb99a68e902165d2d35feb2363de8db40849333`, embedded sync `447de280bc7b09ebcdd6ea51b09d90fd145eee83`; syntax and exact embedded parity checked, Windows acceptance pending.
