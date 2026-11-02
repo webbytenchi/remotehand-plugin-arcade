@@ -465,12 +465,12 @@ function sellTopology(kind,index){
  },()=>refund,allowed);
 }
 function sellPart(p,confirmed=false){if(s.maintenance.bankrupt)return;
- const value=Math.round(p.cost*.5);
- if(!confirmed&&!confirm("Sell "+p.name+" for $"+value+"? Processing may stop."))return;
+ const broken=ownHealth(p.type,p.index,p.part)<=0,value=broken?0:Math.round(p.cost*.5);
+ if(!confirmed&&!confirm((broken?"Remove BROKEN ":"Sell ")+p.name+(broken?" without refund?":" for $"+value+"?")+" Processing may stop."))return;
  if(p.type==="core"){s.coreBoards.splice(p.index,1);s.coreSlots.splice(p.index,1);s.active.splice(p.index,1);s.maintenance.cores.splice(p.index,1);s.cores--;s.dispatchCursor=0;}
  else if(p.type==="board"){const b=s.boardHardware[p.index];b[p.part]=Math.max(0,b[p.part]-1);if(p.part==="gpu"){const idx=s.boardHardware.slice(0,p.index).reduce((n,v)=>n+v.gpu,0)+b.gpu;s.gpuActive.splice(idx,1);} }
  else s.rackHardware[p.index][p.part]=Math.max(0,s.rackHardware[p.index][p.part]-1);
- s.credits+=value;recordEvent("Player sold "+p.name+" for $"+value);managementRefreshAt=-1;schematicRefresh=-1;navigationSignature="";save();render();
+ s.credits+=value;recordEvent(broken?"Player removed BROKEN "+p.name:"Player sold "+p.name+" for $"+value);managementRefreshAt=-1;schematicRefresh=-1;navigationSignature="";save();render();
 }
 function operateManagement(dt){
  const m=s.maintenance;if(!m||m.bankrupt)return;
@@ -753,7 +753,7 @@ function renderManagement(){ensurePersonnel();managementRefreshAt=s.maintenance.
  for(const part of managedParts()){
   const div=document.createElement("div");div.className="manage-item";
   const info=document.createElement("span"),h=ownHealth(part.type,part.index,part.part);
-  info.textContent=part.name+" — "+Math.round(h)+"% health";const meter=document.createElement("progress");meter.max=100;meter.value=h;info.append(meter);
+  info.textContent=part.name+" — "+(h<=0?"BROKEN • 0% health":Math.round(h)+"% health");if(h<=0){info.style.color="#ff7589";div.classList.add("broken-component");}const meter=document.createElement("progress");meter.max=100;meter.value=h;info.append(meter);
   const buttons=document.createElement("div");buttons.className="controls";
   for(const [label,callback] of [["Repair",()=>repairPart(part)],["− Sell",()=>sellPart(part)]]){const button=document.createElement("button");button.type="button";button.textContent=label;button.onclick=callback;buttons.append(button);}
   div.append(info,buttons);manager.append(div);
@@ -1433,7 +1433,7 @@ if(g){
   const i=s.coreBoards.findIndex((v,j)=>v===selectedBoard&&coreSlot(j)===slot),pos=corePosition(slot),x=pos.x,y=pos.y,on=i>=0,needsReseat=on&&hardwareIncident("cpuReseat",i),throttled=on&&!coreEnabled(i),busy=on&&!throttled&&(!!s.active[i]||(visualCoreHold[i]||0)>0),compact=compactCores(),locked=slot>=coreCapacity(),height=compact?44:88;
   g.append(node("rect",{x,y,width:69,height,rx:6,fill:!on?"#111d27":throttled?"#35262b":busy?"#185f4b":"#19403d",stroke:!on?"#3a5360":throttled?"#dc8d67":busy?"#60ffb5":"#4ca49a","stroke-width":2}));
   g.append(node("text",{x:x+34,y:y+(compact?14:30),fill:on?"#b8ffdb":"#647c85","text-anchor":"middle","font-size":compact?11:15},(compact?"C":"CORE ")+(slot+1)));
-  g.append(node("text",{x:x+34,y:y+(compact?27:61),fill:busy?"#61ffba":"#77989c","text-anchor":"middle","font-size":compact?10:13},on?(needsReseat?"RESEAT":throttled?"THROTTLED":busy?"● BUSY":"IDLE"):(locked?"LOCKED":"EMPTY")));
+  g.append(node("text",{x:x+34,y:y+(compact?27:61),fill:busy?"#61ffba":"#77989c","text-anchor":"middle","font-size":compact?10:13},on?(s.maintenance.cores[i]<=0?"BROKEN":needsReseat?"RESEAT":throttled?"THROTTLED":busy?"● BUSY":"IDLE"):(locked?"LOCKED":"EMPTY")));
  }
 }
 if(p){
