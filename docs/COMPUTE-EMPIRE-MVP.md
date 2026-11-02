@@ -1084,3 +1084,10 @@ To reduce per-frame DOM and health-computation work after adding Rack/Board heal
 - Debug Traffic Control contains an explicit **Add $1,000,000 credits** button (existing cheat now relocated; remains gated behind Konami).
 - Animation Performance diagnostics in the same Debug window report measured frames per second, worst displayed-frame gap, average/peak simulated-time processing cost, average/peak rendering cost, last/peak save duration, and current active particle count. Performance readouts update approximately once per second when Debug is expanded.
 - Source commit `8705dcf8b5d584289bdf05af7a502acd2d50a1b0`, embedded sync `68ceb0aefd9adcd4996783eb95de3d97d52a4d22`. JavaScript syntax and embedded/standalone parity verified, but runtime timing accuracy and Windows visual acceptance remain unverified. No processing, health, contract, or incident balance changes.
+
+
+### High-load queue scheduling performance repair (2026-11-02, Windows acceptance pending)
+
+- During a 16-board/256-core high-load test Papa captured ~12.3 FPS, worst gap 185.7ms, simulation 45ms average / 290.9ms peak, rendering 9ms average / 14.1ms peak, saves ~7ms. The high simulation cost implicated the engine rather than SVG render or saves.
+- Found per-job `findIndex` on CPU and GPU queue searching up to 10,000 / 5,000 entries repeatedly every tick, including inside thousands of dispatches per second. Replaced with one linear contract-priority partition per queue per simulation step and O(1) indexed dequeue; remaining work is restored at the end of the step, preserving contract-priority over background work and FIFO within each tier.
+- Source commit `1d6addd18b35a4153ee560ad1950e3750356057c`, embedded sync `89b156aa36460aa023f919d03d4c9c94e0656cc6`. GitHub readback confirmed JavaScript syntax, exact decoded embedded parity, single literal outer script closer. **Performance gain is unmeasured until Windows run; cargo tests and game behavior retest pending.** Keep draft PR unmerged.
