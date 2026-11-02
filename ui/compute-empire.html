@@ -485,7 +485,7 @@ function nextIncidentInterval(){
  const low=tiers[Math.max(0,upper-1)],high=tiers[upper];
  const fraction=low===high?0:(racks-low[0])/(high[0]-low[0]);
  const min=low[1]+(high[1]-low[1])*fraction,max=low[2]+(high[2]-low[2])*fraction;
- return min+Math.random()*(max-min);
+ return (min+Math.random()*(max-min))/2;
 }
 function scheduleIncident(){if(activeIncidents().length>=Math.min(s.racks,8))return;const racks=Array.from({length:s.racks},(_,i)=>i).filter(i=>!incidentOnRack(i));if(!racks.length)return;const rack=racks[Math.floor(Math.random()*racks.length)],pick=chooseIncident(rack);const v={id:++s.incidentSerial,rack,type:pick.type,target:pick.target,workerId:null,elapsed:0};s.incidentList.push(v);recordEvent("Incident detected: "+v.type+" in Rack "+(rack+1));}
 function reindexIncidentsAfterBoard(coreIds,gpuOffset,gpuCount){s.incidentList=activeIncidents().filter(v=>!(v.type==="cpuReseat"&&coreIds.includes(v.target))&&!(v.type==="gpuReseat"&&v.target>=gpuOffset&&v.target<gpuOffset+gpuCount));for(const v of s.incidentList){if(v.type==="cpuReseat")v.target-=coreIds.filter(i=>i<v.target).length;if(v.type==="gpuReseat"&&v.target>=gpuOffset+gpuCount)v.target-=gpuCount;}}
