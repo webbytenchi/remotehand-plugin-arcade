@@ -1045,3 +1045,13 @@ Moved dynamic overflow tooltip from Ingress to the OVERFLOW SVG panel. Hover exp
 ## Nov 1 independent per-board CPU core rotation — Windows verification pending
 
 - Papa observed Core 8 lighting before Cores 5–7 despite correct per-board rack capacity distribution. Root cause: core selection started from global `s.dispatchCursor`, shared across every motherboard. Added transient `boardCoreCursors[board]` and rotate eligible cores by ascending `coreSlot` relative to that board's cursor, wrapping to the beginning when needed; each actual dispatch advances only its motherboard cursor. Existing global dispatchCursor remains for CPU/hybrid choice and save compatibility. No alteration to rack/board prioritization, RAM permits, request throughput, proportional dots, credits or save schema. Source `0efc8f6`, embedded playable `c06ecb9` exact decoded parity and escaped script closer validated. Windows cargo/build/gameplay acceptance pending; Draft PR #1 remains unmerged.
+
+
+### Concurrent rack incidents (2026-11-02, Windows acceptance pending)
+
+- Incidents now use persisted `incidentList` records with rack, type, target, assigned worker ID and independent repair elapsed time. Legacy single-event saves migrate to one incident; newly reset games start with none.
+- The generator attempts a new incident on the existing 45–185 second schedule, allows one active incident per rack and up to eight empire-wide, and skips occupied racks. Multiple racks may be affected simultaneously.
+- Available SysAdmins are assigned to separate incidents without double booking; each works on their own timer, with independent success/failure, repair costs and logs. Unstaffed incidents wait. Manual $75 repair targets the currently selected rack.
+- Network faults, PSU brownouts, cooling/fan failures, CPU/GPU reseat checks, schematic rack warnings and the Events header now consult the incident list. Board/rack removal adjusts incident targets or clears affected records. Events detail lists all current incidents and assignment status.
+- Zero-health components appear as BROKEN in Operations, CPU cores display BROKEN, and their existing Sell actions remove them for no refund. Base wear rates have not changed.
+- JavaScript syntax and embedded/standalone source parity were checked by GitHub readback; Rust cargo tests, Windows packaging and real gameplay concurrency testing are **not yet verified**. Keep draft PR #1 unmerged until operator acceptance.
