@@ -1391,12 +1391,10 @@ select,input{border:1px solid var(--remotehand-border,#34414d);border-radius:8px
     renderMineControls();
     resetMines();
     await refreshHomeBests();
-    // Dockview may recreate an inactive plugin panel. Restore the game instead of Arcade Home.
-    try {
-      const explicitlyExited = localStorage.getItem(EXIT_TO_HOME_KEY) === "1";
-      const activeGame = explicitlyExited ? null : (localStorage.getItem(ACTIVE_GAME_KEY) || activeGameFromHost());
-      if (activeGame === "compute-empire") openEmbeddedComputeEmpire();
-    } catch (error) { console.warn("Arcade game restoration unavailable", error); }
+    // A newly opened Arcade panel always starts at Home. Compute Empire restores
+    // its own save and offline progress when the player chooses Play again.
+    rememberActiveGame(null);
+    try { localStorage.removeItem(EXIT_TO_HOME_KEY); } catch (error) { console.warn("Arcade navigation guard unavailable", error); }
   }
 
   void initialize();
