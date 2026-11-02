@@ -221,7 +221,7 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 <g id="resetIngressDrops" role="button" tabindex="0" aria-label="Reset total dropped requests" style="cursor:pointer;pointer-events:all"><title>Reset lifetime dropped requests</title><rect x="120" y="214" width="19" height="19" rx="4" fill="#10384a" stroke="#4ac9db" pointer-events="all"/><text x="129.5" y="228" text-anchor="middle" fill="#8cf3ed" font-size="13" pointer-events="none">↻</text></g>
 </svg><div id="flowLegend" aria-label="Flow color legend"><span><i style="background:#45d9f3"></i>CPU requests</span><span><i style="background:#aa83f6"></i>GPU work</span><span><i style="background:#ffc04d"></i>Waiting</span><span><i style="background:#54f2ab"></i>Completed</span><span id="runStatus" role="status" aria-live="polite">Simulation starting…</span></div>
 </section></div>
-<section class="debug-traffic" id="debugTrafficSection" aria-label="Debug Traffic Controls" hidden><details id="debugTrafficPanel"><summary>⚙ DEBUG TRAFFIC CONTROL <span id="debugTrafficStatus">OFF • normal traffic</span></summary><div class="debug-fields"><label><input type="checkbox" id="debugTrafficEnabled"> Enable isolated traffic test</label><label>CPU requests/s <input id="debugCpuRate" type="number" min="0" max="10000" step="1" value="0"></label><label>GPU requests/s <input id="debugGpuRate" type="number" min="0" max="10000" step="1" value="0"></label><label>CPU BUSY hold (ms) <input id="debugCoreHold" type="number" min="0" max="5000" step="50" value="300"></label><button type="button" id="debugClearQueues">Clear test queues</button></div><div id="debugBoardDispatch" class="debug-dispatch-readout"><p id="debugCpuDispatch">Actual CPU dispatch/s by board: collecting…</p><p id="debugGpuDispatch">Actual GPU dispatch/s by board: collecting…</p></div><p>Debug mode replaces normal arrivals, defaults to 0 CPU / 0 GPU, and does not grant credits or advance contracts for generated requests. Traffic mode resets to OFF on reload; CPU BUSY hold is a separate visual-only setting that defaults to 300 ms on reload. Clearing queues requires confirmation and also clears pre-existing queued jobs.</p></details></section><div class="gameover-overlay" id="debugClearModal" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="debugClearTitle"><h2 id="debugClearTitle">Clear pending debug queues?</h2><p>This empties CPU, GPU and Hybrid waiting queues, including any requests that were waiting before Debug Mode. Active jobs, hardware and credits are unchanged.</p><div class="buttons"><button type="button" id="debugClearCancel">Cancel</button><button type="button" id="debugClearConfirm">Clear queues</button></div></div></div>
+<section class="debug-traffic" id="debugTrafficSection" aria-label="Debug Traffic Controls" hidden><details id="debugTrafficPanel"><summary>⚙ DEBUG TRAFFIC CONTROL <span id="debugTrafficStatus">OFF • normal traffic</span></summary><div class="debug-fields"><label><input type="checkbox" id="debugTrafficEnabled"> Enable isolated traffic test</label><label>CPU requests/s <input id="debugCpuRate" type="number" min="0" max="10000" step="1" value="0"></label><label>GPU requests/s <input id="debugGpuRate" type="number" min="0" max="10000" step="1" value="0"></label><label>CPU BUSY hold (ms) <input id="debugCoreHold" type="number" min="0" max="5000" step="50" value="300"></label><button type="button" id="debugClearQueues">Clear test queues</button></div><div class="debug-fields"><button id="devCredits" type="button">Add $1,000,000 credits</button></div><div id="performanceMonitor" class="debug-dispatch-readout" aria-live="off"><strong>ANIMATION PERFORMANCE</strong><p id="perfFps">FPS: collecting…</p><p id="perfFrame">Frame: collecting…</p><p id="perfSim">Simulation: collecting…</p><p id="perfRender">Rendering: collecting…</p><p id="perfSave">Save: collecting…</p><p id="perfParticles">Particles: collecting…</p></div><div id="debugBoardDispatch" class="debug-dispatch-readout"><p id="debugCpuDispatch">Actual CPU dispatch/s by board: collecting…</p><p id="debugGpuDispatch">Actual GPU dispatch/s by board: collecting…</p></div><p>Debug mode replaces normal arrivals, defaults to 0 CPU / 0 GPU, and does not grant credits or advance contracts for generated requests. Traffic mode resets to OFF on reload; CPU BUSY hold is a separate visual-only setting that defaults to 300 ms on reload. Clearing queues requires confirmation and also clears pre-existing queued jobs.</p></details></section><div class="gameover-overlay" id="debugClearModal" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="debugClearTitle"><h2 id="debugClearTitle">Clear pending debug queues?</h2><p>This empties CPU, GPU and Hybrid waiting queues, including any requests that were waiting before Debug Mode. Active jobs, hardware and credits are unchanged.</p><div class="buttons"><button type="button" id="debugClearCancel">Cancel</button><button type="button" id="debugClearConfirm">Clear queues</button></div></div></div>
 <div class="expansion">
 <div class="subsystem" id="ingressPanel" hidden>INGRESS <strong id="ingressStats">6 req/s</strong><p>Controls arrival throughput and visibly queues waiting requests.</p><button id="ingressBuy"></button></div>
 
@@ -242,7 +242,7 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 <div class="subsystem" id="gpuPanel"><span class="section-icon" aria-hidden="true">▣</span> GPU / ACCELERATOR <strong id="gpuStats">0 cards</strong><p>GPU-compatible workloads take a separate processing route.</p><button id="gpuBuy"></button></div>
 </div>
 </div>
-<div id="legacyBottomControls" hidden><div id="legacyStats"><span id="queue"></span><span id="completed"></span><span id="coreCount"></span><span id="clockLevel"></span></div><button id="coreBuy"></button><button id="clockBuy"></button><button id="devCredits" type="button">DEV CHEAT +$1,000,000</button></div>
+<div id="legacyBottomControls" hidden><div id="legacyStats"><span id="queue"></span><span id="completed"></span><span id="coreCount"></span><span id="clockLevel"></span></div><button id="coreBuy"></button><button id="clockBuy"></button></div>
 </main>
 <script>
 (()=>{
@@ -975,7 +975,13 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
     }
   }catch(e){console.warn("Save restore unavailable",e);}
 }
+const perfStats={frames:0,intervalStart:performance.now(),previousFrame:0,maxFrame:0,simMs:0,renderMs:0,maxSim:0,maxRender:0,lastSave:0,maxSave:0};
+function updatePerfMonitor(now){if($("debugTrafficSection").hidden||!$("debugTrafficPanel").open)return;const span=Math.max(.001,(now-perfStats.intervalStart)/1000);if(span<1)return;const fmt=n=>Number(n||0).toFixed(1);$("perfFps").textContent="FPS: "+fmt(perfStats.frames/span);$("perfFrame").textContent="Worst frame gap: "+fmt(perfStats.maxFrame)+" ms";$("perfSim").textContent="Simulation: "+fmt(perfStats.simMs/Math.max(1,perfStats.frames))+" ms avg • "+fmt(perfStats.maxSim)+" ms peak";$("perfRender").textContent="Rendering: "+fmt(perfStats.renderMs/Math.max(1,perfStats.frames))+" ms avg • "+fmt(perfStats.maxRender)+" ms peak";$("perfSave").textContent="Last save: "+fmt(perfStats.lastSave)+" ms • peak "+fmt(perfStats.maxSave)+" ms";$("perfParticles").textContent="Active particles: "+s.particles.length;perfStats.frames=0;perfStats.maxFrame=0;perfStats.simMs=0;perfStats.renderMs=0;perfStats.maxSim=0;perfStats.maxRender=0;perfStats.intervalStart=now;}
 function save(){
+ const saveStarted=performance.now();
+ try{return saveImpl();}finally{const elapsed=performance.now()-saveStarted;perfStats.lastSave=elapsed;perfStats.maxSave=Math.max(perfStats.maxSave,elapsed);}
+}
+function saveImpl(){
  if(!s.maintenance)initializeManagement();
  try{const key="compute-empire-best-credits-v1",previous=JSON.parse(localStorage.getItem(key)||"null");if(companyReady&&Number.isFinite(s.credits)&&s.credits>=0&&(!previous||s.credits>Number(previous.credits||0))){localStorage.setItem(key,JSON.stringify({credits:Number(s.credits.toFixed(2)),companyName:s.companyName||"Legacy Empire"}));}}catch(e){console.warn("Best credits unavailable",e);}
   if(setupPending)return;
@@ -1690,7 +1696,7 @@ $("audioGpuProcessing").onchange=()=>{audioSettings.gpuProcessing=$("audioGpuPro
 $("audioPreview").onclick=()=>{audioPlay("contract");};
 document.addEventListener("click",e=>{if(e.target?.closest?.("button")&&e.target.id!=="audioPreview")audioPlay("click");});
 let konamiIndex=0;const konami=["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
-document.addEventListener("keydown",e=>{if(e.target&&["INPUT","TEXTAREA"].includes(e.target.tagName))return;const key=e.key.length===1?e.key.toLowerCase():e.key;konamiIndex=key===konami[konamiIndex]?konamiIndex+1:key===konami[0]?1:0;if(konamiIndex===konami.length){konamiIndex=0;$("devCredits").click();$("exportEmpireSave").hidden=false;$("debugTrafficSection").hidden=false;}});
+document.addEventListener("keydown",e=>{if(e.target&&["INPUT","TEXTAREA"].includes(e.target.tagName))return;const key=e.key.length===1?e.key.toLowerCase():e.key;konamiIndex=key===konami[konamiIndex]?konamiIndex+1:key===konami[0]?1:0;if(konamiIndex===konami.length){konamiIndex=0;$("exportEmpireSave").hidden=false;$("debugTrafficSection").hidden=false;}});
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){tabHiddenAt=Date.now();tabHiddenSnapshot=offlineSnapshot();save();}
  else if(tabHiddenAt){const actual=(Date.now()-tabHiddenAt)/1000;tabHiddenAt=0;pendingTabReport={actual,before:tabHiddenSnapshot};tabHiddenSnapshot=null;}
@@ -1724,16 +1730,17 @@ function loop(t){
  if(document.getElementById("rig")!==gameRoot){disposeComputeEmpire();return;}
  requestAnimationFrame(loop);
  if(last&&t-last<FRAME_INTERVAL_MS)return;
+ const frameStarted=performance.now();if(perfStats.previousFrame)perfStats.maxFrame=Math.max(perfStats.maxFrame,frameStarted-perfStats.previousFrame);perfStats.previousFrame=frameStarted;
  try{
   const now=Date.now(),elapsed=Math.max(0,(now-lastSimulatedAt)/1000);
   lastSimulatedAt=now;
-  if(!setupPending&&!s.paused)replayAwayTime(elapsed);
+  const simStarted=performance.now();if(!setupPending&&!s.paused)replayAwayTime(elapsed);const simCost=performance.now()-simStarted;perfStats.simMs+=simCost;perfStats.maxSim=Math.max(perfStats.maxSim,simCost);
   if(pendingTabReport){
     const report=pendingTabReport;pendingTabReport=null;
     showAwayReport(report.actual,Math.min(MAX_OFFLINE_SECONDS,report.actual),report.before);
   }
   last=t;
-  if(!document.hidden)render();
+  const renderStarted=performance.now();if(!document.hidden)render();const renderCost=performance.now()-renderStarted;perfStats.renderMs+=renderCost;perfStats.maxRender=Math.max(perfStats.maxRender,renderCost);perfStats.frames++;updatePerfMonitor(performance.now());
  }catch(error){
   catchingUp=false;
   console.error("Compute Empire frame error:",error);
