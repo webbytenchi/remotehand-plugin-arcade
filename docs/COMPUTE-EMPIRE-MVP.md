@@ -1099,3 +1099,9 @@ To reduce per-frame DOM and health-computation work after adding Rack/Board heal
 - A synthesized original seven-note celebratory fanfare plays only if existing sound and effects toggles are enabled. `prefers-reduced-motion` disables the new entrance/glow animations. Victory triggers only once per save; revisiting trophy afterwards still displays achievements without replaying the fanfare.
 - On reload, historical achievements are preserved without automatically replaying the win; the original seven-goal criteria and gameplay remain unchanged. This is an in-game CSS/HTML interpretation of the approved concept illustration, not a pixel-for-pixel image or an external downloaded asset.
 - Source commit `30cbaa83668f8887a974662b02e73ceccf3c7e4f`; embedded commit `05ea0158b830dbebd0e4877b09268cd27c056027`. Verified JS parsing, exact embedded/standalone parity, safe outer script closing. Windows build/gameplay acceptance pending; draft PR #1 remains unmerged and unreleased.
+
+
+### Konami Debug contract rewards test button (2026-11-02)
+
+- Added **Add $100,000,000 contract rewards** next to the existing $1,000,000 credits button in the Konami-only Debug Traffic Control panel. Each click increases persisted `victoryRewards` by 100 million (capped at 1e15), logs its developer-test use, then saves and refreshes. It does not grant spendable credits, close contracts, or inflate completed-contract counts. When all seven actual victory conditions are satisfied, the normal once-only Compute Singularity celebration can trigger. Avoid using this test action on a save whose genuine lifetime rewards history must remain intact.
+- Source `25b0bb3dca8913102bec0eac34f49cdb541d44a1`, playable embedded `444ed46f694df817e3d37d872f627d1e60f84ee8`. JS syntax and embedded parity verified; Windows gameplay testing pending.
