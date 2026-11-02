@@ -552,7 +552,7 @@ function operateManagement(dt){
   seller.securedNotice=3;
  }
  m.playSeconds+=dt;
- // Low wear by default: approximately one percentage point per six active hours, higher under heat.
+ // Low wear by default: Approximately 100% wear in 12 hours for a continuously busy CPU at normal heat.
  const wear=dt/(12*3600);
  for(let i=0;i<s.cores;i++)if(s.active[i])setHealth("core",i,"cpu",m.cores[i]-wear*(s.rackHardware[rackForBoard(coreBoard(i))].heat>80?3:1));
  for(let i=0;i<s.boards;i++){const hardware=s.boardHardware[i],rack=rackForBoard(i),heat=s.rackHardware[rack]?.heat??25;if(s.coreBoards.includes(i))setHealth("board",i,"ram",m.boards[i].ram-wear*.6*(heat>80?2:1));if(hardware?.gpu>0&&s.gpuActive.some((remaining,index)=>remaining>0&&gpuOwner(index)===i))setHealth("board",i,"gpu",m.boards[i].gpu-wear*.8*(heat>80?2:1));}
