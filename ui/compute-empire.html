@@ -473,7 +473,7 @@ function rackResaleDetails(r){
  const parts=[["Rack",price(3000,Math.max(0,r-1))],["Power supplies ("+h.power+")",resaleTotal(90,h.power)],["Radiator fans ("+h.cooling+")",resaleTotal(40,h.cooling)],...boardParts.map(p=>[p.label+" and contents",p.total])];
  return {parts,total:parts.reduce((a,p)=>a+p[1],0),label:"Rack "+(r+1),boards};
 }
-function repairCooldownDuration(worker){return worker.level==="expert"?10:worker.level==="engineer"?20:30;}
+function repairCooldownDuration(worker){return worker.level==="expert"?30:worker.level==="engineer"?60:90;}
 function activeIncidents(){return Array.isArray(s.incidentList)?s.incidentList:[];}
 function incidentOnRack(r){return activeIncidents().find(v=>v.rack===r);}
 function incidentOfType(type,r){return activeIncidents().find(v=>v.type===type&&(r===undefined||v.rack===r));}
