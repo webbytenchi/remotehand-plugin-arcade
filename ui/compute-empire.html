@@ -138,7 +138,7 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 /* Same centered animated badge on board/rack summaries; does not intercept clicks. */
 .board-card,.rack-card{position:relative}
 .topology-work-wrench{position:absolute;top:-10px;left:-10px;width:21px;height:21px;border-radius:50%;background:#123c45;border:1.2px solid #55e7d4;display:grid;place-items:center;pointer-events:none;z-index:2;box-sizing:border-box;line-height:1}
-.topology-work-wrench>span{display:block;position:relative;top:1px;font:15px/1 Arial,sans-serif;animation:wrench-work 1.2s ease-in-out infinite;transform-origin:center}
+.topology-work-wrench>span{display:block;position:relative;top:2px;font:15px/1 Arial,sans-serif;animation:wrench-work 1.2s ease-in-out infinite;transform-origin:center}
 @media(prefers-reduced-motion:reduce){.topology-work-wrench>span{animation:none}}
 </style></head><body>
 
@@ -769,7 +769,7 @@ function renderMaintenanceWrenches(){
  for(const mark of list){
   const group=node("g",{"class":"maintenance-wrench-mark",transform:"translate("+mark.x+" "+mark.y+")"});
   group.append(node("circle",{cx:8,cy:8,r:10,fill:"#123c45",stroke:"#55e7d4","stroke-width":1.2}));
-  group.append(node("text",{x:8,y:8,"text-anchor":"middle","dominant-baseline":"central",fill:"#bcffde"},"🔧"));
+  group.append(node("text",{x:8,y:10,"text-anchor":"middle","dominant-baseline":"central",fill:"#bcffde"},"🔧"));
   group.append(node("title",{},mark.kind+" • "+mark.worker));
   layer.append(group);
  }
