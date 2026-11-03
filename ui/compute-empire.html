@@ -543,6 +543,7 @@ function contractAdmission(offer){
  const ingress=ingressCapacity()*(incidentOfType("network")?.5:1);
  const mix=workloadMix(),cpuNeed=demand*(mix[0]+mix[2])/100,gpuNeed=demand*(mix[1]+mix[2])/100;
  if(demand>ingress+1e-9)return {ok:false,reason:"Insufficient ingress"};
+ if(cpuNeed>0&&ramRate()<=0)return {ok:false,reason:"Insufficient CPU/RAM capacity"};
  if(cpuNeed*headroom>Math.min(cpuCapacity(),ramRate())+1e-9)return {ok:false,reason:"Insufficient CPU/RAM capacity"};
  if(gpuNeed*headroom>gpuCapacity()+1e-9)return {ok:false,reason:"Insufficient GPU capacity"};
  return {ok:true,reason:"Capacity available"};
@@ -550,7 +551,8 @@ function contractAdmission(offer){
 function operateManagement(dt){
  const m=s.maintenance;if(!m||m.bankrupt)return;
  ensurePersonnel();
- // Sales always prospect; admission checks decide whether signing is possible.
+ // Evaluate expensive candidate admissions once per tick, not per ready seller.
+ let availableOffers=null;
  for(const seller of m.salespeople){
   if(seller.securedNotice>0)seller.securedNotice=Math.max(0,seller.securedNotice-dt);
   if(seller.cooldownRemaining>0){seller.cooldownRemaining=Math.max(0,seller.cooldownRemaining-dt);continue;}
@@ -558,10 +560,11 @@ function operateManagement(dt){
   seller.prospectElapsed=Math.min(delay,(seller.prospectElapsed||0)+dt);
   if(seller.prospectElapsed<delay)continue;
   // Account for live hardware bottlenecks, not just ingress and SLA.
-  const safe=s.contractOffers.filter(c=>contractAdmission(c).ok);
-  if(!safe.length)continue; // Ready, but capacity/market prevents a deal; retry next tick.
-  const offer=safe.sort((a,b)=>b.reward-a.reward)[0];
+  if(availableOffers===null)availableOffers=s.contractOffers.filter(c=>contractAdmission(c).ok).sort((a,b)=>b.reward-a.reward);
+  if(!availableOffers.length)continue; // Ready, but capacity/market prevents a deal.
+  const offer=availableOffers[0];
   acceptContract(offer.id,seller);
+  availableOffers=null; // Active demand changed; refresh before another sale.
   seller.prospectElapsed=0;
   const ranges={junior:[60,180],engineer:[40,120],expert:[20,90]};
   const [min,max]=ranges[seller.level]||ranges.junior;
