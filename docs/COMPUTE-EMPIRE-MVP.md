@@ -1199,3 +1199,7 @@ Updated Data Center Operations > Sales explanatory copy to display the live rese
 ### Halved incident-generation intervals — November 3, 2026
 
 Papa requested more incidents. All rack-scaled randomized interval bounds are now halved: 1 rack 22.5–92.5s; 2 racks 17.5–60s; 4 racks 10–37.5s; 8 racks 5–20s. Intermediate rack counts continue linearly interpolated. Existing saved `eventNext` remains until the next check, then new intervals apply. One active incident per rack, max eight, repair logic and SysAdmin cooldowns (Junior 270s, Engineer 180s, Expert 90s) remain unchanged. Standalone source commit `8e35a5dbe9748d7805f4fe60c577aa189b8c9a43`; embedded Arcade commit `eb77f8b814c077b12c265fe868984d8724c6f842`. JavaScript syntax and embedded source parity checked; Windows acceptance pending. Draft PR #1 remains unmerged.
+
+
+## Capacity-aware contract admission — November 3, 2026
+Salespeople continue prospecting even while contract slots or capacity are unavailable. Automatic Sales and manual Accept now share a guard using projected demand (background + active + new), tightest applicable drop-SLA headroom, effective ingress (including network incidents), available CPU/RAM throughput, and GPU throughput at the configured workload mix. CPU/GPU capabilities include existing health, power and thermal effects. Already active contracts continue and can fail normally; no save schema changes. Unavailable offers display the blocker; ready sellers display “No available capacity”. Windows acceptance pending; no merge/tag/release authorized.
