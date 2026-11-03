@@ -50,6 +50,12 @@ body.hardware-controls-hidden .hardware-control,body.hardware-controls-hidden .t
 #rackDetail button.board-card[aria-pressed=true]{border:2px solid #55e5bc;background:#123f3a;box-shadow:0 0 13px #116b57}
 .board-card .mini-board{display:grid;grid-template-columns:repeat(3,8px);grid-auto-rows:8px;gap:3px;padding:5px;border:1px solid #458aa1;border-radius:3px;width:max-content;background:#092335}
 .board-card .mini-board i{display:block;background:#226d66;border:1px solid #48cfac;border-radius:2px}
+.board-card .mini-board i.cpu-active{background:#41efbc;border-color:#90ffe3;box-shadow:0 0 5px #29dca3;animation:topologyCpuPulse 1.15s ease-in-out infinite;animation-delay:var(--led-delay,0ms)}
+.board-card .mini-board.gpu-active{border-color:#b995ff;box-shadow:inset -3px 0 0 #9b75eb}
+.rack-icon i.cpu-active{background:#2bd5a7;border-color:#7fffe0;animation:topologyCpuPulse 1.25s ease-in-out infinite;animation-delay:var(--led-delay,0ms)}
+.rack-icon i.gpu-active{border-right:4px solid #b88cff}
+@keyframes topologyCpuPulse{0%,100%{opacity:.68}50%{opacity:1;filter:brightness(1.35)}}
+@media(prefers-reduced-motion:reduce){.board-card .mini-board i.cpu-active,.rack-icon i.cpu-active{animation:none}}
 .board-card .board-meta{font-size:12px;line-height:1.6}.board-card .board-meta strong{display:block;font-size:13px;color:#c8faff}
 #flowLegend{display:flex;flex-wrap:wrap;gap:14px;padding:9px 3px;font-size:11px;color:#a9d5e1}
 #flowLegend span{display:inline-flex;align-items:center;gap:6px}#flowLegend i{width:20px;height:5px;border-radius:8px;display:inline-block}
@@ -283,7 +289,7 @@ let setupPending=false,companyReady=false;
 const MAX_OFFLINE_SECONDS=24*60*60, REQUESTS_PER_SECOND=6, TOKENS_PER_REQUEST=5, CREDITS_PER_REQUEST=.5;
 let selectedBoard=0;
 let selectedRack=0;
-let navigationSignature="";let topologyHealthPaintAt=-Infinity;const navRefs={boards:[],racks:[],install:null,addRack:null};
+let navigationSignature="";let topologyHealthPaintAt=-Infinity;let topologyActivityPaintAt=-Infinity;const navRefs={boards:[],racks:[],install:null,addRack:null};
 const coreBoard=i=>s.coreBoards[i];
 const coreSlot=i=>s.coreSlots[i];
 const WORKLOAD_PRESETS={Balanced:[50,35,15],"CPU Focus":[80,15,5],"GPU Focus":[20,70,10],"Hybrid Focus":[25,25,50]};
@@ -1897,6 +1903,41 @@ if(signature!==navigationSignature){
  add.disabled=s.credits<cost;
  add.onclick=()=>{if(s.racks<researchLimit("racks")&&s.credits>=cost){s.credits-=cost;s.racks++;s.rackHardware.push({power:0,cooling:0,heat:25});s.maintenance.racks.push({power:100,cooling:100});selectedRack=s.racks-1;navigationSignature="";save();render();}};
  topology.append(add);navRefs.addRack=add;
+ }
+}
+// Update lightweight activity classes at most four times a second; don't rebuild topology nodes.
+const activityPaintNow=performance.now();
+if(activityPaintNow-topologyActivityPaintAt>=250){
+ topologyActivityPaintAt=activityPaintNow;
+ const boardCoreSlots=Array.from({length:s.boards},()=>[]);
+ for(let i=0;i<s.cores;i++){const b=coreBoard(i);if(b>=0&&b<s.boards)boardCoreSlots[b].push(i);}
+ const boardGpuBusy=new Array(s.boards).fill(false);
+ for(let b=0,offset=0;b<s.boardHardware.length;b++){
+  const count=s.boardHardware[b]?.gpu||0;
+  for(let g=offset;g<offset+count;g++)if(s.gpuActive[g]>0){boardGpuBusy[b]=true;break;}
+  offset+=count;
+ }
+ for(const ref of navRefs.boards){
+  const cores=boardCoreSlots[ref.index]||[],cells=ref.button.querySelectorAll(".mini-board i");
+  for(let cell=0;cell<cells.length;cell++){
+   const start=Math.floor(cell*cores.length/cells.length),end=Math.floor((cell+1)*cores.length/cells.length);
+   let busy=false;for(let j=start;j<end;j++)if(s.active[cores[j]]){busy=true;break;}
+   cells[cell].classList.toggle("cpu-active",busy);
+  }
+  ref.button.querySelector(".mini-board")?.classList.toggle("gpu-active",boardGpuBusy[ref.index]);
+ }
+ for(const ref of navRefs.racks){
+  const bars=ref.button.querySelectorAll(".rack-icon i");
+  for(let slot=0;slot<2;slot++){
+   const board=s.boardSlots.findIndex(v=>v===ref.index*2+slot);
+   const cpu=board>=0&&(boardCoreSlots[board]||[]).some(i=>!!s.active[i]);
+   const gpu=board>=0&&boardGpuBusy[board];
+   for(let lane=0;lane<2;lane++){
+    const bar=bars[slot*2+lane];if(!bar)continue;
+    bar.classList.toggle("cpu-active",cpu);
+    bar.classList.toggle("gpu-active",gpu&&lane===1);
+   }
+  }
  }
 }
 const healthPaintNow=performance.now();if(healthPaintNow-topologyHealthPaintAt>=1000){topologyHealthPaintAt=healthPaintNow;
