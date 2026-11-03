@@ -342,6 +342,7 @@ const RESEARCH_PATHS={
  ingress:{name:"Ingress Bandwidth",levels:[100,500,2000,10000],prices:[400,2000,9000]},
  clock:{name:"Clock Architecture",levels:[3,4,5,6],prices:[500,2500,10000]},
  scheduling:{name:"Workload Scheduling",levels:["Presets","Analytics","Custom Mix","Predictive"],prices:[750,3500,12000]},
+ maintenanceProtocols:{name:"Preventive Maintenance Protocols",levels:[70,80,90,95,100],prices:[5000,20000,80000,250000]},
  sysadminStaff:{name:"Sysadmin Team Capacity",levels:[4,8,12,20,30,40,50],prices:[1000,3500,9000,22000,50000,100000]},
  salesStaff:{name:"Sales Team Capacity",levels:[4,8,12,20,30,40,50],prices:[1000,3500,9000,22000,50000,100000]},
  contractsCapacity:{name:"Concurrent Contracts",levels:[2,4,6,8,10,15,20],prices:[1500,4500,10000,22000,45000,90000]},
@@ -670,14 +671,16 @@ function preventiveMaintenance(dt){
  const workers=[...m.employees.map((level,i)=>({...staffTypes[level],level,id:"legacy-"+i,name:staffTypes[level].name+" (legacy)"})),...m.people];
  if(!m.maintenanceCountArmed)m.maintenanceCountArmed={};
  if(!workers.length)return;
+ const ceiling=researchLimit("maintenanceProtocols");
+ const countThreshold=ceiling-10;
  // One scan/sort per tick; never rescan and resort the hardware for each worker.
  const parts=[];
  const offer=(type,index,part,base,label)=>{
   const health=ownHealth(type,index,part);
-  if(health>0&&health<70){
+  if(health>0&&health<ceiling){
    const key=type+":"+index+":"+part;
-   // A meaningful maintenance cycle begins only after health falls to 60%.
-   if(health<=60)m.maintenanceCountArmed[key]=true;
+   // A meaningful cycle begins at least 10 points below the researched ceiling.
+   if(health<=countThreshold)m.maintenanceCountArmed[key]=true;
    parts.push({type,index,part,base,label,health,key});
   }
  };
@@ -700,12 +703,12 @@ function preventiveMaintenance(dt){
   const part=parts[nextPart++];
   if(!part)break;
   const speed=worker.level==="expert"?.18:worker.level==="engineer"?.10:.055;
-  const gain=Math.min(70-part.health,speed*dt),fee=gain*part.base/100;
+  const gain=Math.min(ceiling-part.health,speed*dt),fee=gain*part.base/100;
   if(gain<=0||s.credits<fee)continue;
   s.credits-=fee;m.parts+=fee;m.expenses+=fee;
   setHealth(part.type,part.index,part.part,part.health+gain);
   m.preventiveJobs[String(worker.id)]=part.label;
-  if(part.health+gain>=70-1e-8&&m.maintenanceCountArmed[part.key]){
+  if(part.health+gain>=ceiling-1e-8&&m.maintenanceCountArmed[part.key]){
    m.maintenanceCountArmed[part.key]=false;
    if(!String(worker.id).startsWith("legacy-"))worker.maintenanceCompleted=(worker.maintenanceCompleted||0)+1;
   }
@@ -848,7 +851,8 @@ function renderResearchLab(){
  for(const [key,tree] of Object.entries(RESEARCH_PATHS)){
   const tier=researchTier(key),jobs=[...runningResearch(),...s.researchQueue].filter(j=>j.key===key),next=jobs.length?jobs.at(-1).tier+1:tier;
   const row=document.createElement("div"),info=document.createElement("div");row.className="research-row";
-  info.textContent=tree.name+" — "+tree.levels[tier]+(key.endsWith("Efficiency")?"× throughput":"")+(next<tree.levels.length-1?" → "+tree.levels[next+1]+(key.endsWith("Efficiency")?"×":""):" • MAX");
+  const unit=key.endsWith("Efficiency")?"× throughput":key==="maintenanceProtocols"?"% health ceiling":"";
+  info.textContent=tree.name+" — "+tree.levels[tier]+unit+(next<tree.levels.length-1?" → "+tree.levels[next+1]+(key.endsWith("Efficiency")?"×":key==="maintenanceProtocols"?"%":""):" • MAX");
   const btn=document.createElement("button"),cost=tree.prices[next];btn.dataset.tech=key;
   btn.textContent=cost===undefined?"MAXED":"Queue $"+cost.toLocaleString()+" • "+researchTime(researchDuration(key,next));
   btn.disabled=cost===undefined||s.credits<cost||s.maintenance.bankrupt||s.researchQueue.length>=3;
