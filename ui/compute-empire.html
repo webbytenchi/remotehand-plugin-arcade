@@ -133,7 +133,7 @@ main{max-width:1740px;margin:0 auto;padding:10px 12px 14px}
 body,body *{user-select:none;-webkit-user-select:none}
 input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-select:text!important}
 @media(max-width:680px){.rack-sidebar{height:auto;min-height:0;max-height:42vh}}
-#openVictoryGoals{position:relative}#victoryGoalBadge{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 4px;background:#ffcf53;color:#20210d;border-radius:11px;font:700 12px/18px system-ui,sans-serif;box-shadow:0 0 8px #ffcc66;z-index:3}#victoryGoalBadge[hidden]{display:none!important}#openVictoryGoals.victory-unread{border-color:#ffd16d;box-shadow:0 0 9px #ffd16d66}\n.maintenance-wrench-mark{pointer-events:none}.maintenance-wrench-mark text{font-family:Arial,sans-serif;font-size:16px;paint-order:stroke;stroke:#082632;stroke-width:2px;animation:wrench-work 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes wrench-work{0%,100%{transform:rotate(-13deg) translateY(0);opacity:.85}50%{transform:rotate(12deg) translateY(-2px);opacity:1}}@media(prefers-reduced-motion:reduce){.maintenance-wrench-mark text{animation:none}}
+#openVictoryGoals{position:relative}#victoryGoalBadge{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 4px;background:#ffcf53;color:#20210d;border-radius:11px;font:700 12px/18px system-ui,sans-serif;box-shadow:0 0 8px #ffcc66;z-index:3}#victoryGoalBadge[hidden]{display:none!important}#openVictoryGoals.victory-unread{border-color:#ffd16d;box-shadow:0 0 9px #ffd16d66}\n.maintenance-wrench-mark{pointer-events:none}@keyframes wrench-work{0%,100%{transform:rotate(-13deg) translateY(0);opacity:.85}50%{transform:rotate(12deg) translateY(-2px);opacity:1}}
 
 /* Same centered animated badge on board/rack summaries; does not intercept clicks. */
 .board-card,.rack-card{position:relative}
@@ -737,6 +737,16 @@ function preventiveMaintenance(dt){
   }
  }
 }
+// Shared HTML wrench renderer for Rack, Board and SVG component indicators.
+function makeMaintenanceWrenchBadge(){
+ const badge=document.createElementNS("http://www.w3.org/1999/xhtml","span");
+ badge.className="topology-work-wrench";
+ badge.setAttribute("aria-hidden","true");
+ const glyph=document.createElementNS("http://www.w3.org/1999/xhtml","span");
+ glyph.textContent="🔧";
+ badge.append(glyph);
+ return badge;
+}
 let wrenchSignature="";
 function renderMaintenanceWrenches(){
  const layer=$("maintenanceWrenches"),m=s.maintenance;
@@ -768,8 +778,14 @@ function renderMaintenanceWrenches(){
  wrenchSignature=signature;layer.replaceChildren();
  for(const mark of list){
   const group=node("g",{"class":"maintenance-wrench-mark",transform:"translate("+mark.x+" "+mark.y+")"});
-  group.append(node("circle",{cx:8,cy:8,r:10,fill:"#123c45",stroke:"#55e7d4","stroke-width":1.2}));
-  group.append(node("text",{x:8,y:10,"text-anchor":"middle","dominant-baseline":"central",fill:"#bcffde"},"🔧"));
+  // Render the exact same HTML badge as the rack/board cards, inside SVG foreignObject.
+  // This avoids platform-dependent emoji differences between SVG <text> and HTML text.
+  const foreign=node("foreignObject",{x:-3,y:-3,width:26,height:26});
+  const host=document.createElementNS("http://www.w3.org/1999/xhtml","div");
+  host.style.cssText="position:relative;width:26px;height:26px;pointer-events:none";
+  const badge=makeMaintenanceWrenchBadge();
+  badge.style.left="1px";badge.style.top="1px";
+  host.append(badge);foreign.append(host);group.append(foreign);
   group.append(node("title",{},mark.kind+" • "+mark.worker));
   layer.append(group);
  }
@@ -794,7 +810,7 @@ function renderMaintenanceTopologyIndicators(){
   const button=ref.button;
   let icon=button.querySelector(".topology-work-wrench");
   if(count>0){
-   if(!icon){icon=document.createElement("span");icon.className="topology-work-wrench";icon.setAttribute("aria-hidden","true");const glyph=document.createElement("span");glyph.textContent="🔧";icon.append(glyph);button.append(icon);}
+   if(!icon){icon=makeMaintenanceWrenchBadge();button.append(icon);}
    const info=count+" component"+(count===1?"":"s")+" being worked on"+(emergency?" (includes emergency recovery)":"");
    icon.title=info;button.setAttribute("data-maintenance",info);
   }else{
