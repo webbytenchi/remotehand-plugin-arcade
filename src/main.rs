@@ -370,9 +370,17 @@ mod tests {
                 "Missing styled hover popover for {component}"
             );
         }
+        // Work-indicator overlays can sit between hardware controls and hover targets,
+        // provided they do not intercept pointer events or cover hover help regions.
+        let controls = source.find("<g id=\"hardwareControls\"></g>")
+            .expect("Hardware controls layer missing");
+        let wrenches = source.find("<g id=\"maintenanceWrenches\" pointer-events=\"none\"></g>")
+            .expect("Non-interactive maintenance wrench layer missing");
+        let hover_areas = source.find("<g id=\"hardwareHoverAreas\"></g>")
+            .expect("Hardware hover layer missing");
         assert!(
-            source.contains("<g id=\"hardwareControls\"></g><g id=\"hardwareHoverAreas\"></g>"),
-            "Hover areas must remain above dynamic hardware drawings"
+            controls < wrenches && wrenches < hover_areas,
+            "Hover areas must remain above all dynamic hardware overlays"
         );
     }
 
