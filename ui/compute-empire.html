@@ -244,7 +244,7 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 <g id="resetIngressDrops" role="button" tabindex="0" aria-label="Reset total dropped requests" style="cursor:pointer;pointer-events:all"><title>Reset lifetime dropped requests</title><rect x="120" y="214" width="19" height="19" rx="4" fill="#10384a" stroke="#4ac9db" pointer-events="all"/><text x="129.5" y="228" text-anchor="middle" fill="#8cf3ed" font-size="13" pointer-events="none">↻</text></g>
 </svg><div id="flowLegend" aria-label="Flow color legend"><span><i style="background:#45d9f3"></i>CPU requests</span><span><i style="background:#aa83f6"></i>GPU work</span><span><i style="background:#ffc04d"></i>Waiting</span><span><i style="background:#54f2ab"></i>Completed</span><span id="runStatus" role="status" aria-live="polite">Simulation starting…</span></div>
 </section></div>
-<section class="debug-traffic" id="debugTrafficSection" aria-label="Debug Traffic Controls" hidden><details id="debugTrafficPanel"><summary>⚙ DEBUG TRAFFIC CONTROL <span id="debugTrafficStatus">OFF • normal traffic</span></summary><div class="debug-fields"><label><input type="checkbox" id="debugTrafficEnabled"> Enable isolated traffic test</label><label>CPU requests/s <input id="debugCpuRate" type="number" min="0" max="10000" step="1" value="0"></label><label>GPU requests/s <input id="debugGpuRate" type="number" min="0" max="10000" step="1" value="0"></label><label>CPU BUSY hold (ms) <input id="debugCoreHold" type="number" min="0" max="5000" step="50" value="300"></label><button type="button" id="debugClearQueues">Clear test queues</button></div><div class="debug-fields"><button id="devCredits" type="button">Add $1,000,000 credits</button><button id="devContractRewards" type="button" title="Developer testing: increases lifetime contract rewards only">Add $100,000,000 contract rewards</button><button id="devSubtractContractRewards" type="button" title="Developer testing: subtract lifetime contract rewards and rearm the Singularity celebration">Subtract $100,000,000 contract rewards</button></div><div id="performanceMonitor" class="debug-dispatch-readout" aria-live="off"><strong>ANIMATION PERFORMANCE</strong><p id="perfFps">FPS: collecting…</p><p id="perfFrame">Frame: collecting…</p><p id="perfSim">Simulation: collecting…</p><p id="perfRender">Rendering: collecting…</p><p id="perfSave">Save: collecting…</p><p id="perfParticles">Particles: collecting…</p></div><div id="debugBoardDispatch" class="debug-dispatch-readout"><p id="debugCpuDispatch">Actual CPU dispatch/s by board: collecting…</p><p id="debugGpuDispatch">Actual GPU dispatch/s by board: collecting…</p></div><p>Debug mode replaces normal arrivals, defaults to 0 CPU / 0 GPU, and does not grant credits or advance contracts for generated requests. Traffic mode resets to OFF on reload; CPU BUSY hold is a separate visual-only setting that defaults to 300 ms on reload. Clearing queues requires confirmation and also clears pre-existing queued jobs.</p></details></section><div class="gameover-overlay" id="debugClearModal" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="debugClearTitle"><h2 id="debugClearTitle">Clear pending debug queues?</h2><p>This empties CPU, GPU and Hybrid waiting queues, including any requests that were waiting before Debug Mode. Active jobs, hardware and credits are unchanged.</p><div class="buttons"><button type="button" id="debugClearCancel">Cancel</button><button type="button" id="debugClearConfirm">Clear queues</button></div></div></div>
+<section class="debug-traffic" id="debugTrafficSection" aria-label="Debug Traffic Controls" hidden><details id="debugTrafficPanel"><summary>⚙ DEBUG TRAFFIC CONTROL <span id="debugTrafficStatus">OFF • normal traffic</span></summary><div class="debug-fields"><label><input type="checkbox" id="debugTrafficEnabled"> Enable isolated traffic test</label><label>CPU requests/s <input id="debugCpuRate" type="number" min="0" max="10000" step="1" value="0"></label><label>GPU requests/s <input id="debugGpuRate" type="number" min="0" max="10000" step="1" value="0"></label><label>CPU BUSY hold (ms) <input id="debugCoreHold" type="number" min="0" max="5000" step="50" value="300"></label><button type="button" id="debugClearQueues">Clear test queues</button></div><div class="debug-fields"><button id="devCredits" type="button">Add $1,000,000 credits</button><button id="devContractRewards" type="button" title="Developer testing: increases lifetime contract rewards only">Add $100,000,000 contract rewards</button><button id="devSubtractContractRewards" type="button" title="Developer testing: subtract lifetime contract rewards and rearm the Singularity celebration">Subtract $100,000,000 contract rewards</button></div><div id="performanceMonitor" class="debug-dispatch-readout" aria-live="off"><strong>ANIMATION PERFORMANCE</strong><p id="perfFps">FPS: collecting…</p><p id="perfFrame">Frame: collecting…</p><p id="perfSim">Simulation: collecting…</p><p id="perfRender">Rendering: collecting…</p><p id="perfSave">Save: collecting…</p><p id="perfParticles">Particles: collecting…</p><p id="perfStartup">Startup: collecting…</p></div><div id="debugBoardDispatch" class="debug-dispatch-readout"><p id="debugCpuDispatch">Actual CPU dispatch/s by board: collecting…</p><p id="debugGpuDispatch">Actual GPU dispatch/s by board: collecting…</p></div><p>Debug mode replaces normal arrivals, defaults to 0 CPU / 0 GPU, and does not grant credits or advance contracts for generated requests. Traffic mode resets to OFF on reload; CPU BUSY hold is a separate visual-only setting that defaults to 300 ms on reload. Clearing queues requires confirmation and also clears pre-existing queued jobs.</p></details></section><div class="gameover-overlay" id="debugClearModal" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="debugClearTitle"><h2 id="debugClearTitle">Clear pending debug queues?</h2><p>This empties CPU, GPU and Hybrid waiting queues, including any requests that were waiting before Debug Mode. Active jobs, hardware and credits are unchanged.</p><div class="buttons"><button type="button" id="debugClearCancel">Cancel</button><button type="button" id="debugClearConfirm">Clear queues</button></div></div></div>
 <div class="expansion">
 <div class="subsystem" id="ingressPanel" hidden>INGRESS <strong id="ingressStats">6 req/s</strong><p>Controls arrival throughput and visibly queues waiting requests.</p><button id="ingressBuy"></button></div>
 
@@ -371,7 +371,7 @@ function initializeManagement(x={}){
   employees:Array.isArray(x.maintenance?.employees)?x.maintenance.employees.filter(v=>["junior","engineer","expert"].includes(v)).slice(0,12):[],people:Array.isArray(x.maintenance?.people)?x.maintenance.people.slice(0,50):[],salespeople:Array.isArray(x.maintenance?.salespeople)?x.maintenance.salespeople.slice(0,50):[],candidates:Array.isArray(x.maintenance?.candidates)?x.maintenance.candidates.slice(0,20):[],salesClock:valid(x.maintenance?.salesClock,0,1e6),
   logs:Array.isArray(x.maintenance?.logs)?x.maintenance.logs.slice(-2000):[],
   expenses:valid(x.maintenance?.expenses,0,1e12),wages:valid(x.maintenance?.wages,0,1e12),
-  parts:valid(x.maintenance?.parts,0,1e12),preventiveJobs:{},emergencyJobs:{},emergencyRecovery:(x.maintenance?.emergencyRecovery&&typeof x.maintenance.emergencyRecovery==="object"&&!Array.isArray(x.maintenance.emergencyRecovery))?x.maintenance.emergencyRecovery:{},maintenanceCountArmed:(x.maintenance?.maintenanceCountArmed&&typeof x.maintenance.maintenanceCountArmed==="object"&&!Array.isArray(x.maintenance.maintenanceCountArmed))?x.maintenance.maintenanceCountArmed:{},expenseFraction:valid(x.maintenance?.expenseFraction,0,.9999),
+  parts:valid(x.maintenance?.parts,0,1e12),emergencyRecoveredTotal:Math.floor(valid(x.maintenance?.emergencyRecoveredTotal,0,1e9)),preventiveJobs:{},emergencyJobs:{},emergencyRecovery:(x.maintenance?.emergencyRecovery&&typeof x.maintenance.emergencyRecovery==="object"&&!Array.isArray(x.maintenance.emergencyRecovery))?x.maintenance.emergencyRecovery:{},maintenanceCountArmed:(x.maintenance?.maintenanceCountArmed&&typeof x.maintenance.maintenanceCountArmed==="object"&&!Array.isArray(x.maintenance.maintenanceCountArmed))?x.maintenance.maintenanceCountArmed:{},expenseFraction:valid(x.maintenance?.expenseFraction,0,.9999),
   incidentDelay:valid(x.maintenance?.incidentDelay,0,10000),incidentWorkerId:x.maintenance?.incidentWorkerId??null,workSoundElapsed:0,failedAttempts:Math.floor(valid(x.maintenance?.failedAttempts,0,1e9)),debtTimer:valid(x.maintenance?.debtTimer,0,10000),
   bankrupt:Boolean(x.maintenance?.bankrupt),
   playSeconds:valid(x.maintenance?.playSeconds,0,1e9),resignFraction:valid(x.maintenance?.resignFraction,0,1),roundSaved:Boolean(x.maintenance?.roundSaved),roundReport:x.maintenance?.roundReport||null
@@ -653,6 +653,7 @@ function recoverBrokenHardware(dt){
    if(spendCredits(fee,"parts")){
     setHealth(part.type,part.index,part.part,30);
     m.maintenanceCountArmed[part.key||job.key]=true;
+    m.emergencyRecoveredTotal=(m.emergencyRecoveredTotal||0)+1;
     if(!id.startsWith("legacy-"))worker.emergencyRecovered=(worker.emergencyRecovered||0)+1;
     recordEvent(worker.name+" recovered "+part.label+" to 30% ($"+fee+")");
     delete m.emergencyRecovery[id];
@@ -1014,13 +1015,13 @@ function offlineResume(x){
   $("welcomeDetail").textContent="Away "+Math.floor(elapsed/3600)+"h "+Math.floor(elapsed%3600/60)+"m "+elapsed%60+"s. Processed "+processed.toLocaleString()+" CPU requests and "+gpuDone.toLocaleString()+" GPU jobs, earned $"+(processed*CREDITS_PER_REQUEST*(1+s.contract*.1)+gpuDone*.75).toFixed(2)+". Pending CPU queue: "+s.queue.length.toLocaleString()+". Offline processing capped at 24 hours.";
   $("welcome").hidden=false;$("welcomeDismiss").focus();
 }
-const offlineSnapshot=()=>({credits:s.credits,completed:s.completed,gpuCompleted:s.gpuCompleted,contracts:s.contract,incidents:s.incidents});
+const offlineSnapshot=()=>({credits:s.credits,completed:s.completed,gpuCompleted:s.gpuCompleted,contracts:s.contract,incidents:s.incidents,recovered:s.maintenance?.emergencyRecoveredTotal||0});
 const welcomeDuration=seconds=>{const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=Math.floor(seconds%60);return h+"h "+m+"m "+sec+"s";};
 function showAwayReport(actual,processed,before){
  if(actual<5||s.paused||setupPending||!before)return;
  const money=s.credits-before.credits, cpu=s.completed-before.completed,gpu=s.gpuCompleted-before.gpuCompleted;
  $("welcomeTitle").textContent="Welcome Back, CEO!";
- $("welcomeDetail").textContent="Time away: "+welcomeDuration(actual)+". Simulated: "+welcomeDuration(processed)+" (24-hour maximum). "+(actual>processed?"Beyond cap, not processed: "+welcomeDuration(actual-processed)+". ":"")+"Net credits: "+(money>=0?"+":"")+"$"+money.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+". CPU requests: +"+Math.max(0,cpu).toLocaleString()+". GPU jobs: +"+Math.max(0,gpu).toLocaleString()+". Contracts completed: +"+Math.max(0,(Number(s.contract)||0)-(Number(before.contracts)||0)).toLocaleString()+". Incidents: +"+Math.max(0,s.incidents-before.incidents)+".";
+ $("welcomeDetail").textContent="Time away: "+welcomeDuration(actual)+". Simulated: "+welcomeDuration(processed)+" (24-hour maximum). "+(actual>processed?"Beyond cap, not processed: "+welcomeDuration(actual-processed)+". ":"")+"Net credits: "+(money>=0?"+":"")+"$"+money.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+". CPU requests: +"+Math.max(0,cpu).toLocaleString()+". GPU jobs: +"+Math.max(0,gpu).toLocaleString()+". Contracts completed: +"+Math.max(0,(Number(s.contract)||0)-(Number(before.contracts)||0)).toLocaleString()+". Incidents: +"+Math.max(0,s.incidents-before.incidents)+". Emergency hardware recoveries: +"+Math.max(0,(s.maintenance?.emergencyRecoveredTotal||0)-(before.recovered||0)).toLocaleString()+".";
  $("welcome").hidden=false;
 }
 // Fast offline accounting uses bounded time slices instead of materializing every request.
@@ -1031,8 +1032,35 @@ function offlineStep(dt){
  const cpuShare=(mix[0]+mix[2])/100,gpuShare=(mix[1]+mix[2])/100;
  const cpuArrivals=arrivalRate*cpuShare*dt,gpuArrivals=arrivalRate*gpuShare*dt;
  // Approximate processing capacity while keeping outstanding queues bounded.
- const cpuRate=s.coreBoards.reduce((sum,b,i)=>sum+(coreEnabled(i)?Math.max(0,rackPowerFactor(rackForBoard(b))*healthRate(s.maintenance.cores[i]))/Math.max(.01,boardDuration(b)):0),0);
- const gpuRate=Array.from({length:gpuTotal()},(_,i)=>gpuOperational(i)?Math.max(.1,healthRate(s.maintenance.boards[gpuOwner(i)].gpu))/gpuJobSeconds():0).reduce((a,b)=>a+b,0);
+ // Snapshot rack scheduling once per offline slice. coreEnabled()/gpuEnabled()
+ // otherwise resort the same rack for EACH individual processor.
+ const coresByRack=Array.from({length:s.racks},()=>[]);
+ for(let i=0;i<s.cores;i++)coresByRack[rackForBoard(coreBoard(i))].push(i);
+ const enabledCores=new Uint8Array(s.cores);
+ const cpuReseats=new Set(activeIncidents().filter(v=>v.type==="cpuReseat").map(v=>v.target));
+ for(let rack=0;rack<s.racks;rack++){
+  const indices=coresByRack[rack].sort((a,b)=>coreSlot(a)-coreSlot(b)||coreBoard(a)-coreBoard(b));
+  const allowed=Math.max(0,Math.min(indices.length,Math.round(indices.length*rackThermalFactor(rack))));
+  for(let j=0;j<allowed;j++)if(!cpuReseats.has(indices[j]))enabledCores[indices[j]]=1;
+ }
+ const gpuByRack=Array.from({length:s.racks},()=>[]);
+ const gpuBoards=[],gpuLocals=[];
+ for(let b=0,g=0;b<s.boards;b++)for(let local=0;local<s.boardHardware[b].gpu;local++,g++){
+  gpuBoards[g]=b;gpuLocals[g]=local;gpuByRack[rackForBoard(b)].push(g);
+ }
+ const enabledGpus=new Uint8Array(gpuBoards.length);
+ const gpuReseats=new Set(activeIncidents().filter(v=>v.type==="gpuReseat").map(v=>v.target));
+ for(let rack=0;rack<s.racks;rack++){
+  const indices=gpuByRack[rack].sort((a,b)=>gpuLocals[a]-gpuLocals[b]||gpuBoards[a]-gpuBoards[b]);
+  const allowed=Math.max(0,Math.min(indices.length,Math.round(indices.length*rackThermalFactor(rack))));
+  const powered=rackPowerFactor(rack)>0;
+  for(let j=0;j<allowed;j++){
+   const g=indices[j],b=gpuBoards[g];
+   if(powered&&!gpuReseats.has(g)&&healthRate(s.maintenance?.boards[b]?.gpu??100)>0)enabledGpus[g]=1;
+  }
+ }
+ const cpuRate=s.coreBoards.reduce((sum,b,i)=>sum+(enabledCores[i]?Math.max(0,rackPowerFactor(rackForBoard(b))*healthRate(s.maintenance.cores[i]))/Math.max(.01,boardDuration(b)):0),0);
+ const gpuRate=enabledGpus.reduce((sum,enabled,i)=>sum+(enabled?Math.max(.1,healthRate(s.maintenance.boards[gpuBoards[i]].gpu))/gpuJobSeconds():0),0);
  const totalCpu=Math.min(cpuArrivals+s.queue.length,Math.max(0,cpuRate*dt));
  const totalGpu=Math.min(gpuArrivals+s.gpuQueue.length,Math.max(0,gpuRate*dt));
  const cpuBacklog=Math.min(10000,Math.max(0,Math.round(s.queue.length+cpuArrivals-totalCpu)));
@@ -1058,7 +1086,7 @@ function offlineStep(dt){
  const cpuUtil=cpuRate>0?Math.min(1,totalCpu/Math.max(1e-9,cpuRate*dt)):0;
  const gpuUtil=gpuRate>0?Math.min(1,totalGpu/Math.max(1e-9,gpuRate*dt)):0;
  for(let i=0;i<s.cores;i++){
-  if(!coreEnabled(i))continue;
+  if(!enabledCores[i])continue;
   const rack=rackForBoard(coreBoard(i));
   setHealth("core",i,"cpu",m.cores[i]-wear*cpuUtil*(s.rackHardware[rack].heat>80?3:1));
  }
@@ -1096,15 +1124,18 @@ function replayAwayTime(seconds){
  try{
   // Use live semantics for short gaps; aggregate long absences in at most 2,880 slices.
   let remaining=elapsed;
-  if(elapsed<=30){while(remaining>.00001){const dt=Math.min(remaining,.1);step(dt);remaining-=dt;}}
-  else {while(remaining>.00001){const dt=Math.min(remaining,30);offlineStep(dt);remaining-=dt;if(s.paused||s.maintenance?.bankrupt)break;}}
+  if(elapsed<=30){while(remaining>.00001){const dt=Math.min(remaining,.1);step(dt);remaining-=dt;if(!startupProfile.readyMs)startupProfile.offlineSteps++;}}
+  else {while(remaining>.00001){const dt=Math.min(remaining,30);offlineStep(dt);remaining-=dt;if(!startupProfile.readyMs)startupProfile.offlineSteps++;if(s.paused||s.maintenance?.bankrupt)break;}}
 
  }finally{catchingUp=previousCatchup;}
  return elapsed;
 }
+const startupProfile={begin:performance.now(),parseMs:0,restoreMs:0,offlineMs:0,saveMs:0,firstRenderMs:0,readyMs:0,offlineSteps:0};
 function load(){
   try{
+    const parseStart=performance.now();
     const x=JSON.parse(localStorage.getItem(KEY)||"null");
+    startupProfile.parseMs=performance.now()-parseStart;
     if(x&&x.version===1){
       companyReady=true;s.ceoName=typeof x.ceoName==="string"?x.ceoName.trim().slice(0,32):"";s.companyName=typeof x.companyName==="string"&&x.companyName.trim()?x.companyName.trim().slice(0,48):"Legacy Empire";s.difficulty=DIFFICULTIES[x.difficulty]?x.difficulty:"legacy";
       s.credits=typeof x.credits==="number"&&Number.isFinite(x.credits)?Math.max(-1e12,Math.min(x.credits,1e12)):0;
@@ -1148,15 +1179,18 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
       for(const key of Object.keys(RESEARCH_PATHS))if(!Number.isInteger(s.researchUnlocks[key]))s.researchUnlocks[key]=0;
       initializeManagement(x);reconcileHardwareHealth();s.researchActive=validResearchJob(x.researchActive)?{...x.researchActive}:null;s.researchParallel=Array.isArray(x.researchParallel)?x.researchParallel.filter(validResearchJob).slice(0,2):[];s.researchQueue=Array.isArray(x.researchQueue)?x.researchQueue.filter(validResearchJob).slice(0,5):[];startWaitingResearch();s.researchNotice=Math.floor(valid(x.researchNotice,0,999));s.paused=!!x.paused;
       normalizeIncidentTarget();
+      startupProfile.restoreMs=performance.now()-startupProfile.begin-startupProfile.parseMs;
       // Recreated plugin iframes restore the last saved empire. Replay elapsed
       // time through the normal simulation, including active contracts.
       if(typeof x.savedAt==="number"&&!s.paused&&!s.maintenance?.bankrupt){
         const actual=Math.max(0,(Date.now()-x.savedAt)/1000),before=offlineSnapshot();
+        const offlineStart=performance.now();
         const simulated=replayAwayTime(actual);
+        startupProfile.offlineMs=performance.now()-offlineStart;
         showAwayReport(actual,simulated,before);
       }
       normalizeIncidentTarget();
-      save();
+      const saveStart=performance.now();save();startupProfile.saveMs=performance.now()-saveStart;
     }
   }catch(e){console.warn("Save restore unavailable",e);}
 }
@@ -1966,7 +2000,14 @@ function loop(t){
     showAwayReport(report.actual,Math.min(MAX_OFFLINE_SECONDS,report.actual),report.before);
   }
   last=t;
-  const renderStarted=performance.now();if(!document.hidden)render();const renderCost=performance.now()-renderStarted;perfStats.renderMs+=renderCost;perfStats.maxRender=Math.max(perfStats.maxRender,renderCost);perfStats.frames++;updatePerfMonitor(performance.now());
+  const renderStarted=performance.now();if(!document.hidden)render();const renderCost=performance.now()-renderStarted;perfStats.renderMs+=renderCost;perfStats.maxRender=Math.max(perfStats.maxRender,renderCost);perfStats.frames++;
+  if(!startupProfile.readyMs&&!document.hidden){
+   startupProfile.firstRenderMs=renderCost;startupProfile.readyMs=performance.now()-startupProfile.begin;
+   const fmt=n=>Number(n||0).toFixed(1);
+   $("perfStartup").textContent="Startup: "+fmt(startupProfile.readyMs)+" ms total • parse "+fmt(startupProfile.parseMs)+" ms • restore "+fmt(startupProfile.restoreMs)+" ms • offline "+fmt(startupProfile.offlineMs)+" ms ("+startupProfile.offlineSteps+" slices) • save "+fmt(startupProfile.saveMs)+" ms • first render "+fmt(startupProfile.firstRenderMs)+" ms";
+   console.info("[Compute Empire] startup profile", {...startupProfile});
+  }
+  updatePerfMonitor(performance.now());
  }catch(error){
   catchingUp=false;
   console.error("Compute Empire frame error:",error);
