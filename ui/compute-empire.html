@@ -608,33 +608,37 @@ function preventiveMaintenance(dt){
  if(!m||m.bankrupt||dt<=0)return;
  m.preventiveJobs={};
  const workers=[...m.employees.map((level,i)=>({...staffTypes[level],level,id:"legacy-"+i,name:staffTypes[level].name+" (legacy)"})),...m.people];
- const busy=new Set(activeIncidents().map(v=>String(v.workerId)).filter(Boolean));
+ if(!workers.length)return;
+ // One scan/sort per tick; never rescan and resort the hardware for each worker.
  const parts=[];
+ const offer=(type,index,part,base,label)=>{
+  const health=ownHealth(type,index,part);
+  if(health>0&&health<70)parts.push({type,index,part,base,label,health});
+ };
  for(let r=0;r<s.racks;r++){
-  if(s.rackHardware[r]?.power>0)parts.push({type:"rack",index:r,part:"power",base:90,label:"Rack "+(r+1)+" PSU"});
-  if(s.rackHardware[r]?.cooling>0)parts.push({type:"rack",index:r,part:"cooling",base:40,label:"Rack "+(r+1)+" Cooling"});
+  if(s.rackHardware[r]?.power>0)offer("rack",r,"power",90,"Rack "+(r+1)+" PSU");
+  if(s.rackHardware[r]?.cooling>0)offer("rack",r,"cooling",40,"Rack "+(r+1)+" Cooling");
  }
  for(let b=0;b<s.boards;b++){
-  if(s.boardHardware[b]?.ram>0)parts.push({type:"board",index:b,part:"ram",base:35,label:"Board "+(b+1)+" RAM"});
-  if(s.boardHardware[b]?.gpu>0)parts.push({type:"board",index:b,part:"gpu",base:75,label:"Board "+(b+1)+" GPU"});
+  if(s.boardHardware[b]?.ram>0)offer("board",b,"ram",35,"Board "+(b+1)+" RAM");
+  if(s.boardHardware[b]?.gpu>0)offer("board",b,"gpu",75,"Board "+(b+1)+" GPU");
  }
- for(let i=0;i<s.cores;i++)parts.push({type:"core",index:i,part:"cpu",base:30,label:"CPU "+(i+1)});
- const assigned=new Set();
+ for(let i=0;i<s.cores;i++)offer("core",i,"cpu",30,"CPU "+(i+1));
+ if(!parts.length)return;
+ parts.sort((a,b)=>a.health-b.health);
+ const busy=new Set(activeIncidents().map(v=>String(v.workerId)).filter(Boolean));
+ let nextPart=0;
  for(const worker of workers){
   if(busy.has(String(worker.id)))continue;
-  const available=parts.filter(p=>!assigned.has(p.type+":"+p.index+":"+p.part)&&ownHealth(p.type,p.index,p.part)>0&&ownHealth(p.type,p.index,p.part)<70);
-  if(!available.length)break;
-  available.sort((a,b)=>ownHealth(a.type,a.index,a.part)-ownHealth(b.type,b.index,b.part));
-  const part=available[0],key=part.type+":"+part.index+":"+part.part;
-  assigned.add(key);
+  const part=parts[nextPart++];
+  if(!part)break;
   const speed=worker.level==="expert"?.18:worker.level==="engineer"?.10:.055;
-  const current=ownHealth(part.type,part.index,part.part),gain=Math.min(70-current,speed*dt);
-  const fee=gain*part.base/100;
+  const gain=Math.min(70-part.health,speed*dt),fee=gain*part.base/100;
   if(gain<=0||s.credits<fee)continue;
   s.credits-=fee;m.parts+=fee;m.expenses+=fee;
-  setHealth(part.type,part.index,part.part,current+gain);
+  setHealth(part.type,part.index,part.part,part.health+gain);
   m.preventiveJobs[String(worker.id)]=part.label;
-  if(current+gain>=70-1e-8&&!String(worker.id).startsWith("legacy-"))
+  if(part.health+gain>=70-1e-8&&!String(worker.id).startsWith("legacy-"))
    worker.maintenanceCompleted=(worker.maintenanceCompleted||0)+1;
  }
 }
