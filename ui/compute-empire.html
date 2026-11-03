@@ -543,9 +543,15 @@ function sellPart(p,confirmed=false){if(s.maintenance.bankrupt)return;
  s.credits+=value;recordEvent(broken?"Player removed BROKEN "+p.name:"Player sold "+p.name+" for $"+value);managementRefreshAt=-1;schematicRefresh=-1;navigationSignature="";save();render();
 }
 // Sales admission uses live CPU, GPU, RAM, ingress, thermal and power capacity.
-function contractAdmission(offer){
+// Sales may take risky contracts, but only while at least one powered processing path works.
+function dataCenterOperational(){
+ if(gpuCapacity()>0)return true;
+ return s.coreBoards.some((b,i)=>rackPowerFactor(rackForBoard(b))>0&&boardRamRate(b)>0&&healthRate(s.maintenance?.cores?.[i]??0)>0&&coreEnabled(i));
+}
+function contractAdmission(offer,forSales=false){
  if(s.maintenance?.bankrupt)return {ok:false,reason:"Company bankrupt"};
  if(s.activeContracts.length>=researchLimit("contractsCapacity"))return {ok:false,reason:"Contract slots full"};
+ if(forSales)return dataCenterOperational()?{ok:true,reason:"Data center operational (SLA risk accepted)"}:{ok:false,reason:"Data center offline"};
  const demand=incomingDemand()+contractDemand(offer);
  const headroom=Math.max(0,1-Math.min(contractSla(offer),...s.activeContracts.map(contractSla))/100);
  const ingress=ingressCapacity()*(incidentOfType("network")?.5:1);
@@ -567,8 +573,8 @@ function operateManagement(dt){
   const delay=Math.max(1,Number(seller.salesDelay)||120);
   seller.prospectElapsed=Math.min(delay,(seller.prospectElapsed||0)+dt);
   if(seller.prospectElapsed<delay)continue;
-  // Account for live hardware bottlenecks, not just ingress and SLA.
-  if(availableOffers===null)availableOffers=s.contractOffers.filter(c=>contractAdmission(c).ok).sort((a,b)=>b.reward-a.reward);
+  // Sell the highest-paying available offer while the data center is online; capacity affects delivery risk, not sales eligibility.
+  if(availableOffers===null)availableOffers=s.contractOffers.filter(c=>contractAdmission(c,true).ok).sort((a,b)=>b.reward-a.reward);
   if(!availableOffers.length)continue; // Ready, but capacity/market prevents a deal.
   const offer=availableOffers[0];
   acceptContract(offer.id,seller);
@@ -1384,7 +1390,7 @@ function newOffer(preferredTier){
 }
 function replenishOffers(){while(s.contractOffers.length<3){const hasStarter=s.contractOffers.some(c=>c.tier===3);s.contractOffers.push(newOffer(hasStarter?undefined:3));}}
 function contractProgress(){const c=s.activeContract;if(!c)return {target:1,done:0,complete:false,percent:0};const target=c.cpu+c.gpu,done=Math.min(c.cpu,c.cpuDone)+Math.min(c.gpu,c.gpuDone);return {target,done,complete:done>=target,percent:Math.round(done/target*100)};}
-function acceptContract(id,seller=null){const index=s.contractOffers.findIndex(c=>String(c.id)===String(id));if(index<0||!contractAdmission(s.contractOffers[index]).ok)return;const contract=normalizeOffer(s.contractOffers.splice(index,1)[0]);contract.received=0;contract.dropped=0;contract.ingressDropped=0;contract.processingDropped=0;contract.securedById=seller?.id??null;contract.securedByName=seller?.name||"Player";s.activeContracts.push(contract);s.activeContract=s.activeContracts[0];if(seller){seller.contractsSecured=(seller.contractsSecured||0)+1;recordEvent(seller.name+" secured "+contract.name+" ("+(CONTRACT_TIERS[contract.tier]?.name||"CONTRACT")+", reward $"+contract.reward+")");}else recordEvent("Player accepted "+contract.name);replenishOffers();if(!$("contractsModal").hidden)renderContractOffers();audioPlay("upgrade");if(!catchingUp){save();render();}}
+function acceptContract(id,seller=null){const index=s.contractOffers.findIndex(c=>String(c.id)===String(id));if(index<0||!contractAdmission(s.contractOffers[index],!!seller).ok)return;const contract=normalizeOffer(s.contractOffers.splice(index,1)[0]);contract.received=0;contract.dropped=0;contract.ingressDropped=0;contract.processingDropped=0;contract.securedById=seller?.id??null;contract.securedByName=seller?.name||"Player";s.activeContracts.push(contract);s.activeContract=s.activeContracts[0];if(seller){seller.contractsSecured=(seller.contractsSecured||0)+1;recordEvent(seller.name+" secured "+contract.name+" ("+(CONTRACT_TIERS[contract.tier]?.name||"CONTRACT")+", reward $"+contract.reward+")");}else recordEvent("Player accepted "+contract.name);replenishOffers();if(!$("contractsModal").hidden)renderContractOffers();audioPlay("upgrade");if(!catchingUp){save();render();}}
 function cancelContractBacklog(id){const same=j=>j&&typeof j==="object"&&j.contractId!=null&&String(j.contractId)===String(id);let removed=0;for(const key of ["queue","gpuQueue","hybridQueue"]){const before=s[key].length;s[key]=s[key].filter(j=>!same(j));removed+=before-s[key].length;}return removed;}
 function finishContract(status,contract){const c=contract||s.activeContract;if(!c)return;s.lastContractResult={status,contract:{...c},rewardPaid:status==="completed"?c.reward:0};if(status==="completed"){s.credits+=c.reward;s.contract++;s.victoryRewards=(s.victoryRewards||0)+c.reward;if(c.tier>=5)s.victoryHighTier=(s.victoryHighTier||0)+1;if(c.tier===8)s.victoryPlanetary=true;const seller=s.maintenance?.salespeople.find(p=>c.securedById!=null&&String(p.id)===String(c.securedById));if(seller){seller.creditsContributed=(seller.creditsContributed||0)+c.reward;seller.contractsCompleted=(seller.contractsCompleted||0)+1;}recordEvent("Completed "+c.name+" contract ($"+c.reward+" paid automatically; secured by "+(c.securedByName||"Unknown")+")");audioPlay("contract");}else{s.failedContracts=(s.failedContracts||0)+1;const seller=s.maintenance?.salespeople.find(p=>c.securedById!=null&&String(p.id)===String(c.securedById));if(seller)seller.contractsFailed=(seller.contractsFailed||0)+1;const purged=cancelContractBacklog(c.id);recordEvent("FAILED "+c.name+" SLA: "+(100*c.dropped/Math.max(1,c.received)).toFixed(1)+"% drops > "+contractSla(c)+"% allowed (ingress "+Math.floor(c.ingressDropped??c.dropped)+", processing "+Math.floor(c.processingDropped||0)+"); cleared "+purged+" pending jobs; no reward");audioPlay("contractFail");}s.activeContracts=s.activeContracts.filter(v=>String(v.id)!==String(c.id));s.activeContract=s.activeContracts[0]||null;replenishOffers();if(!catchingUp&&!$("contractsModal").hidden)renderContractOffers();if(!catchingUp)save();}
 function contractTraffic(dt){if(debugTraffic.enabled)return;const demand=incomingDemand(),drop=ingressDroppedRate();for(const c of [...s.activeContracts]){const rate=contractDemand(c);c.received+=rate*dt;const ingressLoss=drop*rate/Math.max(1,demand)*dt;c.dropped+=ingressLoss;c.ingressDropped=(c.ingressDropped||0)+ingressLoss;if(c.received>=100&&c.dropped/c.received*100>contractSla(c))finishContract("failed",c);}}
