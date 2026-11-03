@@ -133,7 +133,8 @@ main{max-width:1740px;margin:0 auto;padding:10px 12px 14px}
 body,body *{user-select:none;-webkit-user-select:none}
 input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-select:text!important}
 @media(max-width:680px){.rack-sidebar{height:auto;min-height:0;max-height:42vh}}
-#openVictoryGoals{position:relative}#victoryGoalBadge{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 4px;background:#ffcf53;color:#20210d;border-radius:11px;font:700 12px/18px system-ui,sans-serif;box-shadow:0 0 8px #ffcc66;z-index:3}#victoryGoalBadge[hidden]{display:none!important}#openVictoryGoals.victory-unread{border-color:#ffd16d;box-shadow:0 0 9px #ffd16d66}\n</style></head><body>
+#openVictoryGoals{position:relative}#victoryGoalBadge{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 4px;background:#ffcf53;color:#20210d;border-radius:11px;font:700 12px/18px system-ui,sans-serif;box-shadow:0 0 8px #ffcc66;z-index:3}#victoryGoalBadge[hidden]{display:none!important}#openVictoryGoals.victory-unread{border-color:#ffd16d;box-shadow:0 0 9px #ffd16d66}\n.maintenance-wrench-mark{pointer-events:none}.maintenance-wrench-mark text{font-family:Arial,sans-serif;font-size:16px;paint-order:stroke;stroke:#082632;stroke-width:2px;animation:wrench-work 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes wrench-work{0%,100%{transform:rotate(-13deg) translateY(0);opacity:.85}50%{transform:rotate(12deg) translateY(-2px);opacity:1}}@media(prefers-reduced-motion:reduce){.maintenance-wrench-mark text{animation:none}}
+</style></head><body>
 
 <main>
 <div id="welcome" class="welcome-overlay" hidden><div class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeDetail"><h2 id="welcomeTitle">Welcome back, Operator!</h2><p id="welcomeDetail"></p><button id="welcomeDismiss" type="button">Continue</button></div></div>
@@ -217,7 +218,7 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
  <text x="874" y="370" text-anchor="middle" fill="#9bbdcb" font-size="14">GPU SLOT</text>
  <text x="874" y="396" text-anchor="middle" fill="#7295a6" font-size="12">NOT INSTALLED</text>
 </g>
-<g id="workloadWidget"><rect x="18" y="43" width="274" height="57" rx="6" fill="#0a2b3b" stroke="#307d90"/><text id="workloadTitleLabel" x="30" y="60" fill="#a1e9ee" font-size="12">INCOMING WORKLOAD MIX</text><text id="workloadMixLabel" x="30" y="76" fill="#8dd6ea" font-size="11">CPU 50% • GPU 35% • Hybrid 15%</text><rect x="30" y="84" width="250" height="8" rx="4" fill="#173b4b"/><g id="workloadBoardSegments"><rect id="workloadCPUBar" x="30" y="84" width="125" height="8" rx="3" fill="#2bbbd3"/><rect id="workloadGPUBar" x="155" y="84" width="87.5" height="8" fill="#9f87ed"/><rect id="workloadHybridBar" x="242.5" y="84" width="37.5" height="8" rx="3" fill="#41c99a"/></g><rect id="workloadOpenArea" x="18" y="43" width="274" height="57" rx="6" fill="transparent" role="button" tabindex="0" aria-label="Open workload scheduling settings"/></g><g id="hardwareControls"></g><g id="hardwareHoverAreas"></g>
+<g id="workloadWidget"><rect x="18" y="43" width="274" height="57" rx="6" fill="#0a2b3b" stroke="#307d90"/><text id="workloadTitleLabel" x="30" y="60" fill="#a1e9ee" font-size="12">INCOMING WORKLOAD MIX</text><text id="workloadMixLabel" x="30" y="76" fill="#8dd6ea" font-size="11">CPU 50% • GPU 35% • Hybrid 15%</text><rect x="30" y="84" width="250" height="8" rx="4" fill="#173b4b"/><g id="workloadBoardSegments"><rect id="workloadCPUBar" x="30" y="84" width="125" height="8" rx="3" fill="#2bbbd3"/><rect id="workloadGPUBar" x="155" y="84" width="87.5" height="8" fill="#9f87ed"/><rect id="workloadHybridBar" x="242.5" y="84" width="37.5" height="8" rx="3" fill="#41c99a"/></g><rect id="workloadOpenArea" x="18" y="43" width="274" height="57" rx="6" fill="transparent" role="button" tabindex="0" aria-label="Open workload scheduling settings"/></g><g id="hardwareControls"></g><g id="maintenanceWrenches" pointer-events="none"></g><g id="hardwareHoverAreas"></g>
 <!-- Top-layer transparent hit areas keep hover descriptions reachable above live SVG text. -->
 
 
@@ -372,7 +373,7 @@ function initializeManagement(x={}){
   employees:Array.isArray(x.maintenance?.employees)?x.maintenance.employees.filter(v=>["junior","engineer","expert"].includes(v)).slice(0,12):[],people:Array.isArray(x.maintenance?.people)?x.maintenance.people.slice(0,50):[],salespeople:Array.isArray(x.maintenance?.salespeople)?x.maintenance.salespeople.slice(0,50):[],candidates:Array.isArray(x.maintenance?.candidates)?x.maintenance.candidates.slice(0,20):[],salesClock:valid(x.maintenance?.salesClock,0,1e6),
   logs:Array.isArray(x.maintenance?.logs)?x.maintenance.logs.slice(-2000):[],
   expenses:valid(x.maintenance?.expenses,0,1e12),wages:valid(x.maintenance?.wages,0,1e12),
-  parts:valid(x.maintenance?.parts,0,1e12),emergencyRecoveredTotal:Math.floor(valid(x.maintenance?.emergencyRecoveredTotal,0,1e9)),preventiveJobs:{},emergencyJobs:{},emergencyRecovery:(x.maintenance?.emergencyRecovery&&typeof x.maintenance.emergencyRecovery==="object"&&!Array.isArray(x.maintenance.emergencyRecovery))?x.maintenance.emergencyRecovery:{},maintenanceCountArmed:(x.maintenance?.maintenanceCountArmed&&typeof x.maintenance.maintenanceCountArmed==="object"&&!Array.isArray(x.maintenance.maintenanceCountArmed))?x.maintenance.maintenanceCountArmed:{},expenseFraction:valid(x.maintenance?.expenseFraction,0,.9999),
+  parts:valid(x.maintenance?.parts,0,1e12),emergencyRecoveredTotal:Math.floor(valid(x.maintenance?.emergencyRecoveredTotal,0,1e9)),preventiveJobs:{},preventiveAssignments:(x.maintenance?.preventiveAssignments&&typeof x.maintenance.preventiveAssignments==='object'&&!Array.isArray(x.maintenance.preventiveAssignments))?x.maintenance.preventiveAssignments:{},emergencyJobs:{},emergencyRecovery:(x.maintenance?.emergencyRecovery&&typeof x.maintenance.emergencyRecovery==="object"&&!Array.isArray(x.maintenance.emergencyRecovery))?x.maintenance.emergencyRecovery:{},maintenanceCountArmed:(x.maintenance?.maintenanceCountArmed&&typeof x.maintenance.maintenanceCountArmed==="object"&&!Array.isArray(x.maintenance.maintenanceCountArmed))?x.maintenance.maintenanceCountArmed:{},expenseFraction:valid(x.maintenance?.expenseFraction,0,.9999),
   incidentDelay:valid(x.maintenance?.incidentDelay,0,10000),incidentWorkerId:x.maintenance?.incidentWorkerId??null,workSoundElapsed:0,failedAttempts:Math.floor(valid(x.maintenance?.failedAttempts,0,1e9)),debtTimer:valid(x.maintenance?.debtTimer,0,10000),
   bankrupt:Boolean(x.maintenance?.bankrupt),
   playSeconds:valid(x.maintenance?.playSeconds,0,1e9),resignFraction:valid(x.maintenance?.resignFraction,0,1),roundSaved:Boolean(x.maintenance?.roundSaved),roundReport:x.maintenance?.roundReport||null
@@ -668,20 +669,17 @@ function preventiveMaintenance(dt){
  const m=s.maintenance;
  if(!m||m.bankrupt||dt<=0)return;
  m.preventiveJobs={};
- const workers=[...m.employees.map((level,i)=>({...staffTypes[level],level,id:"legacy-"+i,name:staffTypes[level].name+" (legacy)"})),...m.people];
+ if(!m.preventiveAssignments||typeof m.preventiveAssignments!=="object")m.preventiveAssignments={};
  if(!m.maintenanceCountArmed)m.maintenanceCountArmed={};
- if(!workers.length)return;
- const ceiling=researchLimit("maintenanceProtocols");
- const countThreshold=ceiling-10;
- // One scan/sort per tick; never rescan and resort the hardware for each worker.
- const parts=[];
+ const workers=[...m.employees.map((level,i)=>({...staffTypes[level],level,id:"legacy-"+i,name:staffTypes[level].name+" (legacy)"})),...m.people];
+ const ceiling=researchLimit("maintenanceProtocols"),countThreshold=ceiling-10;
+ const parts=new Map();
  const offer=(type,index,part,base,label)=>{
   const health=ownHealth(type,index,part);
   if(health>0&&health<ceiling){
    const key=type+":"+index+":"+part;
-   // A meaningful cycle begins at least 10 points below the researched ceiling.
    if(health<=countThreshold)m.maintenanceCountArmed[key]=true;
-   parts.push({type,index,part,base,label,health,key});
+   parts.set(key,{type,index,part,base,label,key,health});
   }
  };
  for(let r=0;r<s.racks;r++){
@@ -693,25 +691,74 @@ function preventiveMaintenance(dt){
   if(s.boardHardware[b]?.gpu>0)offer("board",b,"gpu",75,"Board "+(b+1)+" GPU");
  }
  for(let i=0;i<s.cores;i++)offer("core",i,"cpu",30,"CPU "+(i+1));
- if(!parts.length)return;
- parts.sort((a,b)=>a.health-b.health);
+ const activeIds=new Set(workers.map(w=>String(w.id))),claimed=new Set();
+ for(const [id,key] of Object.entries(m.preventiveAssignments)){
+  if(!activeIds.has(id)||!parts.has(key)||claimed.has(key)){delete m.preventiveAssignments[id];continue;}
+  claimed.add(key);
+ }
+ const unassigned=[...parts.values()].filter(p=>!claimed.has(p.key)).sort((a,b)=>a.health-b.health);
  const busy=new Set(activeIncidents().map(v=>String(v.workerId)).filter(Boolean));
  for(const id of Object.keys(m.emergencyJobs||{}))busy.add(String(id));
- let nextPart=0;
+ let next=0;
  for(const worker of workers){
-  if(busy.has(String(worker.id)))continue;
-  const part=parts[nextPart++];
-  if(!part)break;
+  const id=String(worker.id);
+  if(busy.has(id))continue;
+  let key=m.preventiveAssignments[id];
+  if(!key&&next<unassigned.length){key=unassigned[next++].key;m.preventiveAssignments[id]=key;}
+  if(!key)continue;
+  const part=parts.get(key);
+  if(!part){delete m.preventiveAssignments[id];continue;}
   const speed=worker.level==="expert"?.18:worker.level==="engineer"?.10:.055;
   const gain=Math.min(ceiling-part.health,speed*dt),fee=gain*part.base/100;
   if(gain<=0||s.credits<fee)continue;
   s.credits-=fee;m.parts+=fee;m.expenses+=fee;
-  setHealth(part.type,part.index,part.part,part.health+gain);
-  m.preventiveJobs[String(worker.id)]=part.label;
-  if(part.health+gain>=ceiling-1e-8&&m.maintenanceCountArmed[part.key]){
-   m.maintenanceCountArmed[part.key]=false;
-   if(!String(worker.id).startsWith("legacy-"))worker.maintenanceCompleted=(worker.maintenanceCompleted||0)+1;
+  const updated=Math.min(ceiling,part.health+gain);
+  setHealth(part.type,part.index,part.part,updated);
+  m.preventiveJobs[id]={key,label:part.label,worker:worker.name,health:updated,ceiling};
+  if(updated>=ceiling-1e-8){
+   delete m.preventiveAssignments[id];
+   if(m.maintenanceCountArmed[key]){
+    m.maintenanceCountArmed[key]=false;
+    if(!id.startsWith("legacy-"))worker.maintenanceCompleted=(worker.maintenanceCompleted||0)+1;
+   }
   }
+ }
+}
+let wrenchSignature="";
+function renderMaintenanceWrenches(){
+ const layer=$("maintenanceWrenches"),m=s.maintenance;
+ if(!layer||!m)return;
+ const marks=new Map(),b=selectedBoard,r=selectedRack;
+ const add=(key,worker,kind)=>{
+  const [type,index,part]=key.split(":"),i=Number(index);
+  if(!Number.isInteger(i))return;
+  let x,y;
+  if(type==="core"){
+   if(s.coreBoards[i]!==b||rackForBoard(b)!==r)return;
+   const pos=corePosition(coreSlot(i));x=pos.x-6;y=pos.y-(compactCores()?6:17);
+  }else if(type==="board"){
+   if(i!==b||rackForBoard(b)!==r)return;
+   if(part==="ram"){x=168;y=249;}else if(part==="gpu"){x=786;y=320;}else return;
+  }else if(type==="rack"){
+   if(i!==r)return;
+   if(part==="power"){x=12;y=390;}else if(part==="cooling"){x=719;y=99;}else return;
+  }else return;
+  if(!marks.has(key))marks.set(key,{x,y,worker,kind,key});
+ };
+ for(const [id,job] of Object.entries(m.preventiveJobs||{}))if(job?.key)add(job.key,job.worker||id,"Maintenance");
+ for(const [id,job] of Object.entries(m.emergencyJobs||{})){
+  const key=m.emergencyRecovery?.[id]?.key;
+  if(key&&!job.waiting)add(key,id,"Emergency recovery");
+ }
+ const list=[...marks.values()],signature=b+":"+r+"|"+list.map(v=>v.key+":"+v.kind).join("|");
+ if(signature===wrenchSignature)return;
+ wrenchSignature=signature;layer.replaceChildren();
+ for(const mark of list){
+  const group=node("g",{"class":"maintenance-wrench-mark",transform:"translate("+mark.x+" "+mark.y+")"});
+  group.append(node("circle",{cx:8,cy:8,r:10,fill:"#123c45",stroke:"#55e7d4","stroke-width":1.2}));
+  group.append(node("text",{x:0,y:14,fill:"#bcffde"},"🔧"));
+  group.append(node("title",{},mark.kind+" • "+mark.worker));
+  layer.append(group);
  }
 }
 let managementRefreshAt=-1;
@@ -942,9 +989,9 @@ function renderManagement(){ensurePersonnel();managementRefreshAt=s.maintenance.
  }
  const list=$("staffManager");list.replaceChildren();
  const staffRows=[...m.people.map(p=>({person:p,group:"people"})),...m.employees.map((id,i)=>({person:{id:"legacy-"+i,repairCooldown:m.legacyRepairCooldowns?.["legacy-"+i]||0,name:staffTypes[id].name+" (legacy)",gender:"—",years:"—",level:id,salary:staffTypes[id].salary,response:staffTypes[id].response,failChance:staffTypes[id].failChance,quitRisk:0},group:"employees",index:i}))];
- function staffTable(rows,parent){const table=document.createElement("table");table.className="operations-table sysadmin-performance-table";const head=document.createElement("tr");for(const title of ["Name","Gender","Experience","Expertise","Salary/s","Response","Repair success","Repairs","Maintained","Status","Quit risk","Action"]){const th=document.createElement("th");th.textContent=title;head.append(th);}table.append(head);for(const entry of rows){const p=entry.person,row=document.createElement("tr");for(const value of [p.name,personnelGender(p),p.years+" years",p.level,"$"+p.salary.toFixed(2),p.response+"s",Math.round((1-p.failChance)*100)+"% repair"]){const td=document.createElement("td");td.textContent=value;row.append(td);}const repairs=document.createElement("td"),fixed=document.createElement("span"),failed=document.createElement("span");fixed.style.color="#59f2ad";failed.style.color="#ff6573";fixed.textContent=p.incidentsFixed??"—";failed.textContent=p.incidentsFailed??"—";repairs.append(fixed,document.createTextNode(" / "),failed);repairs.title="Fixed / Failed";row.append(repairs);const maintained=document.createElement("td");maintained.textContent=p.maintenanceCompleted??"—";maintained.title="Preventive maintenance jobs completed";row.append(maintained);const assigned=activeIncidents().some(v=>String(v.workerId)===String(p.id));const status=document.createElement("td");const recovering=m.emergencyJobs?.[String(p.id)];const maintaining=m.preventiveJobs?.[String(p.id)];const shortPart=maintaining?String(maintaining).split(" ").at(-1):"";
+ function staffTable(rows,parent){const table=document.createElement("table");table.className="operations-table sysadmin-performance-table";const head=document.createElement("tr");for(const title of ["Name","Gender","Experience","Expertise","Salary/s","Response","Repair success","Repairs","Maintained","Status","Quit risk","Action"]){const th=document.createElement("th");th.textContent=title;head.append(th);}table.append(head);for(const entry of rows){const p=entry.person,row=document.createElement("tr");for(const value of [p.name,personnelGender(p),p.years+" years",p.level,"$"+p.salary.toFixed(2),p.response+"s",Math.round((1-p.failChance)*100)+"% repair"]){const td=document.createElement("td");td.textContent=value;row.append(td);}const repairs=document.createElement("td"),fixed=document.createElement("span"),failed=document.createElement("span");fixed.style.color="#59f2ad";failed.style.color="#ff6573";fixed.textContent=p.incidentsFixed??"—";failed.textContent=p.incidentsFailed??"—";repairs.append(fixed,document.createTextNode(" / "),failed);repairs.title="Fixed / Failed";row.append(repairs);const maintained=document.createElement("td");maintained.textContent=p.maintenanceCompleted??"—";maintained.title="Preventive maintenance jobs completed";row.append(maintained);const assigned=activeIncidents().some(v=>String(v.workerId)===String(p.id));const status=document.createElement("td");const recovering=m.emergencyJobs?.[String(p.id)];const maintaining=m.preventiveJobs?.[String(p.id)];const maintenanceLabel=maintaining?.label||"";const shortPart=maintaining?(maintaining.key.startsWith("core:")?"CPU":maintenanceLabel.split(" ").at(-1)):"";
  status.textContent=assigned?"Repairing":recovering?(recovering.waiting?"Awaiting parts":"Recovering "+recovering.label.split(" ").at(-1)):maintaining?"Maintaining "+shortPart:p.repairCooldown>0?"Cooldown "+Math.ceil(p.repairCooldown)+"s":"Available";
- status.title=assigned?"Assigned to an active incident":recovering?(recovering.waiting?"Awaiting emergency recovery parts: ":"Emergency recovery to 30%: ")+recovering.label:maintaining?"Preventive maintenance: "+maintaining+(p.repairCooldown>0?" | Incident repair cooldown "+Math.ceil(p.repairCooldown)+"s":""):p.repairCooldown>0?"Incident repair cooldown "+Math.ceil(p.repairCooldown)+" seconds":"Available for work";
+ status.title=assigned?"Assigned to an active incident":recovering?(recovering.waiting?"Awaiting emergency recovery parts: ":"Emergency recovery to 30%: ")+recovering.label:maintaining?"Preventive maintenance: "+maintenanceLabel+" • "+Math.round(maintaining.health)+"% / "+maintaining.ceiling+"% target"+(p.repairCooldown>0?" | Incident repair cooldown "+Math.ceil(p.repairCooldown)+"s":""):p.repairCooldown>0?"Incident repair cooldown "+Math.ceil(p.repairCooldown)+" seconds":"Available for work";
  status.className="sysadmin-status-cell";row.append(status);for(const value of [Math.round(p.quitRisk*100)+"%"]){const td=document.createElement("td");td.textContent=value;row.append(td);}const td=document.createElement("td"),button=document.createElement("button");button.textContent="Fire";button.onclick=()=>{if(entry.group==="people")m.people=m.people.filter(x=>x.id!==p.id);else m.employees.splice(entry.index,1);recordEvent("Dismissed "+p.name);save();renderManagement();};td.append(button);row.append(td);table.append(row);}parent.append(table);}
  if(!staffRows.length){const empty=document.createElement("div");empty.className="operations-empty";empty.textContent="No sysadmins employed. Recruit a technician from Hiring Market to automate incident repairs.";list.append(empty);}else staffTable(staffRows,list);
  const salary=m.employees.reduce((n,id)=>n+staffTypes[id].salary,0)+m.people.reduce((n,p)=>n+p.salary,0)+m.salespeople.reduce((n,p)=>n+p.salary,0);
@@ -1733,6 +1780,7 @@ if(hasBoard){for(let i=0;i<Math.min(s.queue.length,10);i++)queueDots.append(node
 $("emptyRackOverlay").setAttribute("visibility",hasBoard?"hidden":"visible");
 if(!$("managementPanel").hidden&&(managementRefreshAt<0||s.maintenance.playSeconds-managementRefreshAt>=4||navigationSignature==="")&&$("hiringView").hidden)renderManagement();
 if(schematicRefresh<0||s.maintenance.playSeconds-schematicRefresh>=2||navigationSignature===""){renderHardwareControls();schematicRefresh=s.maintenance.playSeconds;}
+renderMaintenanceWrenches();
 const boardLabel=$("boardLabel");if(boardLabel)boardLabel.textContent="BOARD "+(selectedBoard+1)+" / "+s.boards;
 $("runStatus").textContent=s.maintenance.bankrupt?"BANKRUPT — Start New Empire to play again":s.paused?"⏸ PAUSED — select Resume to restart processing":statusReason?statusReason+" • Other racks continue processing":"● RUNNING • "+s.active.filter((job,i)=>job&&coreEnabled(i)).length+" cores busy • BOARD RAM CAPACITY "+boardRamRate(selectedBoard)+"/s";
 const signature=[selectedRack,selectedBoard,s.boards,s.racks,s.cores,s.boardSlots.join(","),s.coreBoards.join(",")].join(":");
