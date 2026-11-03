@@ -1137,6 +1137,7 @@ function load(){
     const x=JSON.parse(localStorage.getItem(KEY)||"null");
     startupProfile.parseMs=performance.now()-parseStart;
     if(x&&x.version===1){
+      const hydrateStart=performance.now();
       companyReady=true;s.ceoName=typeof x.ceoName==="string"?x.ceoName.trim().slice(0,32):"";s.companyName=typeof x.companyName==="string"&&x.companyName.trim()?x.companyName.trim().slice(0,48):"Legacy Empire";s.difficulty=DIFFICULTIES[x.difficulty]?x.difficulty:"legacy";
       s.credits=typeof x.credits==="number"&&Number.isFinite(x.credits)?Math.max(-1e12,Math.min(x.credits,1e12)):0;
       s.completed=Math.floor(valid(x.completed,0,1e12));
@@ -1179,7 +1180,7 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
       for(const key of Object.keys(RESEARCH_PATHS))if(!Number.isInteger(s.researchUnlocks[key]))s.researchUnlocks[key]=0;
       initializeManagement(x);reconcileHardwareHealth();s.researchActive=validResearchJob(x.researchActive)?{...x.researchActive}:null;s.researchParallel=Array.isArray(x.researchParallel)?x.researchParallel.filter(validResearchJob).slice(0,2):[];s.researchQueue=Array.isArray(x.researchQueue)?x.researchQueue.filter(validResearchJob).slice(0,5):[];startWaitingResearch();s.researchNotice=Math.floor(valid(x.researchNotice,0,999));s.paused=!!x.paused;
       normalizeIncidentTarget();
-      startupProfile.restoreMs=performance.now()-startupProfile.begin-startupProfile.parseMs;
+      startupProfile.restoreMs=performance.now()-hydrateStart;
       // Recreated plugin iframes restore the last saved empire. Replay elapsed
       // time through the normal simulation, including active contracts.
       if(typeof x.savedAt==="number"&&!s.paused&&!s.maintenance?.bankrupt){
