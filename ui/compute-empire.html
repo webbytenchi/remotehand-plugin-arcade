@@ -371,7 +371,7 @@ function initializeManagement(x={}){
   employees:Array.isArray(x.maintenance?.employees)?x.maintenance.employees.filter(v=>["junior","engineer","expert"].includes(v)).slice(0,12):[],people:Array.isArray(x.maintenance?.people)?x.maintenance.people.slice(0,50):[],salespeople:Array.isArray(x.maintenance?.salespeople)?x.maintenance.salespeople.slice(0,50):[],candidates:Array.isArray(x.maintenance?.candidates)?x.maintenance.candidates.slice(0,20):[],salesClock:valid(x.maintenance?.salesClock,0,1e6),
   logs:Array.isArray(x.maintenance?.logs)?x.maintenance.logs.slice(-2000):[],
   expenses:valid(x.maintenance?.expenses,0,1e12),wages:valid(x.maintenance?.wages,0,1e12),
-  parts:valid(x.maintenance?.parts,0,1e12),expenseFraction:valid(x.maintenance?.expenseFraction,0,.9999),
+  parts:valid(x.maintenance?.parts,0,1e12),preventiveJobs:{},expenseFraction:valid(x.maintenance?.expenseFraction,0,.9999),
   incidentDelay:valid(x.maintenance?.incidentDelay,0,10000),incidentWorkerId:x.maintenance?.incidentWorkerId??null,workSoundElapsed:0,failedAttempts:Math.floor(valid(x.maintenance?.failedAttempts,0,1e9)),debtTimer:valid(x.maintenance?.debtTimer,0,10000),
   bankrupt:Boolean(x.maintenance?.bankrupt),
   playSeconds:valid(x.maintenance?.playSeconds,0,1e9),resignFraction:valid(x.maintenance?.resignFraction,0,1),roundSaved:Boolean(x.maintenance?.roundSaved),roundReport:x.maintenance?.roundReport||null
@@ -433,7 +433,7 @@ function employeeName(gender){
 }
 function candidate(role){const years=Math.floor(Math.random()*16),level=years<3?"junior":years<9?"engineer":"expert",tier=staffTypes[level],salary=Number((tier.salary*(.8+years*.045)*(role==="sales"?.75:1)).toFixed(2));const gender=Math.random()<.5?"Female":"Male",name=employeeName(gender);return {id:Date.now()+"-"+Math.floor(Math.random()*1e9),name,gender,years,level,role,salary,response:Math.max(3,Math.round(tier.response*(1-years*.025))),failChance:Math.max(.01,tier.failChance-years*.004),quitRisk:Math.max(.01,.09-years*.004),salesDelay:Math.max(25,150-years*6),status:"Idle"};}
 function personnelGender(p){return /^(emma|ella)(?:\s|$)/i.test(String(p?.name||"").trim())?"Female":p.gender;}
-function ensurePersonnel(){const m=s.maintenance;if(!m)return;if(!Array.isArray(m.people))m.people=[];if(!Array.isArray(m.salespeople))m.salespeople=[];if(!Array.isArray(m.candidates))m.candidates=[];for(const p of m.salespeople){if(!Number.isFinite(p.prospectElapsed))p.prospectElapsed=Math.min(Math.max(0,m.salesClock||0),Math.max(1,p.salesDelay||120));if(!Number.isFinite(p.cooldownRemaining)||p.cooldownRemaining<0)p.cooldownRemaining=0;if(!Number.isFinite(p.securedNotice)||p.securedNotice<0)p.securedNotice=0;}for(const p of m.people){if(!Number.isFinite(p.repairCooldown)||p.repairCooldown<0)p.repairCooldown=0;if(!Number.isFinite(p.incidentsFixed))p.incidentsFixed=0;if(!Number.isFinite(p.incidentsFailed))p.incidentsFailed=0;}for(const person of [...m.people,...m.salespeople,...m.candidates]){if(personnelGender(person)==="Female"&&/^(emma|ella)(?:\s|$)/i.test(String(person.name||"").trim()))person.gender="Female";else if(person.gender!=="Male"&&person.gender!=="Female"&&m.candidates.includes(person))person.gender=person.gender==="Nonbinary"?(Math.random()<.5?"Female":"Male"):"Female";}while(m.candidates.length<12)m.candidates.push(candidate(m.candidates.length%2?"sales":"sysadmin"));}
+function ensurePersonnel(){const m=s.maintenance;if(!m)return;if(!Array.isArray(m.people))m.people=[];if(!Array.isArray(m.salespeople))m.salespeople=[];if(!Array.isArray(m.candidates))m.candidates=[];for(const p of m.salespeople){if(!Number.isFinite(p.prospectElapsed))p.prospectElapsed=Math.min(Math.max(0,m.salesClock||0),Math.max(1,p.salesDelay||120));if(!Number.isFinite(p.cooldownRemaining)||p.cooldownRemaining<0)p.cooldownRemaining=0;if(!Number.isFinite(p.securedNotice)||p.securedNotice<0)p.securedNotice=0;}for(const p of m.people){if(!Number.isFinite(p.repairCooldown)||p.repairCooldown<0)p.repairCooldown=0;if(!Number.isFinite(p.incidentsFixed))p.incidentsFixed=0;if(!Number.isFinite(p.incidentsFailed))p.incidentsFailed=0;if(!Number.isFinite(p.maintenanceCompleted))p.maintenanceCompleted=0;}for(const person of [...m.people,...m.salespeople,...m.candidates]){if(personnelGender(person)==="Female"&&/^(emma|ella)(?:\s|$)/i.test(String(person.name||"").trim()))person.gender="Female";else if(person.gender!=="Male"&&person.gender!=="Female"&&m.candidates.includes(person))person.gender=person.gender==="Nonbinary"?(Math.random()<.5?"Female":"Male"):"Female";}while(m.candidates.length<12)m.candidates.push(candidate(m.candidates.length%2?"sales":"sysadmin"));}
 const staffTypes={junior:{name:"Junior",salary:.35,response:55,failChance:.28},engineer:{name:"Engineer",salary:1.1,response:20,failChance:.12},expert:{name:"Expert",salary:2.7,response:5,failChance:.04}};
 const healthRate=v=>v>=70?1:v>=40?.85+(v-40)*.005:v>=10?.25+(v-10)*.02:v>0?.1:0;
 function reconcileHardwareHealth(){
@@ -599,6 +599,44 @@ const amount=wages+utility;m.expenses+=amount;m.wages+=wages;s.credits-=amount;
    else{if(String(worker.id).startsWith("legacy-"))m.legacyRepairCooldowns[worker.id]=repairCooldownDuration(worker);else{worker.incidentsFixed=(worker.incidentsFixed||0)+1;worker.repairCooldown=repairCooldownDuration(worker);}recordEvent(worker.name+" resolved "+v.type+" in Rack "+(v.rack+1)+" ($75)");audioPlay("repairSuccess");resolveIncidentRecord(v);}
   }
  }else m.workSoundElapsed=0;
+ preventiveMaintenance(dt);
+}
+// Preventive care restores worn (but not broken) hardware. Emergency repairs win priority.
+// Unlike incident repairs, preventive work never starts a repair cooldown.
+function preventiveMaintenance(dt){
+ const m=s.maintenance;
+ if(!m||m.bankrupt||dt<=0)return;
+ m.preventiveJobs={};
+ const workers=[...m.employees.map((level,i)=>({...staffTypes[level],level,id:"legacy-"+i,name:staffTypes[level].name+" (legacy)"})),...m.people];
+ const busy=new Set(activeIncidents().map(v=>String(v.workerId)).filter(Boolean));
+ const parts=[];
+ for(let r=0;r<s.racks;r++){
+  if(s.rackHardware[r]?.power>0)parts.push({type:"rack",index:r,part:"power",base:90,label:"Rack "+(r+1)+" PSU"});
+  if(s.rackHardware[r]?.cooling>0)parts.push({type:"rack",index:r,part:"cooling",base:40,label:"Rack "+(r+1)+" Cooling"});
+ }
+ for(let b=0;b<s.boards;b++){
+  if(s.boardHardware[b]?.ram>0)parts.push({type:"board",index:b,part:"ram",base:35,label:"Board "+(b+1)+" RAM"});
+  if(s.boardHardware[b]?.gpu>0)parts.push({type:"board",index:b,part:"gpu",base:75,label:"Board "+(b+1)+" GPU"});
+ }
+ for(let i=0;i<s.cores;i++)parts.push({type:"core",index:i,part:"cpu",base:30,label:"CPU "+(i+1)});
+ const assigned=new Set();
+ for(const worker of workers){
+  if(busy.has(String(worker.id)))continue;
+  const available=parts.filter(p=>!assigned.has(p.type+":"+p.index+":"+p.part)&&ownHealth(p.type,p.index,p.part)>0&&ownHealth(p.type,p.index,p.part)<70);
+  if(!available.length)break;
+  available.sort((a,b)=>ownHealth(a.type,a.index,a.part)-ownHealth(b.type,b.index,b.part));
+  const part=available[0],key=part.type+":"+part.index+":"+part.part;
+  assigned.add(key);
+  const speed=worker.level==="expert"?.18:worker.level==="engineer"?.10:.055;
+  const current=ownHealth(part.type,part.index,part.part),gain=Math.min(70-current,speed*dt);
+  const fee=gain*part.base/100;
+  if(gain<=0||s.credits<fee)continue;
+  s.credits-=fee;m.parts+=fee;m.expenses+=fee;
+  setHealth(part.type,part.index,part.part,current+gain);
+  m.preventiveJobs[String(worker.id)]=part.label;
+  if(current+gain>=70-1e-8&&!String(worker.id).startsWith("legacy-"))
+   worker.maintenanceCompleted=(worker.maintenanceCompleted||0)+1;
+ }
 }
 let managementRefreshAt=-1;
 let schematicRefresh=-1;
@@ -827,7 +865,7 @@ function renderManagement(){ensurePersonnel();managementRefreshAt=s.maintenance.
  }
  const list=$("staffManager");list.replaceChildren();
  const staffRows=[...m.people.map(p=>({person:p,group:"people"})),...m.employees.map((id,i)=>({person:{id:"legacy-"+i,repairCooldown:m.legacyRepairCooldowns?.["legacy-"+i]||0,name:staffTypes[id].name+" (legacy)",gender:"—",years:"—",level:id,salary:staffTypes[id].salary,response:staffTypes[id].response,failChance:staffTypes[id].failChance,quitRisk:0},group:"employees",index:i}))];
- function staffTable(rows,parent){const table=document.createElement("table");table.className="operations-table sysadmin-performance-table";const head=document.createElement("tr");for(const title of ["Name","Gender","Experience","Expertise","Salary/s","Response","Repair success","Repairs","Status","Quit risk","Action"]){const th=document.createElement("th");th.textContent=title;head.append(th);}table.append(head);for(const entry of rows){const p=entry.person,row=document.createElement("tr");for(const value of [p.name,personnelGender(p),p.years+" years",p.level,"$"+p.salary.toFixed(2),p.response+"s",Math.round((1-p.failChance)*100)+"% repair"]){const td=document.createElement("td");td.textContent=value;row.append(td);}const repairs=document.createElement("td"),fixed=document.createElement("span"),failed=document.createElement("span");fixed.style.color="#59f2ad";failed.style.color="#ff6573";fixed.textContent=p.incidentsFixed??"—";failed.textContent=p.incidentsFailed??"—";repairs.append(fixed,document.createTextNode(" / "),failed);repairs.title="Fixed / Failed";row.append(repairs);const assigned=activeIncidents().some(v=>String(v.workerId)===String(p.id));const status=document.createElement("td");status.textContent=assigned?"Repairing":p.repairCooldown>0?"Cooldown "+Math.ceil(p.repairCooldown)+"s":"Available";row.append(status);for(const value of [Math.round(p.quitRisk*100)+"%"]){const td=document.createElement("td");td.textContent=value;row.append(td);}const td=document.createElement("td"),button=document.createElement("button");button.textContent="Fire";button.onclick=()=>{if(entry.group==="people")m.people=m.people.filter(x=>x.id!==p.id);else m.employees.splice(entry.index,1);recordEvent("Dismissed "+p.name);save();renderManagement();};td.append(button);row.append(td);table.append(row);}parent.append(table);}
+ function staffTable(rows,parent){const table=document.createElement("table");table.className="operations-table sysadmin-performance-table";const head=document.createElement("tr");for(const title of ["Name","Gender","Experience","Expertise","Salary/s","Response","Repair success","Repairs","Maintained","Status","Quit risk","Action"]){const th=document.createElement("th");th.textContent=title;head.append(th);}table.append(head);for(const entry of rows){const p=entry.person,row=document.createElement("tr");for(const value of [p.name,personnelGender(p),p.years+" years",p.level,"$"+p.salary.toFixed(2),p.response+"s",Math.round((1-p.failChance)*100)+"% repair"]){const td=document.createElement("td");td.textContent=value;row.append(td);}const repairs=document.createElement("td"),fixed=document.createElement("span"),failed=document.createElement("span");fixed.style.color="#59f2ad";failed.style.color="#ff6573";fixed.textContent=p.incidentsFixed??"—";failed.textContent=p.incidentsFailed??"—";repairs.append(fixed,document.createTextNode(" / "),failed);repairs.title="Fixed / Failed";row.append(repairs);const maintained=document.createElement("td");maintained.textContent=p.maintenanceCompleted??"—";maintained.title="Preventive maintenance jobs completed";row.append(maintained);const assigned=activeIncidents().some(v=>String(v.workerId)===String(p.id));const status=document.createElement("td");const maintaining=m.preventiveJobs?.[String(p.id)];status.textContent=assigned?"Repairing":maintaining?"Maintaining "+maintaining+(p.repairCooldown>0?" • Repair cooldown "+Math.ceil(p.repairCooldown)+"s":""):p.repairCooldown>0?"Repair cooldown "+Math.ceil(p.repairCooldown)+"s":"Available";row.append(status);for(const value of [Math.round(p.quitRisk*100)+"%"]){const td=document.createElement("td");td.textContent=value;row.append(td);}const td=document.createElement("td"),button=document.createElement("button");button.textContent="Fire";button.onclick=()=>{if(entry.group==="people")m.people=m.people.filter(x=>x.id!==p.id);else m.employees.splice(entry.index,1);recordEvent("Dismissed "+p.name);save();renderManagement();};td.append(button);row.append(td);table.append(row);}parent.append(table);}
  if(!staffRows.length){const empty=document.createElement("div");empty.className="operations-empty";empty.textContent="No sysadmins employed. Recruit a technician from Hiring Market to automate incident repairs.";list.append(empty);}else staffTable(staffRows,list);
  const salary=m.employees.reduce((n,id)=>n+staffTypes[id].salary,0)+m.people.reduce((n,p)=>n+p.salary,0)+m.salespeople.reduce((n,p)=>n+p.salary,0);
  const overview=$("overviewView");overview.replaceChildren();
