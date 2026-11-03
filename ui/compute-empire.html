@@ -257,7 +257,7 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 <g id="resetIngressDrops" role="button" tabindex="0" aria-label="Reset total dropped requests" style="cursor:pointer;pointer-events:all"><title>Reset lifetime dropped requests</title><rect x="120" y="214" width="19" height="19" rx="4" fill="#10384a" stroke="#4ac9db" pointer-events="all"/><text x="129.5" y="228" text-anchor="middle" fill="#8cf3ed" font-size="13" pointer-events="none">↻</text></g>
 </svg><div id="flowLegend" aria-label="Flow color legend"><span><i style="background:#45d9f3"></i>CPU requests</span><span><i style="background:#aa83f6"></i>GPU work</span><span><i style="background:#ffc04d"></i>Waiting</span><span><i style="background:#54f2ab"></i>Completed</span><span id="runStatus" role="status" aria-live="polite">Simulation starting…</span></div>
 </section></div>
-<section class="debug-traffic" id="debugTrafficSection" aria-label="Debug Traffic Controls" hidden><details id="debugTrafficPanel"><summary>⚙ DEBUG TRAFFIC CONTROL <span id="debugTrafficStatus">OFF • normal traffic</span></summary><div class="debug-fields"><label><input type="checkbox" id="debugTrafficEnabled"> Enable isolated traffic test</label><label>CPU requests/s <input id="debugCpuRate" type="number" min="0" max="10000" step="1" value="0"></label><label>GPU requests/s <input id="debugGpuRate" type="number" min="0" max="10000" step="1" value="0"></label><label>CPU BUSY hold (ms) <input id="debugCoreHold" type="number" min="0" max="5000" step="50" value="300"></label><button type="button" id="debugClearQueues">Clear test queues</button></div><div class="debug-fields"><button id="devCredits" type="button">Add $1,000,000 credits</button><button id="devContractRewards" type="button" title="Developer testing: increases lifetime contract rewards only">Add $100,000,000 contract rewards</button><button id="devSubtractContractRewards" type="button" title="Developer testing: subtract lifetime contract rewards and rearm the Singularity celebration">Subtract $100,000,000 contract rewards</button></div><div id="performanceMonitor" class="debug-dispatch-readout" aria-live="off"><strong>ANIMATION PERFORMANCE</strong><p id="perfFps">FPS: collecting…</p><p id="perfFrame">Frame: collecting…</p><p id="perfSim">Simulation: collecting…</p><p id="perfRender">Rendering: collecting…</p><p id="perfSave">Save: collecting…</p><p id="perfParticles">Particles: collecting…</p><p id="perfStartup">Startup: collecting…</p></div><div id="debugBoardDispatch" class="debug-dispatch-readout"><p id="debugCpuDispatch">Actual CPU dispatch/s by board: collecting…</p><p id="debugGpuDispatch">Actual GPU dispatch/s by board: collecting…</p></div><p>Debug mode replaces normal arrivals, defaults to 0 CPU / 0 GPU, and does not grant credits or advance contracts for generated requests. Traffic mode resets to OFF on reload; CPU BUSY hold is a separate visual-only setting that defaults to 300 ms on reload. Clearing queues requires confirmation and also clears pre-existing queued jobs.</p></details></section><div class="gameover-overlay" id="debugClearModal" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="debugClearTitle"><h2 id="debugClearTitle">Clear pending debug queues?</h2><p>This empties CPU, GPU and Hybrid waiting queues, including any requests that were waiting before Debug Mode. Active jobs, hardware and credits are unchanged.</p><div class="buttons"><button type="button" id="debugClearCancel">Cancel</button><button type="button" id="debugClearConfirm">Clear queues</button></div></div></div>
+<section class="debug-traffic" id="debugTrafficSection" aria-label="Debug Traffic Controls" hidden><details id="debugTrafficPanel"><summary>⚙ DEBUG TRAFFIC CONTROL <span id="debugTrafficStatus">OFF • normal traffic</span></summary><div class="debug-fields"><label><input type="checkbox" id="debugTrafficEnabled"> Enable isolated traffic test</label><label>CPU requests/s <input id="debugCpuRate" type="number" min="0" max="10000" step="1" value="0"></label><label>GPU requests/s <input id="debugGpuRate" type="number" min="0" max="10000" step="1" value="0"></label><label>CPU BUSY hold (ms) <input id="debugCoreHold" type="number" min="0" max="5000" step="50" value="300"></label><button type="button" id="debugClearQueues">Clear test queues</button></div><div class="debug-fields"><button id="devCredits" type="button">Add $1,000,000 credits</button><button id="devContractRewards" type="button" title="Developer testing: increases lifetime contract rewards only">Add $100,000,000 contract rewards</button><button id="devSubtractContractRewards" type="button" title="Developer testing: subtract lifetime contract rewards and rearm the Singularity celebration">Subtract $100,000,000 contract rewards</button></div><div id="performanceMonitor" class="debug-dispatch-readout" aria-live="off"><strong>ANIMATION PERFORMANCE</strong><p id="perfFps">FPS: collecting…</p><p id="perfFrame">Frame: collecting…</p><p id="perfSim">Simulation: collecting…</p><p id="perfRender">Rendering: collecting…</p><p id="perfSave">Save: collecting…</p><p id="perfParticles">Particles: collecting…</p><p id="perfOfflineBreakdown">Offline replay breakdown: collecting…</p><p id="perfStartup">Startup: collecting…</p></div><div id="debugBoardDispatch" class="debug-dispatch-readout"><p id="debugCpuDispatch">Actual CPU dispatch/s by board: collecting…</p><p id="debugGpuDispatch">Actual GPU dispatch/s by board: collecting…</p></div><p>Debug mode replaces normal arrivals, defaults to 0 CPU / 0 GPU, and does not grant credits or advance contracts for generated requests. Traffic mode resets to OFF on reload; CPU BUSY hold is a separate visual-only setting that defaults to 300 ms on reload. Clearing queues requires confirmation and also clears pre-existing queued jobs.</p></details></section><div class="gameover-overlay" id="debugClearModal" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="debugClearTitle"><h2 id="debugClearTitle">Clear pending debug queues?</h2><p>This empties CPU, GPU and Hybrid waiting queues, including any requests that were waiting before Debug Mode. Active jobs, hardware and credits are unchanged.</p><div class="buttons"><button type="button" id="debugClearCancel">Cancel</button><button type="button" id="debugClearConfirm">Clear queues</button></div></div></div>
 <div class="expansion">
 <div class="subsystem" id="ingressPanel" hidden>INGRESS <strong id="ingressStats">6 req/s</strong><p>Controls arrival throughput and visibly queues waiting requests.</p><button id="ingressBuy"></button></div>
 
@@ -1149,6 +1149,8 @@ function showAwayReport(actual,processed,before){
 // Fast offline accounting uses bounded time slices instead of materializing every request.
 function offlineStep(dt){
  if(s.maintenance?.bankrupt||s.paused)return;
+ let offlinePhaseStart=performance.now();
+ const offlinePhase=(name)=>{const now=performance.now();startupProfile.offlineBreakdown[name]=(startupProfile.offlineBreakdown[name]||0)+now-offlinePhaseStart;offlinePhaseStart=now;};
  advanceResearch(dt);
  const demand=incomingDemand(),arrivalRate=effectiveIngress(),mix=workloadMix();
  const cpuShare=(mix[0]+mix[2])/100,gpuShare=(mix[1]+mix[2])/100;
@@ -1156,6 +1158,7 @@ function offlineStep(dt){
  // Approximate processing capacity while keeping outstanding queues bounded.
  // Snapshot rack scheduling once per offline slice. coreEnabled()/gpuEnabled()
  // otherwise resort the same rack for EACH individual processor.
+ offlinePhase('researchAndDemand');
  const coresByRack=Array.from({length:s.racks},()=>[]);
  for(let i=0;i<s.cores;i++)coresByRack[rackForBoard(coreBoard(i))].push(i);
  const enabledCores=new Uint8Array(s.cores);
@@ -1181,6 +1184,7 @@ function offlineStep(dt){
    if(powered&&!gpuReseats.has(g)&&healthRate(s.maintenance?.boards[b]?.gpu??100)>0)enabledGpus[g]=1;
   }
  }
+ offlinePhase('scheduler');
  const cpuRate=s.coreBoards.reduce((sum,b,i)=>sum+(enabledCores[i]?Math.max(0,rackPowerFactor(rackForBoard(b))*healthRate(s.maintenance.cores[i]))/Math.max(.01,boardDuration(b)):0),0);
  const gpuRate=enabledGpus.reduce((sum,enabled,i)=>sum+(enabled?Math.max(.1,healthRate(s.maintenance.boards[gpuBoards[i]].gpu))/gpuJobSeconds():0),0);
  const totalCpu=Math.min(cpuArrivals+s.queue.length,Math.max(0,cpuRate*dt));
@@ -1191,6 +1195,7 @@ function offlineStep(dt){
  recordQueueOverflow("gpu",Math.max(0,Math.round(s.gpuQueue.length+gpuArrivals-totalGpu)-5000));
  const hybridIncoming=Math.round(arrivalRate*mix[2]/100*dt);
  recordQueueOverflow("hybrid",Math.max(0,hybridIncoming-Math.max(0,5000-s.hybridQueue.length)));
+ offlinePhase('capacityAndOverflow');
  // Preserve real queue entries; never introduce sparse arrays that break live dispatch.
  if(s.queue.length>cpuBacklog)s.queue.splice(0,s.queue.length-cpuBacklog);
  while(s.queue.length<cpuBacklog)s.queue.push({id:++s.nextId,sourceType:0,contractId:null});
@@ -1202,6 +1207,7 @@ function offlineStep(dt){
  s.offlineGpuFraction=totalGpu+(s.offlineGpuFraction||0)-gpuDone;
  s.completed+=cpuDone;s.gpuCompleted+=gpuDone;
  s.credits+=cpuDone*CREDITS_PER_REQUEST*(1+s.contract*.1)+gpuDone*.75;
+ offlinePhase('queueAccounting');
  // Mirror live operating wear during aggregated offline processing.
  // CPU/GPU jobs are processed in aggregate, so distribute busy time by capacity.
  const wear=dt*100/(4*3600),m=s.maintenance;
@@ -1221,6 +1227,7 @@ function offlineStep(dt){
   if(rackDemand(rack)<=0)continue;
   for(const part of ["power","cooling"])setHealth("rack",rack,part,m.racks[rack][part]-wear*(s.rackHardware[rack].heat>80?2:1));
  }
+ offlinePhase('hardwareWear');
  const dropped=ingressDroppedRate()*dt+(s.droppedFraction||0);
  s.droppedRequests+=Math.floor(dropped);s.droppedFraction=dropped%1;
  contractTraffic(dt);
@@ -1235,7 +1242,9 @@ function offlineStep(dt){
  s.backgroundTrafficTimer+=dt;
  if(s.backgroundTrafficTimer>=5){s.backgroundTrafficTimer%=5;s.backgroundTraffic=1+Math.floor(Math.random()*15);}
  s.eventCooldown+=dt;if(s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventNext=nextIncidentInterval();scheduleIncident();}
+ offlinePhase('contractsAndIncidents');
  operateManagement(dt);
+ offlinePhase('management');
  s.maintenance.playSeconds=Math.max(0,s.maintenance.playSeconds);
 }
 function replayAwayTime(seconds){
@@ -1252,7 +1261,7 @@ function replayAwayTime(seconds){
  }finally{catchingUp=previousCatchup;}
  return elapsed;
 }
-const startupProfile={begin:performance.now(),parseMs:0,restoreMs:0,offlineMs:0,saveMs:0,firstRenderMs:0,readyMs:0,offlineSteps:0};
+const startupProfile={begin:performance.now(),parseMs:0,restoreMs:0,offlineMs:0,saveMs:0,firstRenderMs:0,readyMs:0,offlineSteps:0,offlineBreakdown:{}};
 function load(){
   try{
     const parseStart=performance.now();
@@ -2165,6 +2174,8 @@ function loop(t){
    startupProfile.firstRenderMs=renderCost;startupProfile.readyMs=performance.now()-startupProfile.begin;
    const fmt=n=>Number(n||0).toFixed(1);
    $("perfStartup").textContent="Startup: "+fmt(startupProfile.readyMs)+" ms total • parse "+fmt(startupProfile.parseMs)+" ms • restore "+fmt(startupProfile.restoreMs)+" ms • offline "+fmt(startupProfile.offlineMs)+" ms ("+startupProfile.offlineSteps+" slices) • save "+fmt(startupProfile.saveMs)+" ms • first render "+fmt(startupProfile.firstRenderMs)+" ms";
+   const breakdown=Object.entries(startupProfile.offlineBreakdown).sort((a,b)=>b[1]-a[1]);
+   $("perfOfflineBreakdown").textContent="Offline replay breakdown: "+(breakdown.length?breakdown.map(([name,ms])=>name+" "+fmt(ms)+" ms").join(" • "):"none");
    console.info("[Compute Empire] startup profile", {...startupProfile});
   }
   updatePerfMonitor(performance.now());
