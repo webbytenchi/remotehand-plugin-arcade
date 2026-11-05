@@ -1169,6 +1169,7 @@ function offlineResume(x){
 }
 const offlineSnapshot=()=>({credits:s.credits,completed:s.completed,gpuCompleted:s.gpuCompleted,contracts:s.contract,incidents:s.incidents,recovered:s.maintenance?.emergencyRecoveredTotal||0});
 const welcomeDuration=seconds=>{const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=Math.floor(seconds%60);return h+"h "+m+"m "+sec+"s";};
+const replayDuration=seconds=>{const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=Math.floor(seconds%60);return String(h).padStart(2,"0")+"h "+String(m).padStart(2,"0")+"m "+String(sec).padStart(2,"0")+"s";};
 function showAwayReport(actual,processed,before){
  if(actual<5||s.paused||setupPending||!before)return;
  const money=s.credits-before.credits, cpu=s.completed-before.completed,gpu=s.gpuCompleted-before.gpuCompleted;
@@ -1215,7 +1216,9 @@ function offlineStep(dt){
   }
  }
  offlinePhase('scheduler');
- const cpuRate=s.coreBoards.reduce((sum,b,i)=>sum+(enabledCores[i]?Math.max(0,rackPowerFactor(rackForBoard(b))*healthRate(s.maintenance.cores[i]))/Math.max(.01,boardDuration(b)):0),0);
+ // Power factor depends on rack state, not on individual CPU cores: compute once per rack/slice.
+ const rackPower=Array.from({length:s.racks},(_,rack)=>rackPowerFactor(rack));
+ const cpuRate=s.coreBoards.reduce((sum,b,i)=>sum+(enabledCores[i]?Math.max(0,rackPower[rackForBoard(b)]*healthRate(s.maintenance.cores[i]))/Math.max(.01,boardDuration(b)):0),0);
  const gpuRate=enabledGpus.reduce((sum,enabled,i)=>sum+(enabled?Math.max(.1,healthRate(s.maintenance.boards[gpuBoards[i]].gpu))/gpuJobSeconds():0),0);
  const totalCpu=Math.min(cpuArrivals+s.queue.length,Math.max(0,cpuRate*dt));
  const totalGpu=Math.min(gpuArrivals+s.gpuQueue.length,Math.max(0,gpuRate*dt));
@@ -1248,9 +1251,10 @@ function offlineStep(dt){
   const rack=rackForBoard(coreBoard(i));
   setHealth("core",i,"cpu",m.cores[i]-wear*cpuUtil*(s.rackHardware[rack].heat>80?3:1));
  }
+ const cpuBoards=new Set(s.coreBoards);
  for(let i=0;i<s.boards;i++){
   const rack=rackForBoard(i),heat=s.rackHardware[rack]?.heat??25,h=s.boardHardware[i];
-  if(s.coreBoards.includes(i))setHealth("board",i,"ram",m.boards[i].ram-wear*.6*(heat>80?2:1));
+  if(cpuBoards.has(i))setHealth("board",i,"ram",m.boards[i].ram-wear*.6*(heat>80?2:1));
   if(h?.gpu>0&&gpuUtil>0)setHealth("board",i,"gpu",m.boards[i].gpu-wear*.8*gpuUtil*(heat>80?2:1));
  }
  for(let rack=0;rack<s.racks;rack++){
@@ -1299,7 +1303,7 @@ function showReplayLoading(done,total){
  $("empireLoadingFill").style.width=percent+"%";
  $("empireLoadingBar").setAttribute("aria-valuenow",String(percent));
  $("empireLoadingPercent").textContent=percent+"%";
- $("empireLoadingStatus").textContent="Simulated "+welcomeDuration(done)+" of "+welcomeDuration(total);
+ $("empireLoadingStatus").textContent="Simulated "+replayDuration(done)+" of "+replayDuration(total);
 }
 async function replayAwayTimeForStartup(seconds){
  const elapsed=Math.min(MAX_OFFLINE_SECONDS,Math.max(0,seconds));
