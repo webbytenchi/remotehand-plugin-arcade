@@ -14,7 +14,9 @@ Write-Host "Building RemoteHand Arcade (release)..."
 Push-Location $repo
 try {
     cargo test
+    if ($LASTEXITCODE -ne 0) { throw 'cargo test failed; package not created' }
     cargo build --release
+    if ($LASTEXITCODE -ne 0) { throw 'cargo build failed; package not created' }
 } finally {
     Pop-Location
 }

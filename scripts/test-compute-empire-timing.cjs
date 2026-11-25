@@ -1,0 +1,40 @@
+// Run: node scripts/test-compute-empire-timing.cjs
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const root = path.join(__dirname, "..");
+const source = fs.readFileSync(path.join(root,"ui/compute-empire.html"),"utf8");
+const embedded = fs.readFileSync(path.join(root,"ui/index.html"),"utf8");
+assert.equal(JSON.parse(embedded.match(/^  const embeddedComputeEmpire = (.*);$/m)[1]),source);
+new Function(source.match(/<script>([\s\S]*?)<\/script>/)[1]);
+const code = source.slice(source.indexOf("const SPEED_SCORES_KEY="),source.indexOf("function recordEmpireScore()"));
+new Function("assert", `
+let companyReady=true,setupPending=false,startupRestoring=false;
+const s={paused:false,maintenance:{bankrupt:false},racks:8,boards:16,victoryHighTier:100,victoryRewards:1e9,victoryPlanetary:true,victoryAchieved:false,difficulty:"garage"};
+const DIFFICULTIES={garage:{},venture:{},bootstrap:{}};
+const victoryGoalRows=()=>Array.from({length:7},()=>["",true]);
+const EMPIRE_SCORES_KEY="old";
+const storage=new Map();
+const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+`+code+`
+empireTiming=restoreEmpireTiming(undefined);assert.equal(empireTiming.eligible,false);
+legacyInitialReplay=true;advanceEmpireTiming(50);assert.equal(timingTotal(empireTiming),0);
+legacyInitialReplay=false;advanceEmpireTiming(5);assert.equal(empireTiming.activeSeconds,5);
+empireTiming=newEmpireTiming(true);advanceEmpireTiming(10);
+startupRestoring=true;advanceEmpireTiming(30);startupRestoring=false;
+s.paused=true;advanceEmpireTiming(99);s.paused=false;
+s.maintenance.bankrupt=true;advanceEmpireTiming(99);s.maintenance.bankrupt=false;
+captureEmpireCompletion();assert.equal(timingTotal(empireTiming.completion),40);
+timingOffline=true;advanceEmpireTiming(20);captureEmpireCompletion();assert.equal(timingTotal(empireTiming.completion),40);
+const round=restoreEmpireTiming(JSON.parse(JSON.stringify(empireTiming)));assert.equal(round.eligible,true);assert.equal(timingTotal(round),60);assert.equal(timingTotal(round.completion),40);
+recordTimingScores({id:"a",company:"A",ceo:"C",difficulty:"garage",peakCredits:12});
+assert.equal(readEmpireScores(SPEED_SCORES_KEY)[0].seconds,40);
+recordTimingScores({id:"a",company:"A",ceo:"C",difficulty:"garage",peakCredits:15});
+assert.equal(readEmpireScores(SPEED_SCORES_KEY).length,1);
+for(let i=0;i<12;i++)writeRankedScore(SPEED_SCORES_KEY,{id:"b"+i,difficulty:"bootstrap",seconds:100+i,finishedAt:i},speedCompare,true);
+assert.equal(readEmpireScores(SPEED_SCORES_KEY).filter(v=>v.difficulty==="bootstrap").length,10);
+assert.equal(readEmpireScores(SPEED_SCORES_KEY).filter(v=>v.difficulty==="garage").length,1);
+assert.equal(formatEmpireTime(90061),"01d 01:01:01");
+assert.equal(restoreEmpireTiming({version:1,eligible:true,activeSeconds:-1,offlineSeconds:0}).eligible,false);
+`)(assert);
+console.log("PASS: timing, migration, freeze, separate difficulty rankings, syntax and embed parity");

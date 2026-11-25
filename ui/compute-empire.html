@@ -1401,9 +1401,9 @@ async function load(){
     startupProfile.parseMs=performance.now()-parseStart;
     if(x&&x.version===1){
       const hydrateStart=performance.now();
-      empireTiming=restoreEmpireTiming(x.empireTiming);legacyInitialReplay=!x.empireTiming||x.empireTiming.version!==1;
+      empireTiming=restoreEmpireTiming(x.empireTiming);legacyInitialReplay=!x.empireTiming||x.empireTiming.version!==1||!timingNumber(x.empireTiming.activeSeconds)||!timingNumber(x.empireTiming.offlineSeconds);
       companyReady=true;s.ceoName=typeof x.ceoName==="string"?x.ceoName.trim().slice(0,32):"";s.companyName=typeof x.companyName==="string"&&x.companyName.trim()?x.companyName.trim().slice(0,48):"Legacy Empire";s.difficulty=DIFFICULTIES[x.difficulty]?x.difficulty:"legacy";
-      s.credits=typeof x.credits==="number"&&Number.isFinite(x.credits)?Math.max(-1e12,Math.min(x.credits,1e12)):0;
+      s.credits=typeof x.credits==="number"&&Number.isFinite(x.credits)?x.credits:0;
       s.completed=Math.floor(valid(x.completed,0,1e12));
       if(Number.isInteger(x.cores))s.cores=Math.max(0,Math.min(256,x.cores));
       if(Number.isInteger(x.clock))s.clock=Math.max(1,Math.min(50,x.clock));
@@ -2123,7 +2123,7 @@ $("clockBuy").onclick=()=>{let c=costClock();if(s.credits>=c&&rackForBoard(selec
 let hardwareControlsHidden=false;
 $("hardwareVisibilityToggle").onclick=()=>{hardwareControlsHidden=!hardwareControlsHidden;const toggle=$("hardwareVisibilityToggle");toggle.setAttribute("aria-pressed",String(hardwareControlsHidden));toggle.title=hardwareControlsHidden?"Show hardware controls":"Hide hardware controls";toggle.setAttribute("aria-label",toggle.title);toggle.textContent=hardwareControlsHidden?"⊞":"⊟";document.body.classList.toggle("hardware-controls-hidden",hardwareControlsHidden);};
 $("pause").onclick=()=>{s.paused=!s.paused;last=performance.now();render();};
-$("devCredits").onclick=()=>{if(s.maintenance.bankrupt)return;markEmpireDeveloperRun();s.credits=Math.min(1e12,s.credits+1000000);save();render();};
+$("devCredits").onclick=()=>{if(s.maintenance.bankrupt)return;markEmpireDeveloperRun();s.credits+=1000000;save();render();};
 $("devContractRewards").onclick=()=>{if(setupPending||!companyReady||s.maintenance?.bankrupt)return;markEmpireDeveloperRun();s.victoryRewards=Math.min(1e15,(s.victoryRewards||0)+100000000);recordEvent("Developer test: added $100,000,000 to lifetime contract rewards");save();render();};
 $("devSubtractContractRewards").onclick=()=>{if(setupPending||!companyReady||s.maintenance?.bankrupt)return;markEmpireDeveloperRun();s.victoryRewards=Math.max(0,(s.victoryRewards||0)-100000000);if(s.victoryRewards<1e9){s.victoryAchieved=false;singularityCelebrating=false;$("victoryGoalsModal").classList.remove("singularity-celebrating");}recordEvent("Developer test: subtracted $100,000,000 from lifetime contract rewards");save();render();};
 $("welcomeDismiss").onclick=()=>{$("welcome").hidden=true;};
@@ -2293,7 +2293,7 @@ window.addEventListener("pagehide",disposeComputeEmpire,{once:true});
 $("debugCoreHold").addEventListener("input",()=>{const n=Number($("debugCoreHold").value);if(Number.isFinite(n))debugTraffic.coreHoldMs=Math.max(0,Math.min(5000,n));});
 $("debugCoreHold").addEventListener("change",()=>{$("debugCoreHold").value=String(debugTraffic.coreHoldMs);});
 const debugRate=(id)=>{const n=Number($(id).value);return Number.isFinite(n)?Math.max(0,Math.min(10000,Math.floor(n))):0;};
-$("debugTrafficEnabled").addEventListener("change",()=>{debugTraffic.enabled=$("debugTrafficEnabled").checked;debugTraffic.cpu=debugRate("debugCpuRate");debugTraffic.gpu=debugRate("debugGpuRate");$("debugTrafficStatus").textContent=debugTraffic.enabled?"ON • "+debugTraffic.cpu+" CPU/s + "+debugTraffic.gpu+" GPU/s":"OFF • normal traffic";s.arrival=0;s.gpuArrival=0;s.hybridArrival=0;});
+$("debugTrafficEnabled").addEventListener("change",()=>{debugTraffic.enabled=$("debugTrafficEnabled").checked;if(debugTraffic.enabled&&companyReady&&!setupPending){markEmpireDeveloperRun();save();}debugTraffic.cpu=debugRate("debugCpuRate");debugTraffic.gpu=debugRate("debugGpuRate");$("debugTrafficStatus").textContent=debugTraffic.enabled?"ON • "+debugTraffic.cpu+" CPU/s + "+debugTraffic.gpu+" GPU/s":"OFF • normal traffic";s.arrival=0;s.gpuArrival=0;s.hybridArrival=0;});
 for(const id of ["debugCpuRate","debugGpuRate"])$(id).addEventListener("input",()=>{debugTraffic.cpu=debugRate("debugCpuRate");debugTraffic.gpu=debugRate("debugGpuRate");$("debugTrafficStatus").textContent=debugTraffic.enabled?"ON • "+debugTraffic.cpu+" CPU/s + "+debugTraffic.gpu+" GPU/s":"OFF • normal traffic";});
 $("debugClearQueues").addEventListener("click",()=>{if(debugTraffic.enabled)$("debugClearModal").hidden=false;});$("debugClearCancel").addEventListener("click",()=>{$("debugClearModal").hidden=true;});$("debugClearConfirm").addEventListener("click",()=>{s.queue=[];s.gpuQueue=[];s.hybridQueue=[];s.arrival=0;s.gpuArrival=0;s.hybridArrival=0;$("debugClearModal").hidden=true;});
 function loop(t){
