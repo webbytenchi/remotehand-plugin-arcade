@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use std::io::{self, ErrorKind, Read, Write};
 
 const PLUGIN_ID: &str = "remotehand.arcade";
-const PLUGIN_VERSION: &str = "0.1.1";
+const PLUGIN_VERSION: &str = "0.1.2";
 const API_VERSION: u32 = 1;
 const MAX_FRAME_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SCORE_BYTES: usize = 256 * 1024;
@@ -317,6 +317,119 @@ mod tests {
         let manifest: Value =
             serde_json::from_str(include_str!("../plugin.json")).expect("plugin.json must parse");
         assert_eq!(manifest["version"], PLUGIN_VERSION);
+    }
+
+    #[test]
+    fn compute_empire_hardware_economy_uses_tiered_capacity_and_safe_prices() {
+        let source = include_str!("../ui/compute-empire.html");
+        assert!(source.contains("const ingressCapacityAt=level=>"));
+        assert!(source.contains("const ramCapacityAt=level=>"));
+        assert!(source.contains("Math.pow(1+0.22*Math.max(0,level),1.65)"));
+        assert!(source.contains("const ingressCapacity=()=>ingressCapacityAt(s.ingress)"));
+        assert!(source.contains("ramCapacityAt(s.boardHardware[b].ram)*healthRate"));
+        assert!(source.contains("return ingressCapacity()<researchLimit(\"ingress\")"));
+        assert!(source.contains("selectedUtility().power<30"));
+    }
+
+    #[test]
+    fn compute_empire_recruit_name_pools_are_gender_consistent() {
+        let source = include_str!("../ui/compute-empire.html");
+        for (name, expected) in [
+            ("STAFF_FIRST_FEMALE", 200),
+            ("STAFF_FIRST_MALE", 200),
+            ("STAFF_LAST", 400),
+        ] {
+            let prefix = format!("const {name}=");
+            let line = source
+                .lines()
+                .find(|line| line.starts_with(&prefix))
+                .expect("Name pool declaration missing");
+            let values: Vec<String> = serde_json::from_str(
+                line.strip_prefix(&prefix).unwrap().trim_end_matches(';'),
+            )
+            .expect("Name pool must be a JSON array");
+            assert_eq!(values.len(), expected, "{name} must have {expected} entries");
+            let unique: std::collections::HashSet<&str> =
+                values.iter().map(String::as_str).collect();
+            assert_eq!(unique.len(), expected, "{name} must not contain duplicates");
+        }
+        assert!(source.contains("const gender=Math.random()<.5?\"Female\":\"Male\",name=employeeName(gender)"));
+        assert!(source.contains("function employeeName(gender)"));
+    }
+
+    #[test]
+    fn compute_empire_hardware_popovers_match_overflow_billing_pattern() {
+        let source = include_str!("../ui/compute-empire.html");
+        assert!(source.contains(".diagram-help-target:hover .diagram-help-bubble"));
+        assert!(source.contains("id=\"overflowHelpTarget\""));
+        assert!(source.contains("id=\"billingHelpTarget\""));
+        assert!(source.contains("id=\"hardwareHoverAreas\""));
+        for component in ["ingress", "ram", "cpu", "clock", "gpu", "power", "cooling"] {
+            assert!(
+                source.contains(&format!("hover(\"{component}\"")),
+                "Missing styled hover popover for {component}"
+            );
+        }
+        // Work-indicator overlays can sit between hardware controls and hover targets,
+        // provided they do not intercept pointer events or cover hover help regions.
+        let controls = source.find("<g id=\"hardwareControls\"></g>")
+            .expect("Hardware controls layer missing");
+        let wrenches = source.find("<g id=\"maintenanceWrenches\" pointer-events=\"none\"></g>")
+            .expect("Non-interactive maintenance wrench layer missing");
+        let hover_areas = source.find("<g id=\"hardwareHoverAreas\"></g>")
+            .expect("Hardware hover layer missing");
+        assert!(
+            controls < wrenches && wrenches < hover_areas,
+            "Hover areas must remain above all dynamic hardware overlays"
+        );
+    }
+
+    #[test]
+    fn playable_compute_empire_matches_standalone_source() {
+        // Arcade launches this JSON-escaped HTML copy from ui/index.html,
+        // not ui/compute-empire.html directly. Keep both in sync.
+        let index = include_str!("../ui/index.html");
+        let declaration = index
+            .lines()
+            .find(|line| line.trim_start().starts_with("const embeddedComputeEmpire = "))
+            .expect("Arcade embedded Compute Empire declaration must exist");
+        let literal = declaration
+            .trim()
+            .strip_prefix("const embeddedComputeEmpire = ")
+            .and_then(|line| line.strip_suffix(';'))
+            .expect("embedded Compute Empire must be a JSON string declaration");
+        let embedded: String =
+            serde_json::from_str(literal).expect("embedded Compute Empire must decode");
+        let source = include_str!("../ui/compute-empire.html");
+        assert_eq!(
+            embedded.replace("\r\n", "\n"),
+            source.replace("\r\n", "\n"),
+            "Embedded playable Compute Empire is stale; sync ui/index.html with ui/compute-empire.html"
+        );
+    }
+
+    #[test]
+    fn embedded_compute_empire_cannot_close_arcade_script_early() {
+        // Browsers parse HTML script end tags even inside JavaScript strings.
+        // A literal nested </script> exposes the rest as page text and breaks Play.
+        let index = include_str!("../ui/index.html");
+        assert_eq!(
+            index.matches("</script>").count(),
+            1,
+            "Only Arcade's final script closing tag may be literal"
+        );
+        let declaration = index
+            .lines()
+            .find(|line| line.trim_start().starts_with("const embeddedComputeEmpire = "))
+            .expect("Arcade embedded game declaration must exist");
+        assert!(
+            declaration.contains(r"\u003c/script>"),
+            "Embedded game must HTML-escape its nested script closing tag"
+        );
+        assert!(
+            !declaration.contains("</script>"),
+            "Nested literal script end tag would truncate Arcade JavaScript"
+        );
     }
 
     #[test]
