@@ -133,13 +133,13 @@ main{max-width:1740px;margin:0 auto;padding:10px 12px 14px}
 :where(html,body,.rack-sidebar,.gameover-dialog,.management,.research-dialog)::-webkit-scrollbar-thumb:hover{background:#57bad0}
 /* Stable hover regions: CSS-only, independent of simulation refresh and pointer-move JS. */
 .diagram-help-bubble{visibility:hidden;pointer-events:none}
-.diagram-help-target:hover .diagram-help-bubble,.diagram-help-target:focus .diagram-help-bubble{visibility:visible}
-.diagram-help-target:hover>.diagram-help-hit,.diagram-help-target:focus>.diagram-help-hit{stroke:#8aeedb;stroke-width:1.5}
+.diagram-help-target:hover .diagram-help-bubble,.diagram-help-target:focus-visible .diagram-help-bubble{visibility:visible}
+.diagram-help-target:hover>.diagram-help-hit,.diagram-help-target:focus-visible>.diagram-help-hit{stroke:#8aeedb;stroke-width:1.5}
 /* Hardware hotspots may cover just the readable center; frame the actual component instead. */
 .diagram-help-target.hardware-help-target>.diagram-help-hit{stroke:none}
-.diagram-help-target.hardware-help-target:hover>.diagram-help-hit,.diagram-help-target.hardware-help-target:focus>.diagram-help-hit{stroke:none}
+.diagram-help-target.hardware-help-target:hover>.diagram-help-hit,.diagram-help-target.hardware-help-target:focus-visible>.diagram-help-hit{stroke:none}
 .diagram-help-outline{fill:none;stroke:#8aeedb;stroke-width:1.5;visibility:hidden;pointer-events:none}
-.hardware-help-target:hover>.diagram-help-outline,.hardware-help-target:focus>.diagram-help-outline{visibility:visible}
+.hardware-help-target:hover>.diagram-help-outline,.hardware-help-target:focus-visible>.diagram-help-outline{visibility:visible}
 body,body *{user-select:none;-webkit-user-select:none}
 input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-select:text!important}
 @media(max-width:680px){.rack-sidebar{height:auto;min-height:0;max-height:42vh}}
@@ -159,6 +159,20 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 .empire-loading-progress>div{height:100%;width:0;background:#50d6c0;transition:width .12s linear}
 .empire-loading-caption{display:flex;justify-content:space-between;gap:8px;margin:12px 0 8px;color:#c5e5e9}
 @media(prefers-reduced-motion:reduce){.empire-loading-progress>div{transition:none}}
+
+/* Suppress SVG group bounding outlines; keep the existing keyboard hit/outline highlight. */
+.diagram-help-target:focus{outline:none}
+/* Save management controls inherit the Compute Empire palette. */
+#importSaveJson,#exportSaveJson,#importSavePhrase,#importSaveFile{box-sizing:border-box;background:#091b26;color:#c5e8ee;border:1px solid #397c8f;border-radius:6px;padding:9px;color-scheme:dark}
+#importSaveFile{display:block;width:100%;margin-bottom:8px;font:inherit}
+#importSaveFile::file-selector-button{background:#15394d;color:#c5e8ee;border:1px solid #397c8f;border-radius:6px;padding:8px 12px;margin-right:10px;cursor:pointer;font:inherit}
+#importSaveFile::file-selector-button:hover{background:#205066}
+#importSavePhrase{font:inherit;max-width:100%}
+#importSaveJson:focus-visible,#exportSaveJson:focus-visible,#importSavePhrase:focus-visible,#importSaveFile:focus-visible{outline:2px solid #86e5e9;outline-offset:2px}
+#importSaveJson::placeholder{color:#8aadb8}
+#importSaveStatus[data-state="success"],#exportSaveStatus[data-state="success"]{color:#62e6a8}
+#importSaveStatus[data-state="error"],#exportSaveStatus[data-state="error"]{color:#ff858e}
+#importSaveStatus[data-state="warning"],#exportSaveStatus[data-state="warning"]{color:#ffd47b}
 </style></head><body>
 
 <div id="empireLoading" class="empire-loading" role="status" aria-live="polite" aria-label="Restoring Compute Empire" hidden><div class="empire-loading-card"><h2>COMPUTE EMPIRE</h2><p>Restoring your empire — calculating operations while you were away.</p><div class="empire-loading-caption"><span id="empireLoadingStatus">Preparing saved operations…</span><strong id="empireLoadingPercent">0%</strong></div><div class="empire-loading-progress" role="progressbar" aria-label="Offline simulation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="empireLoadingBar"><div id="empireLoadingFill"></div></div><p>Contracts, hardware wear, incidents and SysAdmin repairs are being replayed.</p></div></div>
@@ -2236,6 +2250,7 @@ function commitEmpireImport(storage,key,backupKey,pendingKey,imported){
   storage.setItem(key,raw);
  }catch(e){storage.removeItem(pendingKey);throw e;}
 }
+function setSaveDialogStatus(id,message,state="neutral"){const el=$(id);el.textContent=message;el.dataset.state=state;}
 let importCandidate=null,importFileToken=0;
 function importReady(){ $("importSaveConfirm").disabled=!importCandidate||$("importSavePhrase").value!=="IMPORT"||startupRestoring||importSwitching; }
 function clearImportPreview(){importCandidate=null;$("importSavePreview").textContent="";$("importSavePhrase").value="";importReady();}
@@ -2246,20 +2261,20 @@ function showImportPreview(raw){
   const x=validateEmpireImport(raw);importCandidate=x;
   const time=x.empireTiming?formatEmpireTime(timingTotal(x.empireTiming)):"Not recorded";
   $("importSavePreview").textContent=["Company: "+x.companyName,"CEO: "+x.ceoName,"Difficulty: "+x.difficulty,"Credits: $"+x.credits.toLocaleString("en-US",{maximumFractionDigits:2}),"Hardware: "+x.racks+" racks • "+x.boards+" boards • "+x.cores+" cores","Total simulation time: "+time,"Save version: "+x.version].join("\n");
-  $("importSaveStatus").textContent="Validation passed. Confirm to replace the current empire.";
- }catch(e){$("importSaveStatus").textContent="Import rejected: "+e.message;}
+  setSaveDialogStatus("importSaveStatus","Validation passed. Confirm to replace the current empire.","success");
+ }catch(e){setSaveDialogStatus("importSaveStatus","Import rejected: "+e.message,"error");}
  importReady();
 }
 $("importEmpireSave").onclick=()=>{
  if(startupRestoring||importSwitching)return;
- importFileToken++;clearImportPreview();$("importSaveFile").value="";$("importSaveJson").value="";$("importSaveStatus").textContent="";$("importSaveModal").hidden=false;
+ importFileToken++;clearImportPreview();$("importSaveFile").value="";$("importSaveJson").value="";setSaveDialogStatus("importSaveStatus","","neutral");$("importSaveModal").hidden=false;
 };
 $("importSaveFile").onchange=async()=>{
  const token=++importFileToken;clearImportPreview();$("importSaveJson").value="";const file=$("importSaveFile").files[0];if(!file)return;
- if(file.size>MAX_IMPORT_BYTES){$("importSaveStatus").textContent="Import rejected: file exceeds 4 MiB.";return;}
- try{const raw=await file.text();if(token!==importFileToken)return;$("importSaveJson").value=raw;showImportPreview(raw);}catch(e){if(token===importFileToken)$("importSaveStatus").textContent="Unable to read file: "+e.message;}
+ if(file.size>MAX_IMPORT_BYTES){setSaveDialogStatus("importSaveStatus","Import rejected: file exceeds 4 MiB.","error");return;}
+ try{const raw=await file.text();if(token!==importFileToken)return;$("importSaveJson").value=raw;showImportPreview(raw);}catch(e){if(token===importFileToken)setSaveDialogStatus("importSaveStatus","Unable to read file: "+e.message,"error");}
 };
-$("importSaveJson").oninput=()=>{importFileToken++;clearImportPreview();$("importSaveStatus").textContent="Select Validate Save to preview this JSON.";};
+$("importSaveJson").oninput=()=>{importFileToken++;clearImportPreview();setSaveDialogStatus("importSaveStatus","Select Validate Save to preview this JSON.","neutral");};
 $("importSaveValidate").onclick=()=>{importFileToken++;showImportPreview($("importSaveJson").value);};
 $("importSavePhrase").oninput=importReady;
 $("importSaveCancel").onclick=()=>{importFileToken++;clearImportPreview();$("importSaveModal").hidden=true;};
@@ -2270,10 +2285,10 @@ $("importSaveConfirm").onclick=()=>{
   const imported=prepareImportedEmpire(importCandidate,newRoundId(),Date.now());
   commitEmpireImport(localStorage,KEY,IMPORT_BACKUP_KEY,IMPORT_PENDING_KEY,imported);
   importSwitching=true;importReady();
-  $("importSaveStatus").textContent="Import staged. Reopen Compute Empire to load it.";
+  setSaveDialogStatus("importSaveStatus","Import staged. Reopen Compute Empire to load it.","success");
   disposeComputeEmpire();
   if(typeof window.__arcadeReturnHome==="function")window.__arcadeReturnHome();else location.reload();
- }catch(e){$("importSaveStatus").textContent="Import failed: "+e.message+(importSwitching?" Reopen Arcade to complete or recover the import.":"");}
+ }catch(e){setSaveDialogStatus("importSaveStatus","Import failed: "+e.message+(importSwitching?" Reopen Arcade to complete or recover the import.":""),"error");}
 };
 let exportSaveFilename="";
 function requestEmpireSaveDownload(){
@@ -2285,7 +2300,7 @@ function requestEmpireSaveDownload(){
   const link=document.createElement("a");
   link.href=url;link.download=exportSaveFilename;
   document.body.appendChild(link);link.click();link.remove();
-  $("exportSaveStatus").textContent="Download requested. If no file appears, use Copy JSON below (embedded WebViews may block downloads).";
+  setSaveDialogStatus("exportSaveStatus","Download requested. If no file appears, use Copy JSON below (embedded WebViews may block downloads).","neutral");
  }finally{setTimeout(()=>URL.revokeObjectURL(url),10000);}
 }
 $("exportEmpireSave").onclick=()=>exportEmpireJson(false);
@@ -2301,24 +2316,24 @@ function exportEmpireJson(previous){
   const label=(data.companyName||"empire").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"empire";
   exportSaveFilename="compute-empire-"+(previous?"pre-import-":"")+label+"-"+new Date().toISOString().slice(0,10)+".json";
   $("exportSaveJson").value=JSON.stringify(payload,null,2);
-  $("exportSaveStatus").textContent="Save prepared: "+exportSaveFilename;
+  setSaveDialogStatus("exportSaveStatus","Save prepared: "+exportSaveFilename,"success");
   $("exportSaveModal").hidden=false;
-  try{requestEmpireSaveDownload();}catch(e){console.warn("Browser download blocked",e);$("exportSaveStatus").textContent="Automatic download unavailable. Use Copy JSON or select the text and save it as "+exportSaveFilename;}
+  try{requestEmpireSaveDownload();}catch(e){console.warn("Browser download blocked",e);setSaveDialogStatus("exportSaveStatus","Automatic download unavailable. Use Copy JSON or select the text and save it as "+exportSaveFilename,"warning");}
  }catch(error){console.warn("Export save failed",error);alert("Unable to export Empire save: "+error.message);}
 };
-$("exportSaveDownload").onclick=()=>{try{requestEmpireSaveDownload();}catch(e){$("exportSaveStatus").textContent="Download blocked: "+e.message+". Copy the JSON instead.";}}
+$("exportSaveDownload").onclick=()=>{try{requestEmpireSaveDownload();}catch(e){setSaveDialogStatus("exportSaveStatus","Download blocked: "+e.message+". Copy the JSON instead.","warning");}}
 $("exportSaveCopy").onclick=async()=>{
  const area=$("exportSaveJson");const value=area.value;
  try{
   if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error("Clipboard API unavailable");
   await navigator.clipboard.writeText(value);
-  $("exportSaveStatus").textContent="JSON copied. Paste into Notepad and save as "+exportSaveFilename;
+  setSaveDialogStatus("exportSaveStatus","JSON copied. Paste into Notepad and save as "+exportSaveFilename,"success");
  }catch(error){
   area.focus();area.select();
   try{
    if(!document.execCommand("copy"))throw new Error("Copy was blocked");
-   $("exportSaveStatus").textContent="JSON copied. Paste into Notepad and save as "+exportSaveFilename;
-  }catch(e){$("exportSaveStatus").textContent="Clipboard blocked. The JSON is selected: press Ctrl+C, paste into Notepad, and save as "+exportSaveFilename;}
+   setSaveDialogStatus("exportSaveStatus","JSON copied. Paste into Notepad and save as "+exportSaveFilename,"success");
+  }catch(e){setSaveDialogStatus("exportSaveStatus","Clipboard blocked. The JSON is selected: press Ctrl+C, paste into Notepad, and save as "+exportSaveFilename,"warning");}
  }
 };
 $("exportSaveClose").onclick=()=>{$("exportSaveModal").hidden=true;};
