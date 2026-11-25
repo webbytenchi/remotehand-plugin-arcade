@@ -4,6 +4,28 @@ All notable changes to RemoteHand Arcade are documented here.
 
 The format follows Keep a Changelog and Semantic Versioning.
 
+## [0.1.2] - 2026-11-25
+
+### Added
+
+- Playable Compute Empire: data-center hardware expansion, research, CPU/GPU workloads, contracts, staff, maintenance, incidents and the seven Singularity goals.
+- Persistent active/offline/total simulation timing and frozen first completion; separate difficulty-aware speedrun records.
+- Sortable local High Scores with total simulation time and peak credits.
+- Debug-only JSON import/export and pre-import recovery backup, validation preview, explicit confirmation and unranked imported runs.
+
+### Fixed
+
+- Existing saves retain finite trillion-dollar balances and migrate without invented historic time.
+- Dark save controls and semantic validation messages; SVG tooltip clicks no longer show the browser group bounding outline.
+- Windows packaging fails closed on test/build failure.
+
+### Compatibility and verification
+
+- RemoteHand Plugin API v1; only `storage.plugin`; no core changes.
+- Accepted Windows development build: cd343b00391fcc03a5aa322e7e5df0f5da085998, timing/import regression tests, eight Rust tests, verified ZIP, all eight UI checks, local upgrade accepted by maintainer.
+- Runtime fixture verified first-completion persistence, import/backup recovery and unranked exclusion. Eligible legitimate completed speedrun ranking remains automated-only.
+- Version 0.1.2 metadata build must be verified separately before distributing a release package.
+
 ## [0.1.1] - 2026-09-29
 
 ### Added

@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use std::io::{self, ErrorKind, Read, Write};
 
 const PLUGIN_ID: &str = "remotehand.arcade";
-const PLUGIN_VERSION: &str = "0.1.1";
+const PLUGIN_VERSION: &str = "0.1.2";
 const API_VERSION: u32 = 1;
 const MAX_FRAME_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SCORE_BYTES: usize = 256 * 1024;

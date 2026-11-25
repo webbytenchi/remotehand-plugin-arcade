@@ -4,6 +4,20 @@ RemoteHand Arcade is an optional collection of lightweight games for RemoteHand.
 
 It is designed for the moments when the systems are healthy, the job is running, or the progress bar simply needs a little more time. Arcade stays inside the RemoteHand plugin model: RemoteHand core owns generic plugin infrastructure, while Arcade owns game behavior, presentation, scoring, sound, and persistence.
 
+## v0.1.2 — Compute Empire
+
+Compute Empire joins the playable Arcade catalog as an offline data-center management simulation. Build racks, motherboards, CPU/GPU capacity and supporting hardware; research upgrades, manage personnel, service contracts and pursue the seven Compute Singularity goals.
+
+- Active, offline and total simulation time, plus an immutable first Singularity completion record.
+- Local High Scores with sortable contract rewards, peak credits and total simulation time; eligible speedrun results are separated by difficulty.
+- Konami debug panel save management: Import Save, Export Save and Export pre-import backup. JSON imports require validation, preview and explicit confirmation; imported runs are unranked.
+- Existing saves migrate without a reset. Historical simulation time before timing support is not reconstructed.
+- Dark-themed save dialogs and corrected diagram tooltip focus outlines.
+
+RemoteHand Plugin API v1 and `storage.plugin` remain unchanged. Compute Empire does not require a network connection. Windows Dev VM testing and a local upgrade were accepted by the maintainer; legitimate completed speedrun ranking has automated coverage but remains pending live verification.
+
+See [Compute Empire development and acceptance notes](docs/COMPUTE-EMPIRE-MVP.md).
+
 ## v0.1.1
 
 v0.1.1 is a focused polish update for Snake, Minesweeper, and local high scores:
@@ -195,8 +209,8 @@ The RemoteHand plugin panel is a sandboxed `srcDoc` document with a strict CSP. 
 
 Current integrated polish includes a responsive in-game command/metrics header, condensed rack column matching diagram height, independent rack scrolling with themed scrollbars and no empty reserved gutter when idle, styled dialogs, pointer-safe backdrop dismissal, and Enter/Escape keyboard controls on supported confirmation dialogs. Company setup and bankruptcy are intentionally non-dismissible. The Arcade launcher shows a **Best credits** high-water balance (not a global leaderboard or lifetime earnings metric). State remains browser-origin localStorage; standalone file saves must not be assumed to migrate into the RemoteHand host.
 
-Before publishing: verify the actual RemoteHand installation, company save and restart recovery, research and contracts, rack scroll when populated, keyboard/modal controls, Snake/Minesweeper regressions, and backup/rollback of the installed plugin. Keep Draft PR #1 open until explicit acceptance and approval to merge/tag.
+Before publishing: verify the actual RemoteHand installation, company save and restart recovery, research and contracts, rack scroll when populated, keyboard/modal controls, Snake/Minesweeper regressions, and backup/rollback of the installed plugin. This was the pre-release acceptance gate; maintainer approval to merge and tag v0.1.2 was received on November 25, 2026.
 
 ### Compute Empire — latest testing checkpoint (October 31, 2026)
 
-Compute Empire remains **unreleased** on Draft PR #1. Rack thermal throttling visibly disables a proportional set of CPU cores and GPU cards, distributes available processing resources across boards, and pauses in-flight jobs on throttled hardware until recovery. CPU completion packets now enter the Billing path from the output corridor rather than traveling from individual core slots. Sound Settings includes independently opt-in CPU and GPU processing tones, with distinct synthesized voices, rate limits, master volume/effects controls, and **selected-board-only playback**: other boards process silently while not selected. Papa confirmed the selected-board audio sounds good and the CPU completion animation looks better. Longer-term fan/thermal balancing, full recovery testing, and other gameplay checks remain open. Preserve existing saves, maintain synchronization between `ui/compute-empire.html` and the embedded game in `ui/index.html`, and do not merge, tag or publish without approval.
+Historical development checkpoint: Compute Empire was unreleased on Draft PR #1 at this date. Rack thermal throttling visibly disables a proportional set of CPU cores and GPU cards, distributes available processing resources across boards, and pauses in-flight jobs on throttled hardware until recovery. CPU completion packets now enter the Billing path from the output corridor rather than traveling from individual core slots. Sound Settings includes independently opt-in CPU and GPU processing tones, with distinct synthesized voices, rate limits, master volume/effects controls, and **selected-board-only playback**: other boards process silently while not selected. Papa confirmed the selected-board audio sounds good and the CPU completion animation looks better. Longer-term fan/thermal balancing, full recovery testing, and other gameplay checks remain open. Preserve existing saves, maintain synchronization between `ui/compute-empire.html` and the embedded game in `ui/index.html`, and require maintainer approval for future merges, tags or publishing.
