@@ -284,7 +284,7 @@ input,textarea,[contenteditable="true"]{user-select:text!important;-webkit-user-
 </div><div id="reportView" hidden><h3>📋 Operations & Financial Reports</h3><div class="reports-toolbar"><input id="reportSearch" type="search" aria-label="Search reports" placeholder="Search reports..."/><select id="reportCategory" aria-label="Report category"><option value="all">All events</option><option value="staff">Staff</option><option value="contract">Contracts</option><option value="incident">Incidents</option><option value="research">Research & hardware</option><option value="finance">Finance</option></select></div><div id="opsLog"></div><div id="reportPager" class="reports-pager"></div><p id="financeStatus"></p><div id="reportBreakdown"></div><h3>Previous Rounds</h3><div id="roundHistory"></div></div>
 <button id="newEmpire" type="button" hidden>Start New Empire</button></section>
 <div id="companySetup" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog company-dialog" role="dialog" aria-modal="true" aria-labelledby="companySetupTitle"><h2 id="companySetupTitle">FOUND YOUR COMPUTE EMPIRE</h2><p>Choose your company identity and starting resources. This will not overwrite an existing game unless you confirmed a reset.</p><label for="ceoName">CEO name</label><input id="ceoName" maxlength="32" autocomplete="nickname" placeholder="Your leaderboard name"/><label for="companyName">Company name</label><input id="companyName" maxlength="48" autocomplete="organization" placeholder="Tenchi Computing"/><div class="company-levels"><label><input type="radio" name="companyDifficulty" value="garage" checked/> Garage Startup<small>$10,000 credits • Easy</small></label><label><input type="radio" name="companyDifficulty" value="venture"/> Tech Venture<small>$5,000 credits • Medium</small></label><label><input type="radio" name="companyDifficulty" value="bootstrap"/> Bootstrap Challenge<small>$1,500 credits • Hard</small></label></div><p id="companyError" role="status"></p><div class="buttons"><button id="companyBegin" type="button">Launch company</button></div></div></div><div id="audioModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-label="Sound settings"><button id="audioClose" type="button" style="float:right">✕</button><h2>🔊 SOUND SETTINGS</h2><p>Original synthesized sounds. Audio starts muted and runs offline.</p><label><input type="checkbox" id="audioEnabled"/> Enable sound</label><label>Master volume <input id="audioVolume" type="range" min="0" max="100" value="35"/></label><label><input type="checkbox" id="audioEffects" checked/> Sound effects</label><label><input type="checkbox" id="audioAmbient" checked/> Cooling ambience</label><label><input type="checkbox" id="audioCpuProcessing"/> CPU processing sounds</label><label><input type="checkbox" id="audioGpuProcessing"/> GPU processing sounds</label><button id="audioPreview" type="button">▶ Test sound</button></div></div><div id="dropResetModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-label="Reset lifetime dropped requests"><h2>Reset dropped-request total?</h2><p>This clears only the lifetime Ingress drop total. CPU, GPU and Hybrid overflow totals, active contract drop statistics and SLA calculations will not change.</p><div class="buttons"><button id="dropResetCancel" type="button">Cancel</button><button id="dropResetConfirm" type="button">Reset total</button></div></div></div><div id="overflowResetModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-label="Reset queue overflow totals"><h2>Reset queue overflow total?</h2><p>This clears the lifetime CPU, GPU and Hybrid queue overflow counters only. Ingress drops, active contracts and SLA calculations are unchanged.</p><div class="buttons"><button id="overflowResetCancel" type="button">Cancel</button><button id="overflowResetConfirm" type="button">Reset overflow</button></div></div></div><div id="contractsModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-label="Client Contracts"><div class="contract-modal-actions"><button id="refreshContracts" type="button" title="Refresh available contracts" aria-label="Refresh available contracts">↻</button><button id="closeContracts" type="button" aria-label="Close contracts">✕</button></div><section><h3><span class="section-icon" aria-hidden="true">▤</span> CLIENT CONTRACTS</h3><div id="activeContractsSection" class="active-contracts-section" hidden><div class="active-contracts-heading">ACTIVE CONTRACTS <span id="activeContractsCount"></span></div><div id="activeContractsList"></div></div><div class="contract-offers-heading">AVAILABLE CONTRACTS</div><div id="contractOffers"></div><button id="claimContract" hidden>Legacy claim</button></section></div></div><div id="eventsModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-label="Sysadmin Events"><button id="closeEvents" type="button" style="float:right">✕</button><section><h3><span class="section-icon" aria-hidden="true">⚠</span> SYSADMIN EVENTS</h3><p id="eventStats"></p><p id="eventRepairCost" class="incident-repair-cost" aria-live="polite"></p><button id="eventButton">Resolve incident ($75)</button></section></div></div><div id="researchCardHidden" hidden><section><h3><span class="section-icon" aria-hidden="true">⚗</span> RESEARCH LAB</h3><p id="researchStats"></p><button id="buyResearch"></button></section></div><div id="workloadModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog workload-scroll-dialog" role="dialog" aria-modal="true" aria-labelledby="workloadTitle"><button id="workloadClose" type="button" style="float:right">✕</button><h2 id="workloadTitle">WORKLOAD SCHEDULING</h2><p>Scheduling research unlocked. Configure your planned workload mix here.</p><div id="workloadOptions"></div><p id="workloadPreview"></p><p id="workloadModeHelp">Mix affects new arrivals only. Hybrid jobs use CPU preparation followed by GPU execution.</p></div></div><div id="researchModal" class="gameover-overlay" hidden><div class="gameover-dialog research-dialog" role="dialog" aria-modal="true" aria-labelledby="researchTitle"><button id="researchClose" type="button" style="float:right">✕</button><h2 id="researchTitle">⚗ RESEARCH LAB</h2><p>Research unlocks higher capacity; hardware must still be purchased separately.</p><div id="researchProjects"></div></div></div><div id="exportSaveModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="exportSaveTitle" style="width:min(760px,95vw);max-width:95vw"><h2 id="exportSaveTitle">Export Compute Empire Save</h2><p>RemoteHand may block file downloads in its embedded view. If no JSON file appears in Downloads, copy the complete save below and paste it into Notepad, then save it as a .json file.</p><p id="exportSaveStatus" role="status"></p><textarea id="exportSaveJson" readonly spellcheck="false" aria-label="Full exported save JSON" style="width:100%;height:min(42vh,350px);resize:vertical;white-space:pre;user-select:text;-webkit-user-select:text;font:12px monospace"></textarea><div class="buttons"><button id="exportSaveDownload" type="button">Try Download Again</button><button id="exportSaveCopy" type="button">Copy JSON</button><button id="exportSaveClose" type="button">Close</button></div></div></div><div id="resetModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="resetTitle"><h2 id="resetTitle">Reset Compute Empire?</h2><p>This permanently clears your current empire and progress. Previous round scores are retained.</p><label for="resetPhrase">Type RESET to confirm</label><input id="resetPhrase" type="text" autocomplete="off" spellcheck="false" placeholder="RESET"/><p id="resetStatus" role="status"></p><div class="buttons"><button id="resetCancel" type="button">Cancel</button><button id="resetConfirm" type="button" disabled>Reset empire</button></div></div></div><div id="hardwareTransactionModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog" role="dialog" aria-modal="true" aria-labelledby="hardwareTransactionTitle"><h2 id="hardwareTransactionTitle">Hardware transaction</h2><p id="hardwareTransactionDetails"></p><p id="hardwareTransactionAmount"></p><p id="hardwareTransactionWarning" role="status" aria-live="polite"></p><div class="buttons"><button id="hardwareTransactionCancel" type="button">Cancel</button><button id="hardwareTransactionConfirm" type="button">Confirm</button></div></div></div>
-<div id="victoryGoalsModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog singularity-dialog" role="dialog" aria-modal="true" aria-labelledby="victoryGoalsTitle"><button id="closeVictoryGoals" type="button" class="operations-close" aria-label="Close victory goals">✕</button><div class="singularity-emblem" aria-hidden="true">∞</div><h2 id="victoryGoalsTitle">🏆 THE COMPUTE SINGULARITY</h2><p id="singularityCongratulations" hidden></p><p id="victoryGoalsSummary">Build a planetary-scale compute empire.</p><div id="victoryGoalsList"></div><p id="victoryGoalsVictory" hidden>🏆 CONGRATULATIONS, CEO! You've built a Compute Empire. Sandbox play continues!</p><div class="buttons"><button id="victoryHighScores" type="button">🏆 High Scores</button><button id="victoryGoalsContinue" type="button">Continue Playing</button></div></div></div><div id="empireScoresModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog singularity-dialog" role="dialog" aria-modal="true" aria-labelledby="empireScoresTitle"><h2 id="empireScoresTitle">🏆 COMPUTE EMPIRE HIGH SCORES</h2><p>Top 10 empires ranked by lifetime contract rewards</p><div id="empireScoresTable" style="overflow-x:auto"></div><div class="buttons"><button id="empireScoresReturn" type="button">← Return</button></div></div></div><div id="gameOverOverlay" class="gameover-overlay" hidden><div class="gameover-dialog" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle"><h2 id="gameOverTitle">⚠ GAME OVER — BANKRUPTCY</h2><p>Your data-center empire ran out of operating capital.</p><div id="gameOverSummary"></div><button id="gameOverReports" type="button">Review reports</button> <button id="gameOverRestart" type="button">Start New Empire</button></div></div>
+<div id="victoryGoalsModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog singularity-dialog" role="dialog" aria-modal="true" aria-labelledby="victoryGoalsTitle"><button id="closeVictoryGoals" type="button" class="operations-close" aria-label="Close victory goals">✕</button><div class="singularity-emblem" aria-hidden="true">∞</div><h2 id="victoryGoalsTitle">🏆 THE COMPUTE SINGULARITY</h2><p id="singularityCongratulations" hidden></p><p id="victoryGoalsSummary">Build a planetary-scale compute empire.</p><div id="empireTimingPanel" style="border:1px solid #397c8f;border-radius:8px;padding:8px;margin:8px 0;background:#103442"><div id="empireTimeTotal" style="font-size:20px;color:#86e5e9;font-weight:bold"></div><div id="empireTimeSplit" style="font-size:12px"></div><div id="empireTimeStatus" style="font-size:12px;color:#ffd47b"></div></div><div id="victoryGoalsList"></div><p id="victoryGoalsVictory" hidden>🏆 CONGRATULATIONS, CEO! You've built a Compute Empire. Sandbox play continues!</p><div class="buttons"><button id="victoryHighScores" type="button">🏆 High Scores</button><button id="victoryGoalsContinue" type="button">Continue Playing</button></div></div></div><div id="empireScoresModal" class="gameover-overlay" hidden><div class="gameover-dialog hardware-dialog singularity-dialog" role="dialog" aria-modal="true" aria-labelledby="empireScoresTitle"><h2 id="empireScoresTitle">🏆 COMPUTE EMPIRE HIGH SCORES</h2><p id="empireScoreDescription">Top 10 empires ranked by lifetime contract rewards</p><div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><select id="empireScoreMode" aria-label="Leaderboard"><option value="rewards">Contract rewards</option><option value="speed">Speedruns</option><option value="peak">Peak credits</option></select><select id="empireSpeedDifficulty" aria-label="Speedrun difficulty" hidden><option value="garage">Garage Startup</option><option value="venture">Tech Venture</option><option value="bootstrap">Bootstrap Challenge</option></select></div><div id="empireScoresTable" style="overflow-x:auto"></div><div class="buttons"><button id="empireScoresReturn" type="button">← Return</button></div></div></div><div id="gameOverOverlay" class="gameover-overlay" hidden><div class="gameover-dialog" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle"><h2 id="gameOverTitle">⚠ GAME OVER — BANKRUPTCY</h2><p>Your data-center empire ran out of operating capital.</p><div id="gameOverSummary"></div><button id="gameOverReports" type="button">Review reports</button> <button id="gameOverRestart" type="button">Start New Empire</button></div></div>
 <div class="subsystems"><div id="hiddenUpgradeControls" hidden>
 </div>
 <div id="hiddenHardwareCards" hidden><div class="subsystem" id="ramPanel"><span class="section-icon" aria-hidden="true">▦</span> RAM / BUFFER <strong id="ramStats">8 GB</strong><p>Limits queued work and CPU dispatch bandwidth.</p><button id="ramBuy"></button></div>
@@ -409,24 +409,75 @@ const ROUND_HISTORY_KEY="compute-empire-round-history-v1";
 const EMPIRE_SCORES_KEY="compute-empire-highscores-v1";
 const newRoundId=()=>Date.now()+"-"+Math.random().toString(36).slice(2);
 let empireRoundId=newRoundId(),empireDevAssisted=false,empirePeakCredits=0;
+const SPEED_SCORES_KEY="compute-empire-speedruns-v1",PEAK_SCORES_KEY="compute-empire-peak-scores-v1";
+const newEmpireTiming=(eligible=false)=>({version:1,eligible,createdAt:eligible?Date.now():null,activeSeconds:0,offlineSeconds:0,completion:null});
+let empireTiming=newEmpireTiming(),legacyInitialReplay=false,timingOffline=false;
+const timingNumber=n=>typeof n==="number"&&Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
+function restoreEmpireTiming(x){
+ if(!x||x.version!==1||!timingNumber(x.activeSeconds)||!timingNumber(x.offlineSeconds))return newEmpireTiming();
+ const t={version:1,eligible:x.eligible===true&&timingNumber(x.createdAt)&&x.createdAt>0,createdAt:timingNumber(x.createdAt)?x.createdAt:null,activeSeconds:x.activeSeconds,offlineSeconds:x.offlineSeconds,completion:null};
+ const c=x.completion;
+ if(c&&timingNumber(c.activeSeconds)&&timingNumber(c.offlineSeconds)&&timingNumber(c.at)&&c.activeSeconds<=t.activeSeconds&&c.offlineSeconds<=t.offlineSeconds)t.completion={activeSeconds:c.activeSeconds,offlineSeconds:c.offlineSeconds,at:c.at};
+ else if(c)t.eligible=false;
+ return t;
+}
+function advanceEmpireTiming(dt){
+ if(!companyReady||setupPending||s.paused||s.maintenance?.bankrupt||legacyInitialReplay||!timingNumber(dt))return;
+ empireTiming[timingOffline||startupRestoring?"offlineSeconds":"activeSeconds"]+=dt;
+}
+function captureEmpireCompletion(){
+ if(!companyReady||setupPending||legacyInitialReplay||empireTiming.completion||s.victoryAchieved)return;
+ if(s.racks<8||s.boards<16||s.victoryHighTier<100||s.victoryRewards<1e9||!s.victoryPlanetary||!victoryGoalRows().every(r=>r[1]))return;
+ empireTiming.completion={activeSeconds:empireTiming.activeSeconds,offlineSeconds:empireTiming.offlineSeconds,at:Date.now()};
+}
+const timingTotal=t=>t.activeSeconds+t.offlineSeconds;
+function formatEmpireTime(seconds){const n=Math.floor(Math.max(0,seconds)+1e-7),pad=v=>String(v).padStart(2,"0");return pad(Math.floor(n/86400))+"d "+pad(Math.floor(n/3600)%24)+":"+pad(Math.floor(n/60)%60)+":"+pad(n%60);}
+function readEmpireScores(key){try{const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v.filter(x=>x&&typeof x==="object"):[];}catch(e){return [];}}
+function writeRankedScore(key,entry,compare,perDifficulty=false){
+ const scores=readEmpireScores(key).filter(v=>v.id!==entry.id);scores.push(entry);scores.sort(compare);
+ const kept=perDifficulty?Object.keys(DIFFICULTIES).flatMap(d=>scores.filter(v=>v.difficulty===d).slice(0,10)):scores.slice(0,10);
+ localStorage.setItem(key,JSON.stringify(kept));
+}
+const speedCompare=(a,b)=>a.seconds-b.seconds||a.finishedAt-b.finishedAt||String(a.id).localeCompare(String(b.id));
+const peakCompare=(a,b)=>(Number(b.peakCredits)||0)-(Number(a.peakCredits)||0)||String(a.id).localeCompare(String(b.id));
+function recordTimingScores(entry){
+ if(!localStorage.getItem(PEAK_SCORES_KEY))localStorage.setItem(PEAK_SCORES_KEY,JSON.stringify(readEmpireScores(EMPIRE_SCORES_KEY).sort(peakCompare).slice(0,10)));
+ writeRankedScore(PEAK_SCORES_KEY,entry,peakCompare);
+ const c=empireTiming.completion;
+ if(empireTiming.eligible&&c&&DIFFICULTIES[s.difficulty]&&timingTotal(c)>0){
+  const existing=readEmpireScores(SPEED_SCORES_KEY).find(v=>v.id===entry.id);
+  if(!existing)writeRankedScore(SPEED_SCORES_KEY,{id:entry.id,company:entry.company,ceo:entry.ceo,difficulty:entry.difficulty,seconds:timingTotal(c),activeSeconds:c.activeSeconds,offlineSeconds:c.offlineSeconds,finishedAt:c.at},speedCompare,true);
+ }
+}
 function recordEmpireScore(){
  if(!companyReady||setupPending||empireDevAssisted||!s.companyName)return;
  try{
   const stored=JSON.parse(localStorage.getItem(EMPIRE_SCORES_KEY)||"[]");
   const scores=Array.isArray(stored)?stored.filter(v=>v&&v.id!==empireRoundId):[];
   empirePeakCredits=Math.max(empirePeakCredits,Math.max(0,s.credits));
-  scores.push({id:empireRoundId,company:s.companyName,ceo:s.ceoName||"CEO",difficulty:s.difficulty,rewards:Math.max(0,s.victoryRewards||0),peakCredits:empirePeakCredits,completed:s.contract||0,failed:s.failedContracts||0,singularity:!!s.victoryAchieved,date:new Date().toISOString()});
+  const entry={id:empireRoundId,company:s.companyName,ceo:s.ceoName||"CEO",difficulty:s.difficulty,rewards:Math.max(0,s.victoryRewards||0),peakCredits:empirePeakCredits,completed:s.contract||0,failed:s.failedContracts||0,singularity:!!s.victoryAchieved,date:new Date().toISOString()};scores.push(entry);recordTimingScores(entry);
   scores.sort((a,b)=>(Number(b.rewards)||0)-(Number(a.rewards)||0)||(Number(b.peakCredits)||0)-(Number(a.peakCredits)||0)||String(a.date).localeCompare(String(b.date)));
   localStorage.setItem(EMPIRE_SCORES_KEY,JSON.stringify(scores.slice(0,10)));
  }catch(e){console.warn("Compute Empire high scores unavailable",e);}
 }
 function markEmpireDeveloperRun(){
  empireDevAssisted=true;
- try{const x=JSON.parse(localStorage.getItem(EMPIRE_SCORES_KEY)||"[]");if(Array.isArray(x))localStorage.setItem(EMPIRE_SCORES_KEY,JSON.stringify(x.filter(v=>v.id!==empireRoundId)));}catch(e){console.warn("Failed to unrank developer run",e);}
+ try{for(const key of [EMPIRE_SCORES_KEY,SPEED_SCORES_KEY,PEAK_SCORES_KEY])localStorage.setItem(key,JSON.stringify(readEmpireScores(key).filter(v=>v.id!==empireRoundId)));}catch(e){console.warn("Failed to unrank developer run",e);}
 }
 function renderEmpireScores(){
  const root=$("empireScoresTable");root.replaceChildren();let scores=[];
- try{const x=JSON.parse(localStorage.getItem(EMPIRE_SCORES_KEY)||"[]");if(Array.isArray(x))scores=x;}catch(e){console.warn("High scores unreadable",e);}
+ const mode=$("empireScoreMode").value,difficulty=$("empireSpeedDifficulty").value;
+ $("empireSpeedDifficulty").hidden=mode!=="speed";
+ $("empireScoreDescription").textContent=mode==="speed"?"Fastest first Singularity completions — total simulated time":mode==="peak"?"Top 10 empires ranked by peak credits":"Top 10 empires ranked by lifetime contract rewards";
+ if(mode==="speed"){
+  scores=readEmpireScores(SPEED_SCORES_KEY).filter(v=>v.difficulty===difficulty&&timingNumber(v.seconds)&&v.seconds>0).sort(speedCompare).slice(0,10);
+  if(!scores.length){root.textContent="No eligible speedruns yet. Start a new empire to compete.";return;}
+  const table=document.createElement("table");table.style.width="100%";table.style.minWidth="500px";
+  const row=(values,header=false)=>{const tr=document.createElement("tr");for(const value of values){const cell=document.createElement(header?"th":"td");cell.textContent=value;cell.style.padding="8px";cell.style.borderBottom="1px solid #315769";tr.append(cell);}table.append(tr);};
+  row(["#","Company / CEO","Completion time","Active","Offline"],true);
+  scores.forEach((v,i)=>row([i+1,(v.company||"Empire")+" / "+(v.ceo||"CEO"),formatEmpireTime(v.seconds),formatEmpireTime(v.activeSeconds),formatEmpireTime(v.offlineSeconds)]));root.append(table);return;
+ }
+ try{const x=readEmpireScores(mode==="peak"&&localStorage.getItem(PEAK_SCORES_KEY)?PEAK_SCORES_KEY:EMPIRE_SCORES_KEY);scores=mode==="peak"?x.sort(peakCompare):x;}catch(e){console.warn("High scores unreadable",e);}
  if(!scores.length){const p=document.createElement("p");p.textContent="No high scores yet. Build your empire and earn your place in the Hall of Fame.";root.append(p);return;}
  const t=document.createElement("table");t.style.width="100%";t.style.minWidth="680px";t.style.borderCollapse="collapse";
  const h=document.createElement("tr");for(const x of ["#","Company / CEO","Difficulty","Contract rewards","Peak credits","Singularity","Date & Time"]){const th=document.createElement("th");th.textContent=x;th.style.textAlign="left";th.style.padding="8px";h.append(th);}t.append(h);
@@ -1180,6 +1231,7 @@ function showAwayReport(actual,processed,before){
 // Fast offline accounting uses bounded time slices instead of materializing every request.
 function offlineStep(dt){
  if(s.maintenance?.bankrupt||s.paused)return;
+ advanceEmpireTiming(dt);
  let offlinePhaseStart=performance.now();
  const offlinePhase=(name)=>{const now=performance.now();startupProfile.offlineBreakdown[name]=(startupProfile.offlineBreakdown[name]||0)+now-offlinePhaseStart;offlinePhaseStart=now;};
  advanceResearch(dt);
@@ -1279,12 +1331,14 @@ function offlineStep(dt){
  offlinePhase('contractsAndIncidents');
  operateManagement(dt);
  offlinePhase('management');
+ captureEmpireCompletion();
  s.maintenance.playSeconds=Math.max(0,s.maintenance.playSeconds);
 }
 function replayAwayTime(seconds){
  const elapsed=Math.min(MAX_OFFLINE_SECONDS,Math.max(0,seconds));
  if(s.paused||s.maintenance?.bankrupt||elapsed<=0)return 0;
- const previousCatchup=catchingUp;
+ const previousCatchup=catchingUp,previousTimingOffline=timingOffline;
+ timingOffline=document.hidden||!!pendingTabReport||seconds>30;
  catchingUp=document.hidden||seconds>.25;
  try{
   // Use live semantics for short gaps; aggregate long absences in at most 2,880 slices.
@@ -1292,7 +1346,7 @@ function replayAwayTime(seconds){
   if(elapsed<=30){while(remaining>.00001){const dt=Math.min(remaining,.1);step(dt);remaining-=dt;if(!startupProfile.readyMs)startupProfile.offlineSteps++;}}
   else {while(remaining>.00001){const dt=Math.min(remaining,30);offlineStep(dt);remaining-=dt;if(!startupProfile.readyMs)startupProfile.offlineSteps++;if(s.paused||s.maintenance?.bankrupt)break;}}
 
- }finally{catchingUp=previousCatchup;}
+ }finally{catchingUp=previousCatchup;timingOffline=previousTimingOffline;}
  return elapsed;
 }
 // Yield between bounded replay batches so the WebView can repaint and process input.
@@ -1347,6 +1401,7 @@ async function load(){
     startupProfile.parseMs=performance.now()-parseStart;
     if(x&&x.version===1){
       const hydrateStart=performance.now();
+      empireTiming=restoreEmpireTiming(x.empireTiming);legacyInitialReplay=!x.empireTiming||x.empireTiming.version!==1;
       companyReady=true;s.ceoName=typeof x.ceoName==="string"?x.ceoName.trim().slice(0,32):"";s.companyName=typeof x.companyName==="string"&&x.companyName.trim()?x.companyName.trim().slice(0,48):"Legacy Empire";s.difficulty=DIFFICULTIES[x.difficulty]?x.difficulty:"legacy";
       s.credits=typeof x.credits==="number"&&Number.isFinite(x.credits)?Math.max(-1e12,Math.min(x.credits,1e12)):0;
       s.completed=Math.floor(valid(x.completed,0,1e12));
@@ -1400,6 +1455,7 @@ s.coreSlots=good?cs.slice():Array.from({length:s.cores},(_,i)=>i%16);
         showAwayReport(actual,simulated,before);
       }
       normalizeIncidentTarget();
+      legacyInitialReplay=false;captureEmpireCompletion();
       const saveStart=performance.now();save();startupProfile.saveMs=performance.now()-saveStart;
     }
   }catch(e){console.warn("Save restore unavailable",e);}
@@ -1416,9 +1472,9 @@ function saveImpl(){
  if(!s.maintenance)initializeManagement();
  try{const key="compute-empire-best-credits-v1",previous=JSON.parse(localStorage.getItem(key)||"null");if(companyReady&&Number.isFinite(s.credits)&&s.credits>=0&&(!previous||s.credits>Number(previous.credits||0))){localStorage.setItem(key,JSON.stringify({credits:Number(s.credits.toFixed(2)),companyName:s.companyName||"Legacy Empire"}));}}catch(e){console.warn("Best credits unavailable",e);}
   if(setupPending)return;
-  recordEmpireScore();
+  captureEmpireCompletion();recordEmpireScore();
   try{
-    localStorage.setItem(KEY,JSON.stringify({version:1,empireRoundId,empireDevAssisted,empirePeakCredits,ceoName:s.ceoName,companyName:s.companyName,difficulty:s.difficulty,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,maintenance:s.maintenance,incidentList:s.incidentList,researchUnlocks:s.researchUnlocks,researchActive:s.researchActive,researchParallel:s.researchParallel,researchQueue:s.researchQueue,researchNotice:s.researchNotice,paused:s.paused,autoMix:s.autoMix,autoTick:s.autoTick,workloadPreset:s.workloadPreset,customMix:s.customMix,hybridQueueCount:s.hybridQueue.length,hybridArrival:s.hybridArrival,boardHardware:s.boardHardware,rackHardware:s.rackHardware,boards:s.boards,racks:s.racks,boardSlots:s.boardSlots,coreBoards:s.coreBoards,coreSlots:s.coreSlots,power:s.power,research:s.research,contract:s.contract,failedContracts:s.failedContracts,victoryHighTier:s.victoryHighTier,victoryRewards:s.victoryRewards,victoryPlanetary:s.victoryPlanetary,victoryAchieved:s.victoryAchieved,victoryNotifiedMask,victoryReadMask,contractStart:s.contractStart,contractOffers:s.contractOffers,activeContract:s.activeContract,activeContracts:s.activeContracts,lastContractResult:s.lastContractResult,droppedRequests:s.droppedRequests,queueOverflow:s.queueOverflow,backgroundTraffic:s.backgroundTraffic,backgroundTrafficTimer:s.backgroundTrafficTimer,incidents:s.incidents,eventCooldown:s.eventCooldown,eventActive:s.eventActive,eventType:s.eventType,eventRack:s.eventRack,eventTarget:s.eventTarget,eventNext:s.eventNext,queueCount:s.queue.length,queueJobs:s.queue,gpuQueueCount:s.gpuQueue.length,gpuQueueJobs:s.gpuQueue,hybridQueueJobs:s.hybridQueue,activeJobs:s.active,gpuSourceJobs:s.gpuSources,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:gpuTotal()},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,boardFractions:s.boardFractions,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
+    localStorage.setItem(KEY,JSON.stringify({version:1,empireTiming,empireRoundId,empireDevAssisted,empirePeakCredits,ceoName:s.ceoName,companyName:s.companyName,difficulty:s.difficulty,credits:s.credits,cores:s.cores,clock:s.clock,completed:s.completed,ingress:s.ingress,ram:s.ram,cooling:s.cooling,gpu:s.gpu,heat:s.heat,gpuCompleted:s.gpuCompleted,maintenance:s.maintenance,incidentList:s.incidentList,researchUnlocks:s.researchUnlocks,researchActive:s.researchActive,researchParallel:s.researchParallel,researchQueue:s.researchQueue,researchNotice:s.researchNotice,paused:s.paused,autoMix:s.autoMix,autoTick:s.autoTick,workloadPreset:s.workloadPreset,customMix:s.customMix,hybridQueueCount:s.hybridQueue.length,hybridArrival:s.hybridArrival,boardHardware:s.boardHardware,rackHardware:s.rackHardware,boards:s.boards,racks:s.racks,boardSlots:s.boardSlots,coreBoards:s.coreBoards,coreSlots:s.coreSlots,power:s.power,research:s.research,contract:s.contract,failedContracts:s.failedContracts,victoryHighTier:s.victoryHighTier,victoryRewards:s.victoryRewards,victoryPlanetary:s.victoryPlanetary,victoryAchieved:s.victoryAchieved,victoryNotifiedMask,victoryReadMask,contractStart:s.contractStart,contractOffers:s.contractOffers,activeContract:s.activeContract,activeContracts:s.activeContracts,lastContractResult:s.lastContractResult,droppedRequests:s.droppedRequests,queueOverflow:s.queueOverflow,backgroundTraffic:s.backgroundTraffic,backgroundTrafficTimer:s.backgroundTrafficTimer,incidents:s.incidents,eventCooldown:s.eventCooldown,eventActive:s.eventActive,eventType:s.eventType,eventRack:s.eventRack,eventTarget:s.eventTarget,eventNext:s.eventNext,queueCount:s.queue.length,queueJobs:s.queue,gpuQueueCount:s.gpuQueue.length,gpuQueueJobs:s.gpuQueue,hybridQueueJobs:s.hybridQueue,activeJobs:s.active,gpuSourceJobs:s.gpuSources,activeTimes:Array.from({length:s.cores},(_,i)=>s.active[i]?.remaining||0),gpuActiveTimes:Array.from({length:gpuTotal()},(_,i)=>s.gpuActive[i]||0),dispatchCursor:s.dispatchCursor,ramFraction:s.ramFraction,boardFractions:s.boardFractions,arrival:s.arrival,gpuArrival:s.gpuArrival,savedAt:Date.now()}));
   }catch(e){console.warn("Save unavailable",e);}
 }
 
@@ -1547,6 +1603,7 @@ function step(dt){visualSample.cpuBudget=Math.min(20,visualSample.cpuBudget+20*d
 reconcileHardwareHealth();
 if(s.maintenance?.bankrupt)return;
 if(s.paused)return;
+advanceEmpireTiming(dt);
 advanceResearch(dt);
 if(!Array.isArray(s.active))s.active=[];
 if(!Number.isFinite(s.ramFraction))s.ramFraction=0;
@@ -1652,7 +1709,7 @@ for(const p of s.particles){if(p.delay>0){p.delay-=dt;if(p.delay>0)continue;p.t+
 s.particles=s.particles.filter(p=>p.t<1);
 s.eventCooldown+=dt;
 if(s.eventCooldown>=s.eventNext){s.eventCooldown=0;s.eventNext=nextIncidentInterval();scheduleIncident();}
-operateManagement(dt);updateLiveDispatchRates(dt);s.saveTime+=dt;if(s.saveTime>5){save();s.saveTime=0;}
+operateManagement(dt);captureEmpireCompletion();updateLiveDispatchRates(dt);s.saveTime+=dt;if(s.saveTime>5){save();s.saveTime=0;}
 }
 function node(name,attrs,content){let e=document.createElementNS(NS,name);for(let [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(content!==undefined)e.textContent=content;return e;}
 function incidentCandidates(type,rack){
@@ -1737,6 +1794,10 @@ function celebrateSingularity(){
  audioPlay("singularity");
 }
 function renderVictoryGoals(){
+ captureEmpireCompletion();
+ $("empireTimeTotal").textContent="Total simulation time: "+formatEmpireTime(timingTotal(empireTiming));
+ $("empireTimeSplit").textContent="Active: "+formatEmpireTime(empireTiming.activeSeconds)+" • Offline: "+formatEmpireTime(empireTiming.offlineSeconds);
+ $("empireTimeStatus").textContent=(empireTiming.eligible?(empireDevAssisted?"Developer-assisted — unranked":"Speedrun eligible"):"Legacy game — historical timing unavailable")+(empireTiming.completion?" • First completion: "+formatEmpireTime(timingTotal(empireTiming.completion)):"");
  const rows=victoryGoalRows(),list=$("victoryGoalsList");list.replaceChildren();
  for(const [i,[label,done,progress]] of rows.entries()){const line=document.createElement("p");line.style.padding="8px 0";line.style.borderBottom="1px solid #315769";line.textContent=(done?"✅ ":"☐ ")+label+" — "+progress;if(done&&(victoryNotifiedMask&~victoryReadMask&(1<<i))){line.style.color="#ffd978";line.style.fontWeight="bold";}list.append(line);}
  const achieved=rows.every(row=>row[1]);$("victoryGoalsSummary").textContent=rows.filter(row=>row[1]).length+" / "+rows.length+" goals completed • "+(s.ceoName||"CEO")+" • "+(s.companyName||"Compute Empire");
@@ -1749,7 +1810,8 @@ function renderVictoryGoals(){
 }
 $("openVictoryGoals").onclick=()=>{$("victoryGoalsModal").hidden=false;renderVictoryGoals();victoryReadMask=victoryNotifiedMask;$("victoryGoalBadge").hidden=true;$("openVictoryGoals").classList.remove("victory-unread");save();$("closeVictoryGoals").focus();};
 $("closeVictoryGoals").onclick=$("victoryGoalsContinue").onclick=()=>{$("victoryGoalsModal").hidden=true;$("victoryGoalsModal").classList.remove("singularity-celebrating");};
-$("victoryHighScores").onclick=()=>{renderEmpireScores();$("victoryGoalsModal").hidden=true;$("empireScoresModal").hidden=false;$("empireScoresReturn").focus();};
+$("empireScoreMode").onchange=$("empireSpeedDifficulty").onchange=renderEmpireScores;
+$("victoryHighScores").onclick=()=>{$("empireSpeedDifficulty").value=DIFFICULTIES[s.difficulty]?s.difficulty:"garage";renderEmpireScores();$("victoryGoalsModal").hidden=true;$("empireScoresModal").hidden=false;$("empireScoresReturn").focus();};
 $("empireScoresReturn").onclick=()=>{$("empireScoresModal").hidden=true;$("victoryGoalsModal").hidden=false;renderVictoryGoals();$("victoryHighScores").focus();};
 
 function render(){ checkVictoryNotifications(); const debugDispatch=$("debugBoardDispatch");if(debugDispatch&&$("debugTrafficPanel").open){const ordered=s.boardSlots.map((slot,b)=>({slot,b})).sort((a,b)=>a.slot-b.slot);const label=({slot,b},rates)=>"R"+(Math.floor(slot/2)+1)+"/B"+(slot%2+1)+" "+(rates[b]||0).toFixed(1);$("debugCpuDispatch").textContent="Actual CPU dispatch/s: "+ordered.map(v=>label(v,liveCpuPerSecondByBoard)).join(" • ");$("debugGpuDispatch").textContent="Actual GPU dispatch/s: "+ordered.map(v=>label(v,liveGpuPerSecondByBoard)).join(" • ");}
@@ -2083,9 +2145,9 @@ $("companyBegin").onclick=()=>{
  if(!ceo||ceo.length>32){$("companyError").textContent="Enter a CEO name (1–32 characters).";return;}
   if(!name||name.length>48){$("companyError").textContent="Enter a company name (1–48 characters).";return;}
  if(!DIFFICULTIES[difficulty])return;
- empireRoundId=newRoundId();empireDevAssisted=false;empirePeakCredits=0;s.ceoName=ceo;s.companyName=name;s.difficulty=difficulty;s.credits=DIFFICULTIES[difficulty].credits;s.paused=false;companyReady=true;setupPending=false;$("companySetup").hidden=true;save();render();
+ empireTiming=newEmpireTiming(true);empireRoundId=newRoundId();empireDevAssisted=false;empirePeakCredits=0;s.ceoName=ceo;s.companyName=name;s.difficulty=difficulty;s.credits=DIFFICULTIES[difficulty].credits;s.paused=false;companyReady=true;setupPending=false;$("companySetup").hidden=true;save();render();
 };
-function executeReset(){victoryNotifiedMask=0;victoryReadMask=0;victoryBaselinePending=false;empireRoundId=newRoundId();empireDevAssisted=false;empirePeakCredits=0;selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{incidentList:[],incidentSerial:0,backgroundTraffic:1+Math.floor(Math.random()*15),backgroundTrafficTimer:0,lastContractResult:null,droppedRequests:0,droppedFraction:0,queueOverflow:{cpu:0,gpu:0,hybrid:0},contractOffers:[],activeContract:null,activeContracts:[],gpuSources:[],sourcePulse:[0,0,0],sourceCooldown:[0,0,0],autoMix:[50,35,15],autoTick:0,workloadPreset:"Balanced",customMix:[50,35,15],hybridQueue:[],hybridArrival:0,researchUnlocks:{},researchActive:null,researchQueue:[],researchNotice:0,ceoName:"",companyName:"",difficulty:"",credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,failedContracts:0,victoryHighTier:0,victoryRewards:0,victoryPlanetary:false,victoryAchieved:false,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventTarget:-1,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();replenishOffers();gameOverAcknowledged=false;gameOverPresented=false;$("gameOverOverlay").hidden=true;$("managementPanel").hidden=true;managementRefreshAt=-1;schematicRefresh=-1;$("welcome").hidden=true;companyReady=false;try{localStorage.removeItem(KEY);}catch(e){console.warn("Reset storage unavailable",e);}showCompanySetup();render();}
+function executeReset(){empireTiming=newEmpireTiming();victoryNotifiedMask=0;victoryReadMask=0;victoryBaselinePending=false;empireRoundId=newRoundId();empireDevAssisted=false;empirePeakCredits=0;selectedBoard=0;selectedRack=0;navigationSignature="";Object.assign(s,{incidentList:[],incidentSerial:0,backgroundTraffic:1+Math.floor(Math.random()*15),backgroundTrafficTimer:0,lastContractResult:null,droppedRequests:0,droppedFraction:0,queueOverflow:{cpu:0,gpu:0,hybrid:0},contractOffers:[],activeContract:null,activeContracts:[],gpuSources:[],sourcePulse:[0,0,0],sourceCooldown:[0,0,0],autoMix:[50,35,15],autoTick:0,workloadPreset:"Balanced",customMix:[50,35,15],hybridQueue:[],hybridArrival:0,researchUnlocks:{},researchActive:null,researchQueue:[],researchNotice:0,ceoName:"",companyName:"",difficulty:"",credits:0,cores:2,clock:1,ingress:1,ram:1,cooling:1,gpu:0,heat:35,gpuCompleted:0,gpuQueue:[],gpuActive:[],gpuArrival:0,boards:1,racks:1,boardSlots:[0],coreBoards:[0,0],coreSlots:[0,1],boardHardware:[{ram:1,clock:1,gpu:0}],rackHardware:[{power:1,cooling:1,heat:35}],power:1,research:0,contract:0,failedContracts:0,victoryHighTier:0,victoryRewards:0,victoryPlanetary:false,victoryAchieved:false,contractStart:0,incidents:0,eventCooldown:0,eventActive:false,eventType:"",eventRack:0,eventTarget:-1,eventNext:45+Math.random()*140,dispatchCursor:0,ramFraction:0,boardFractions:[0],completed:0,queue:[],active:[],particles:[],arrival:0,paused:false});initializeManagement();replenishOffers();gameOverAcknowledged=false;gameOverPresented=false;$("gameOverOverlay").hidden=true;$("managementPanel").hidden=true;managementRefreshAt=-1;schematicRefresh=-1;$("welcome").hidden=true;companyReady=false;try{localStorage.removeItem(KEY);}catch(e){console.warn("Reset storage unavailable",e);}showCompanySetup();render();}
 let exportSaveFilename="";
 function requestEmpireSaveDownload(){
  const json=$("exportSaveJson").value;
