@@ -36,7 +36,7 @@ assert.equal(readEmpireScores(SPEED_SCORES_KEY).length,1);
 for(let i=0;i<12;i++)writeRankedScore(SPEED_SCORES_KEY,{id:"b"+i,difficulty:"bootstrap",seconds:100+i,finishedAt:i},speedCompare,true);
 assert.equal(readEmpireScores(SPEED_SCORES_KEY).filter(v=>v.difficulty==="bootstrap").length,10);
 assert.equal(readEmpireScores(SPEED_SCORES_KEY).filter(v=>v.difficulty==="garage").length,1);
-assert.equal(formatEmpireTime(90061),"01d 01:01:01");
+assert.equal(formatEmpireTime(90061),"01d 01h 01m 01s");
 assert.equal(restoreEmpireTiming({version:1,eligible:true,activeSeconds:-1,offlineSeconds:0}).eligible,false);
 `)(assert);
 console.log("PASS: timing, migration, freeze, separate difficulty rankings, syntax and embed parity");
