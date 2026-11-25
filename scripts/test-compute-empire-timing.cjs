@@ -5,7 +5,9 @@ const assert = require("node:assert/strict");
 const root = path.join(__dirname, "..");
 const source = fs.readFileSync(path.join(root,"ui/compute-empire.html"),"utf8");
 const embedded = fs.readFileSync(path.join(root,"ui/index.html"),"utf8");
-assert.equal(JSON.parse(embedded.match(/^  const embeddedComputeEmpire = (.*);$/m)[1]),source);
+const normalizeEol = text => text.replace(/\r\n/g, "\n");
+const decoded = JSON.parse(embedded.match(/^  const embeddedComputeEmpire = (.*);$/m)[1]);
+assert.ok(normalizeEol(decoded) === normalizeEol(source), "Embedded Compute Empire differs from standalone source (ignoring CRLF)");
 new Function(source.match(/<script>([\s\S]*?)<\/script>/)[1]);
 const code = source.slice(source.indexOf("const SPEED_SCORES_KEY="),source.indexOf("function recordEmpireScore()"));
 new Function("assert", `
